@@ -1,0 +1,387 @@
+/* ==========================================================================
+   Base & Layout
+   ========================================================================== */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+#app-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  position: relative;
+}
+
+/* ==========================================================================
+   Top Header Bar
+   ========================================================================== */
+#topbar {
+  height: var(--header-height);
+  background: var(--panel-bg);
+  border-bottom: 1px solid var(--panel-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  gap: 12px;
+  z-index: 20;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-xs);
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+  user-select: none;
+}
+
+.brand-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, var(--accent-primary) 0%, #4f46e5 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  box-shadow: 0 2px 6px var(--accent-glow);
+}
+
+.brand-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.topbar-divider {
+  width: 1px;
+  height: 22px;
+  background: var(--panel-border);
+}
+
+/* Diagram Type Selector in Topbar */
+.diagram-type-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-app);
+  padding: 4px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--panel-border);
+  transition: border-color var(--transition-fast);
+}
+
+.diagram-type-container:focus-within {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 2px var(--accent-light);
+}
+
+.diagram-type-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+#diagram-type-select {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-primary);
+  background: transparent;
+  border: none;
+  outline: none;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+#diagram-type-select option {
+  background: var(--panel-bg);
+  color: var(--text-primary);
+  font-weight: normal;
+}
+
+/* Editable Diagram Title */
+.diagram-title-container {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  border: 1px solid transparent;
+  transition: all var(--transition-fast);
+  cursor: text;
+  max-width: 380px;
+}
+
+.diagram-title-container:hover {
+  background: var(--bg-app);
+  border-color: var(--panel-border);
+}
+
+.diagram-title-container:focus-within {
+  background: var(--panel-bg);
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 2px var(--accent-light);
+}
+
+.diagram-title-input {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: transparent;
+  border: none;
+  outline: none;
+  min-width: 140px;
+  max-width: 320px;
+  text-overflow: ellipsis;
+  padding: 2px 0;
+}
+
+.diagram-title-input::placeholder {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.title-edit-icon {
+  color: var(--text-muted);
+  opacity: 0.4;
+  transition: opacity var(--transition-fast);
+  flex-shrink: 0;
+}
+
+.diagram-title-container:hover .title-edit-icon {
+  opacity: 0.85;
+  color: var(--accent-primary);
+}
+
+.diagram-title-container:focus-within .title-edit-icon {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.topbar-center {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ==========================================================================
+   Workspace Layout
+   ========================================================================== */
+#workspace {
+  display: flex;
+  flex: 1;
+  height: calc(100vh - var(--header-height));
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Left Sidebar - Component Palette (Collapsible) */
+#sidebar-palette {
+  width: var(--sidebar-width);
+  background: var(--panel-bg);
+  border-right: 1px solid var(--panel-border);
+  display: flex;
+  flex-direction: column;
+  z-index: 10;
+  flex-shrink: 0;
+  overflow: hidden;
+  overflow-x: hidden;
+  transition: width 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s ease;
+}
+
+#sidebar-palette.collapsed {
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: 0 !important;
+  padding: 0 !important;
+  border-right: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden;
+}
+
+/* Center Canvas */
+#canvas-viewport {
+  flex: 1;
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  overflow-x: hidden;
+  background-color: var(--bg-canvas);
+}
+
+/* Floating Expand Sidebar Button (Appears when sidebar collapsed) */
+.btn-expand-sidebar {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 25;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-sm);
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  transition: all var(--transition-fast);
+  user-select: none;
+}
+
+.btn-expand-sidebar:hover {
+  background: var(--bg-app);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+
+#sidebar-palette.collapsed ~ #canvas-viewport .btn-expand-sidebar {
+  display: inline-flex;
+}
+
+#svg-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+}
+
+/* Right Sidebar - Properties Inspector */
+#sidebar-properties {
+  width: var(--properties-width);
+  background: var(--panel-bg);
+  border-left: 1px solid var(--panel-border);
+  display: flex;
+  flex-direction: column;
+  z-index: 10;
+  flex-shrink: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* Floating Bottom Controls */
+#floating-canvas-controls {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-md);
+  padding: 4px 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  z-index: 15;
+  backdrop-filter: blur(8px);
+}
+
+/* Status Banner / Toast Notification */
+#status-toast {
+  position: absolute;
+  bottom: 74px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--text-primary);
+  color: var(--panel-bg);
+  padding: 8px 16px;
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow: var(--shadow-lg);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 30;
+  white-space: nowrap;
+}
+
+#status-toast.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Text Editor overlay */
+.inline-text-editor {
+  position: absolute;
+  z-index: 25;
+  font-family: var(--font-sans);
+  text-align: center;
+  border: 2px solid var(--accent-primary);
+  border-radius: var(--radius-xs);
+  background: var(--panel-bg);
+  color: var(--text-primary);
+  padding: 4px 6px;
+  resize: none;
+  line-height: 1.35;
+  box-shadow: var(--shadow-md);
+  outline: none;
+}
+
+/* Responsive adjustments */
+@media (max-width: 900px) {
+  #sidebar-palette {
+    width: 220px;
+  }
+  #sidebar-properties {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    box-shadow: var(--shadow-lg);
+    transform: translateX(100%);
+    transition: transform var(--transition-normal);
+  }
+  #sidebar-properties.open {
+    transform: translateX(0);
+  }
+}

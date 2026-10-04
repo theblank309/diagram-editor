@@ -1,0 +1,579 @@
+/**
+ * geometry.js - Geometric computations, bounding boxes, edge snapping, and connector routing
+ */
+import { lines } from './config.js';
+
+export const cen = r => [r.x + r.w / 2, r.y + r.h / 2];
+
+export const lw = e => (e.items || []).reduce((a, i) => a + 18 + i[1].length * 5.6 + 22, 0);
+
+/**
+ * Get bounding box {x, y, w, h} of an element
+ */
+export function G(e) {
+  if (!e) return { x: 0, y: 0, w: 0, h: 0 };
+
+  if (e.t === 'table') {
+    const lns = lines(e.text);
+    e.h = 28 + lns.slice(1).reduce((a, r) => a + (r.trim() === '---' ? 8 : 22), 0);
+    return e;
+  }
+
+  if (e.t === 'text') {
+    const L = lines(e.text);
+    const fs = e.fs || 12;
+    const maxLen = Math.max(1, ...L.map(s => s.length));
+    const w = maxLen * fs * 0.62;
+    const x = e.anchor === 'middle' ? e.x - w / 2 : e.anchor === 'end' ? e.x - w : e.x;
+    return { x, y: e.y - fs, w, h: Math.max(1, L.length) * fs * 1.3 };
+  }
+
+  if (e.t === 'legend') {
+    return { x: e.x - 4, y: e.y - 12, w: lw(e) + 12, h: 26 };
+  }
+
+  if (e.t === 'line') {
+    const R = route(e, () => null);
+    const xs = R.pts.map(v => v[0]);
+    const ys = R.pts.map(v => v[1]);
+    const minX = Math.min(...xs);
+    const minY = Math.min(...ys);
+    return { x: minX, y: minY, w: Math.max(...xs) - minX, h: Math.max(...ys) - minY };
+  }
+
+  return e;
+}
+
+/**
+ * Find point along polyline at specified ratio (default 0.5 for midpoint)
+ */
+export function lpoly(P, ratio = 0.5) {
+  let t = 0;
+  const L = [];
+  for (let i = 1; i < P.length; i++) {
+    L.push(Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    t += L[i - 1];
+  }
+  if (t === 0) return P[0];
+  const r = Math.max(0.02, Math.min(0.98, ratio != null ? ratio : 0.5));
+  let d = t * r;
+  for (let i = 0; i < L.length; i++) {
+    if (d <= L[i] || i === L.length - 1) {
+      const f = L[i] ? d / L[i] : 0;
+      return [P[i][0] + (P[i + 1][0] - P[i][0]) * f, P[i][1] + (P[i + 1][1] - P[i][1]) * f];
+    }
+    d -= L[i];
+  }
+  return P[0];
+}
+
+/**
+ * Calculate boundary intersection of element `e` toward external point `q`
+ */
+export function edge(e, q) {
+  const r = G(e);
+  const c = cen(r);
+  const dx = q[0] - c[0];
+  const dy = q[1] - c[1];
+  if (!dx && !dy) return c;
+
+  const a = r.w / 2;
+  const b = r.h / 2;
+
+  const shape = e.shape || 'rect';
+
+  if (shape === 'ellipse' || shape === 'multivalued-attr' || shape.startsWith('bpmn-start') || shape.startsWith('bpmn-intermediate') || shape.startsWith('bpmn-end')) {
+    const t = 1 / Math.hypot(dx / a, dy / b);
+    return [c[0] + dx * t, c[1] + dy * t];
+  }
+
+  if (shape === 'diamond' || shape === 'weak-rel' || shape.startsWith('bpmn-gateway') || shape === 'milestone') {
+    const t = 1 / (Math.abs(dx) / a + Math.abs(dy) / b);
+    return [c[0] + dx * t, c[1] + dy * t];
+  }
+
+  // Rectangular / Box boundary
+  const t = Math.min(a / Math.abs(dx || 1e-9), b / Math.abs(dy || 1e-9));
+  return [c[0] + dx * t, c[1] + dy * t];
+}
+
+/**
+ * Get the 4 Cardinal Middle Anchor Connection Ports of an element:
+ * 'top', 'right', 'bottom', 'left'
+ */
+export function getAnchorPorts(e) {
+  if (!e) {
+    return {
+      top: [0, 0],
+      right: [0, 0],
+      bottom: [0, 0],
+      left: [0, 0]
+    };
+  }
+  const r = G(e);
+  const cx = r.x + r.w / 2;
+  const cy = r.y + r.h / 2;
+  return {
+    top: [cx, r.y],
+    right: [r.x + r.w, cy],
+    bottom: [cx, r.y + r.h],
+    left: [r.x, cy]
+  };
+}
+
+/**
+ * Find the closest of the 4 middle ports on element `e` to external point `pt`
+ */
+export function getClosestPort(e, pt) {
+  const ports = getAnchorPorts(e);
+  let bestPort = 'right';
+  let bestDist = Infinity;
+  for (const [pName, coord] of Object.entries(ports)) {
+    const d = Math.hypot(coord[0] - pt[0], coord[1] - pt[1]);
+    if (d < bestDist) {
+      bestDist = d;
+      bestPort = pName;
+    }
+  }
+  return { port: bestPort, pt: ports[bestPort], dist: bestDist };
+}
+
+/**
+ * Compute the optimal middle ports between two connected elements
+ */
+export function getOptimalPorts(elA, elB) {
+  const rA = G(elA);
+  const rB = G(elB);
+  const cA = cen(rA);
+  const cB = cen(rB);
+  const dx = cB[0] - cA[0];
+  const dy = cB[1] - cA[1];
+
+  let portA, portB;
+  if (Math.abs(dx) >= Math.abs(dy)) {
+    portA = dx >= 0 ? 'right' : 'left';
+    portB = dx >= 0 ? 'left' : 'right';
+  } else {
+    portA = dy >= 0 ? 'bottom' : 'top';
+    portB = dy >= 0 ? 'top' : 'bottom';
+  }
+
+  const portsA = getAnchorPorts(elA);
+  const portsB = getAnchorPorts(elB);
+
+  return {
+    portA,
+    portB,
+    ptA: portsA[portA],
+    ptB: portsB[portB]
+  };
+}
+
+/**
+ * Build smooth quadratic Bézier rounded corner fillets along orthogonal polyline
+ * Matches the canonical style in react-lambda-chatbot-architecture-v2.html (e.g. H452 Q460,362 460,354 V94)
+ */
+/**
+ * Build smooth quadratic Bézier rounded corner fillets along polyline
+ * Matches the canonical style in react-lambda-chatbot-architecture-v2.html (e.g. H452 Q460,362 460,354 V94)
+ */
+export function buildFilletedPath(pts, radius = 8) {
+  if (pts.length < 3) {
+    return {
+      d: `M${pts[0][0]},${pts[0][1]} L${pts[1][0]},${pts[1][1]}`,
+      pts
+    };
+  }
+
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+
+  for (let i = 1; i < pts.length - 1; i++) {
+    const prev = pts[i - 1];
+    const curr = pts[i];
+    const next = pts[i + 1];
+
+    const dIn = Math.hypot(curr[0] - prev[0], curr[1] - prev[1]);
+    const dOut = Math.hypot(next[0] - curr[0], next[1] - curr[1]);
+    const r = Math.min(radius, dIn / 2, dOut / 2);
+
+    if (r > 1 && dIn > 0 && dOut > 0) {
+      const vIn = [(curr[0] - prev[0]) / dIn, (curr[1] - prev[1]) / dIn];
+      const vOut = [(next[0] - curr[0]) / dOut, (next[1] - curr[1]) / dOut];
+
+      // Check collinearity
+      const cross = vIn[0] * vOut[1] - vIn[1] * vOut[0];
+      if (Math.abs(cross) < 0.05) {
+        d += ` L${curr[0]},${curr[1]}`;
+      } else {
+        const pIn = [curr[0] - vIn[0] * r, curr[1] - vIn[1] * r];
+        const pOut = [curr[0] + vOut[0] * r, curr[1] + vOut[1] * r];
+        d += ` L${pIn[0]},${pIn[1]} Q${curr[0]},${curr[1]} ${pOut[0]},${pOut[1]}`;
+      }
+    } else {
+      d += ` L${curr[0]},${curr[1]}`;
+    }
+  }
+
+  const end = pts[pts.length - 1];
+  d += ` L${end[0]},${end[1]}`;
+
+  return { d, pts };
+}
+
+/**
+ * Generate smooth cubic Bézier spline through an arbitrary set of points
+ */
+export function buildCurvedSplinePath(pts) {
+  if (pts.length < 2) return '';
+  if (pts.length === 2) return `M${pts[0][0]},${pts[0][1]} L${pts[1][0]},${pts[1][1]}`;
+
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = i > 0 ? pts[i - 1] : pts[i];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = i < pts.length - 2 ? pts[i + 2] : p2;
+
+    const cp1x = p1[0] + (p2[0] - p0[0]) / 6;
+    const cp1y = p1[1] + (p2[1] - p0[1]) / 6;
+    const cp2x = p2[0] - (p3[0] - p1[0]) / 6;
+    const cp2y = p2[1] - (p3[1] - p1[1]) / 6;
+
+    d += ` C${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
+
+/**
+ * Calculate smart port-aware orthogonal routing path with exit stubs and clearance
+ */
+export function calculateOrthogonalPath(s, t, portA = 'right', portB = 'left', m = 0.5, ra = null, rb = null) {
+  const getNormal = pName => {
+    switch (pName) {
+      case 'top': return [0, -1];
+      case 'right': return [1, 0];
+      case 'bottom': return [0, 1];
+      case 'left': return [-1, 0];
+      default: return [1, 0];
+    }
+  };
+
+  const nA = getNormal(portA);
+  const nB = getNormal(portB);
+
+  const isHorizA = nA[0] !== 0;
+  const isHorizB = nB[0] !== 0;
+
+  const stub = 20;
+
+  // Case 1: Both ports Horizontal (e.g. right -> left, right -> right, left -> left)
+  if (isHorizA && isHorizB) {
+    if (Math.abs(s[1] - t[1]) < 1) {
+      return [s, t];
+    }
+    const isNatural = (nA[0] > 0 && t[0] >= s[0] + stub * 1.5) || (nA[0] < 0 && t[0] <= s[0] - stub * 1.5);
+    if (isNatural && nA[0] !== nB[0]) {
+      // Normal opposite horizontal ports with clearance (e.g. right -> left)
+      const midX = s[0] + (t[0] - s[0]) * m;
+      return [s, [midX, s[1]], [midX, t[1]], t];
+    } else {
+      // Conflict / Backtrack: shape is behind or same side (e.g. right -> right, or target is behind)
+      const p1 = [s[0] + nA[0] * stub, s[1]];
+      const p4 = [t[0] + nB[0] * stub, t[1]];
+      let clearY;
+      if (ra && rb) {
+        clearY = s[1] <= t[1] ? Math.min(ra.y, rb.y) - 24 : Math.max(ra.y + ra.h, rb.y + rb.h) + 24;
+      } else {
+        clearY = (s[1] + t[1]) / 2 + (s[1] <= t[1] ? -45 : 45);
+      }
+      return [s, p1, [p1[0], clearY], [p4[0], clearY], p4, t];
+    }
+  }
+
+  // Case 2: Both ports Vertical (e.g. bottom -> top, top -> bottom, bottom -> bottom)
+  if (!isHorizA && !isHorizB) {
+    if (Math.abs(s[0] - t[0]) < 1) {
+      return [s, t];
+    }
+    const isNatural = (nA[1] > 0 && t[1] >= s[1] + stub * 1.5) || (nA[1] < 0 && t[1] <= s[1] - stub * 1.5);
+    if (isNatural && nA[1] !== nB[1]) {
+      // Normal opposite vertical ports
+      const midY = s[1] + (t[1] - s[1]) * m;
+      return [s, [s[0], midY], [t[0], midY], t];
+    } else {
+      // Conflict: same side or target above source
+      const p1 = [s[0], s[1] + nA[1] * stub];
+      const p4 = [t[0], t[1] + nB[1] * stub];
+      let clearX;
+      if (ra && rb) {
+        clearX = s[0] <= t[0] ? Math.max(ra.x + ra.w, rb.x + rb.w) + 24 : Math.min(ra.x, rb.x) - 24;
+      } else {
+        clearX = (s[0] + t[0]) / 2 + (s[0] <= t[0] ? 55 : -55);
+      }
+      return [s, p1, [clearX, p1[1]], [clearX, p4[1]], p4, t];
+    }
+  }
+
+  // Case 3: One Horizontal, One Vertical (e.g. right -> top, bottom -> left)
+  if (isHorizA && !isHorizB) {
+    // A is horizontal, B is vertical
+    const corner = [t[0], s[1]];
+    const distToCorner = Math.hypot(corner[0] - s[0], corner[1] - s[1]);
+    if ((t[0] - s[0]) * nA[0] >= 0 && (s[1] - t[1]) * nB[1] <= 0 && distToCorner > stub) {
+      return [s, corner, t];
+    } else {
+      const p1 = [s[0] + nA[0] * stub, s[1]];
+      const corner2 = [t[0], p1[1]];
+      return [s, p1, corner2, t];
+    }
+  } else {
+    // A is vertical, B is horizontal
+    const corner = [s[0], t[1]];
+    const distToCorner = Math.hypot(corner[0] - s[0], corner[1] - s[1]);
+    if ((t[1] - s[1]) * nA[1] >= 0 && (s[0] - t[0]) * nB[0] <= 0 && distToCorner > stub) {
+      return [s, corner, t];
+    } else {
+      const p1 = [s[0], s[1] + nA[1] * stub];
+      const corner2 = [p1[0], t[1]];
+      return [s, p1, corner2, t];
+    }
+  }
+}
+
+/**
+ * Route connector line between source (A) and destination (B)
+ * Supports 4 middle anchor connection points and 4 streamlined routing types:
+ * - 'elbow' (smooth rounded orthogonal corners with adjustable waypoints)
+ * - 'step' (sharp 90° orthogonal corners with adjustable waypoints)
+ * - 'curve' (smooth cubic Bézier through waypoints)
+ * - 'straight' (direct line with adjustable waypoints)
+ */
+export function route(e, get) {
+  const P = e.p || [[0, 0], [100, 100]];
+  const n = P.length;
+  const A = e.a ? get(e.a) : null;
+  const B = e.b ? get(e.b) : null;
+
+  const isLife = x => x && x.t === 'life';
+  const ra = A && G(A);
+  const rb = B && G(B);
+
+  // Determine starting and ending anchor ports from the 4 middle points
+  let s, t;
+  let portA = e.aPort;
+  let portB = e.bPort;
+
+  if (A && B && !isLife(A) && !isLife(B)) {
+    const opt = getOptimalPorts(A, B);
+    if (!portA || portA === 'auto') portA = opt.portA;
+    if (!portB || portB === 'auto') portB = opt.portB;
+    const portsA = getAnchorPorts(A);
+    const portsB = getAnchorPorts(B);
+    s = portsA[portA] || opt.ptA;
+    t = portsB[portB] || opt.ptB;
+  } else if (A && !isLife(A)) {
+    const portsA = getAnchorPorts(A);
+    if (!portA || portA === 'auto') {
+      portA = getClosestPort(A, P[n - 1]).port;
+    }
+    s = portsA[portA] || cen(ra);
+    t = B && isLife(B) ? [rb.x + rb.w / 2, P[n - 1][1]] : P[n - 1];
+  } else if (B && !isLife(B)) {
+    const portsB = getAnchorPorts(B);
+    if (!portB || portB === 'auto') {
+      portB = getClosestPort(B, P[0]).port;
+    }
+    s = A && isLife(A) ? [ra.x + ra.w / 2, P[0][1]] : P[0];
+    t = portsB[portB] || cen(rb);
+  } else {
+    s = A ? (isLife(A) ? [ra.x + ra.w / 2, P[0][1]] : cen(ra)) : P[0];
+    t = B ? (isLife(B) ? [rb.x + rb.w / 2, P[n - 1][1]] : cen(rb)) : P[n - 1];
+  }
+
+  // When custom intermediate waypoints are defined (n > 2),
+  // preserve the original endpoint connections if they already touch/align with the component perimeter
+  if (n > 2) {
+    if (A && P[0] && distToBox(P[0], ra) <= 14) {
+      s = P[0];
+    }
+    if (B && P[n - 1] && distToBox(P[n - 1], rb) <= 14) {
+      t = P[n - 1];
+    }
+  }
+
+  // Synchronize endpoints in e.p so they stay locked to attached component ports
+  if (A) P[0] = s;
+  if (B) P[n - 1] = t;
+
+  // Streamlined 4 routing types: map any legacy 'poly' or 'arc' seamlessly
+  let routeType = e.route || 'elbow';
+  if (routeType === 'poly') {
+    // If the polyline has orthogonal segments, preserve as filleted elbow
+    const isOrthogonal = P.length > 2 && P.every((pt, i) => {
+      if (i === 0) return true;
+      const prev = P[i - 1];
+      return Math.abs(pt[0] - prev[0]) < 1 || Math.abs(pt[1] - prev[1]) < 1;
+    });
+    routeType = isOrthogonal ? 'elbow' : 'straight';
+  }
+  if (routeType === 'arc') routeType = 'curve';
+
+  const r = e.lpRatio != null ? Math.max(0.02, Math.min(0.98, e.lpRatio)) : 0.5;
+
+  // If line has custom intermediate waypoints added by user:
+  if (n > 2) {
+    const fullPts = [s, ...P.slice(1, -1), t];
+    const lp = lpoly(fullPts, r);
+
+    if (routeType === 'elbow') {
+      const filleted = buildFilletedPath(fullPts, 8);
+      return {
+        pts: fullPts,
+        d: filleted.d,
+        lp,
+        mh: fullPts[Math.floor(fullPts.length / 2)],
+        H: true
+      };
+    }
+
+    if (routeType === 'step') {
+      const d = fullPts.reduce((acc, pt, idx) => idx === 0 ? `M${pt[0]},${pt[1]}` : `${acc} L${pt[0]},${pt[1]}`, '');
+      return {
+        pts: fullPts,
+        d,
+        lp,
+        mh: fullPts[Math.floor(fullPts.length / 2)],
+        H: true
+      };
+    }
+
+    if (routeType === 'curve') {
+      const d = buildCurvedSplinePath(fullPts);
+      return {
+        pts: fullPts,
+        d,
+        lp,
+        mh: fullPts[Math.floor(fullPts.length / 2)],
+        H: true
+      };
+    }
+
+    // Default straight / polyline through all waypoints
+    const d = 'M' + fullPts.map(q => q.join(',')).join('L');
+    return {
+      pts: fullPts,
+      d,
+      lp,
+      mh: fullPts[Math.floor(fullPts.length / 2)],
+      H: true
+    };
+  }
+
+  // 1. Direct Straight (2 endpoints)
+  if (routeType === 'straight') {
+    const pts = [s, t];
+    return {
+      pts,
+      d: `M${s[0]},${s[1]} L${t[0]},${t[1]}`,
+      lp: [s[0] + (t[0] - s[0]) * r, s[1] + (t[1] - s[1]) * r],
+      H: Math.abs(t[0] - s[0]) >= Math.abs(t[1] - s[1])
+    };
+  }
+
+  // 2. Smooth Cubic Bézier Curve (2 endpoints entering & exiting along middle port normals)
+  if (routeType === 'curve') {
+    const dx = t[0] - s[0];
+    const dy = t[1] - s[1];
+    const span = Math.max(40, Math.hypot(dx, dy) * 0.45);
+
+    const getNormal = pName => {
+      switch (pName) {
+        case 'top': return [0, -1];
+        case 'right': return [1, 0];
+        case 'bottom': return [0, 1];
+        case 'left': return [-1, 0];
+        default: return [1, 0];
+      }
+    };
+
+    const nA = getNormal(portA || 'right');
+    const nB = getNormal(portB || 'left');
+
+    const cp1 = [s[0] + nA[0] * span, s[1] + nA[1] * span];
+    const cp2 = [t[0] + nB[0] * span, t[1] + nB[1] * span];
+
+    const d = `M${s[0]},${s[1]} C${cp1[0]},${cp1[1]} ${cp2[0]},${cp2[1]} ${t[0]},${t[1]}`;
+    // Evaluate cubic Bézier at parameter r
+    const u = 1 - r;
+    const bx = u * u * u * s[0] + 3 * u * u * r * cp1[0] + 3 * u * r * r * cp2[0] + r * r * r * t[0];
+    const by = u * u * u * s[1] + 3 * u * u * r * cp1[1] + 3 * u * r * r * cp2[1] + r * r * r * t[1];
+    const lp = [bx, by];
+    return {
+      pts: [s, cp1, cp2, t],
+      d,
+      lp,
+      mh: [(s[0] + t[0]) / 2, (s[1] + t[1]) / 2],
+      H: Math.abs(dx) >= Math.abs(dy)
+    };
+  }
+
+  // 3. Smart Port-Aware Orthogonal Routing (elbow or step)
+  const m = e.mid == null ? 0.5 : e.mid;
+  const rawPts = calculateOrthogonalPath(s, t, portA || 'right', portB || 'left', m, ra, rb);
+  const lp = lpoly(rawPts, r);
+
+  // If sharp step requested
+  if (routeType === 'step') {
+    const d = rawPts.reduce((acc, pt, idx) => idx === 0 ? `M${pt[0]},${pt[1]}` : `${acc} L${pt[0]},${pt[1]}`, '');
+    return { pts: rawPts, d, lp, mh: rawPts[Math.floor(rawPts.length / 2)], H: portA === 'right' || portA === 'left' };
+  }
+
+  // Default 'elbow': Canonical smooth rounded fillets (radius 8px)
+  const filleted = buildFilletedPath(rawPts, 8);
+  return {
+    pts: filleted.pts,
+    d: filleted.d,
+    lp,
+    mh: rawPts[Math.floor(rawPts.length / 2)],
+    H: portA === 'right' || portA === 'left'
+  };
+}
+
+/**
+ * Find topmost shape under point p
+ */
+export function shapeAt(p, elements, excludeId = null) {
+  return [...elements].reverse().find(e => {
+    if (e.id === excludeId) return false;
+    if (!['box', 'table', 'life'].includes(e.t)) return false;
+    if (e.shape === 'zone') return false;
+    const r = G(e);
+    return p[0] >= r.x && p[0] <= r.x + r.w && p[1] >= r.y && p[1] <= r.y + r.h;
+  });
+}
+
+/**
+ * Calculate total bounding box of all elements in the diagram
+ */
+export function bounds(elements) {
+  if (!elements || !elements.length) return null;
+  let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+  elements.forEach(e => {
+    const r = G(e);
+    minX = Math.min(minX, r.x);
+    minY = Math.min(minY, r.y);
+    maxX = Math.max(maxX, r.x + r.w);
+    maxY = Math.max(maxY, r.y + r.h);
+  });
+  return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+}
+
+/**
+ * Distance from point p to box b perimeter
+ */
+export function distToBox(p, b) {
+  if (!p || !b) return Infinity;
+  const dx = Math.max(b.x - p[0], 0, p[0] - (b.x + b.w));
+  const dy = Math.max(b.y - p[1], 0, p[1] - (b.y + b.h));
+  return Math.hypot(dx, dy);
+}

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Diagram Studio - Professional Visual Architecture & Modeling</title>
+  <meta name="description" content="Professional diagram editor supporting Architecture, Flowchart, Sequence, ER, Timeline, High-Level, Process, UML Class, and Database Schema modeling.">
+
+  <!-- Typography matching React Lambda Architecture HTML -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Stylesheets separated cleanly into css/ -->
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/properties.css">
+</head>
+<body>
+  <div id="app-container">
+
+    <!-- Top Navigation & Control Bar -->
+    <header id="topbar">
+      <div class="topbar-left">
+        <!-- App Brand -->
+        <div class="app-brand">
+          <div class="brand-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+              <path d="M7 10v4M17 10v4M10 7h4M10 17h4"></path>
+            </svg>
+          </div>
+          <span>Diagram Studio</span>
+        </div>
+
+        <div class="topbar-divider"></div>
+
+        <!-- Diagram Type Selector Dropdown -->
+        <div class="diagram-type-container">
+          <span class="diagram-type-label">Diagram Type:</span>
+          <select id="diagram-type-select" aria-label="Select Diagram Type">
+            <option value="architecture">Architecture</option>
+            <option value="flowchart">Flowchart</option>
+            <option value="sequence">Sequence</option>
+            <option value="er">ER / data model</option>
+            <option value="timeline">Timeline</option>
+            <option value="high-level">High-Level</option>
+            <option value="process">Process</option>
+            <option value="uml-class">UML class</option>
+            <option value="database-schema">Database schema</option>
+          </select>
+        </div>
+
+        <div class="topbar-divider"></div>
+
+        <!-- Editable Diagram Title -->
+        <div class="diagram-title-container" title="Click to rename diagram">
+          <input id="diagram-title-input" class="diagram-title-input" type="text" value="Architecture Diagram" placeholder="Untitled Diagram" aria-label="Diagram Title" spellcheck="false">
+          <svg class="title-edit-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Right Topbar Actions -->
+      <div class="topbar-right">
+        <button id="btn-new-diagram" class="btn" title="Create empty canvas">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+          New
+        </button>
+
+        <button id="btn-open-file" class="btn" title="Open JSON, SVG, or HTML diagram">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+          </svg>
+          Open
+        </button>
+        <input id="file-input-hidden" type="file" accept=".html,.htm,.svg,.json" hidden>
+
+        <!-- Export Dropdown -->
+        <div class="dropdown-wrapper" id="export-dropdown-wrapper">
+          <button id="btn-export-toggle" class="btn btn-primary">
+            <span>Export</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M6 9l6 6 6-6"/>
+            </svg>
+          </button>
+          <div class="dropdown-menu">
+            <button class="dropdown-item" id="btn-export-svg">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/><path d="M8 12l4 4 4-4M12 8v8"/>
+              </svg>
+              Export as SVG
+            </button>
+            <button class="dropdown-item" id="btn-export-png">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>
+              </svg>
+              Export as PNG (2x HD)
+            </button>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item" id="btn-export-json">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
+              </svg>
+              Save as JSON
+            </button>
+            <button class="dropdown-item" id="btn-export-html">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+              </svg>
+              Save as Standalone HTML
+            </button>
+          </div>
+        </div>
+
+        <!-- Change Diagram Theme Button & Dropdown -->
+        <div class="dropdown-wrapper" id="theme-dropdown-wrapper">
+          <button id="btn-change-theme" class="btn" title="Change diagram color theme">
+            <span class="theme-btn-swatch" id="theme-btn-swatch" style="background:#c8102e"></span>
+            <span id="theme-btn-label">Theme: Red Focus</span>
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M6 9l6 6 6-6"/>
+            </svg>
+          </button>
+          <div class="dropdown-menu theme-dropdown-menu" id="theme-dropdown-menu"></div>
+        </div>
+
+        <div class="topbar-divider"></div>
+
+        <!-- Dark/Light Theme Toggle -->
+        <button id="btn-theme-toggle" class="btn btn-icon btn-ghost" title="Toggle theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace Area -->
+    <main id="workspace">
+
+      <!-- Left Sidebar: Shape & Component Palette (Collapsible) -->
+      <aside id="sidebar-palette" aria-label="Component Palette">
+        <div class="palette-header">
+          <div class="palette-title-row">
+            <span class="palette-heading">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+              </svg>
+              Shapes
+            </span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span id="palette-category-badge" class="palette-category-badge">Architecture</span>
+              <button id="btn-collapse-sidebar" class="btn-icon btn-ghost btn-sm" title="Collapse sidebar" aria-label="Collapse sidebar">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M15 18l-6-6 6-6"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="palette-search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+            </svg>
+            <input type="text" id="palette-search-input" placeholder="Search components..." autocomplete="off">
+          </div>
+        </div>
+
+        <!-- Common Tools Bar (Select, Connector, Text, Zone) -->
+        <div class="palette-common-tools" id="palette-common-tools"></div>
+
+        <!-- Dynamic Category Components List -->
+        <div class="palette-content" id="palette-content"></div>
+      </aside>
+
+      <!-- Center SVG Canvas Viewport -->
+      <section id="canvas-viewport" aria-label="Diagram Canvas">
+        <!-- Floating Expand Sidebar Button (visible when sidebar is collapsed) -->
+        <button id="btn-expand-sidebar" class="btn-expand-sidebar" title="Expand sidebar" aria-label="Expand sidebar">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 18l6-6-6-6"/>
+          </svg>
+          <span>Shapes</span>
+        </button>
+
+        <svg id="svg-canvas">
+          <g id="canvas-grid-layer"></g>
+          <g id="canvas-elements-layer"></g>
+          <g id="canvas-ui-layer"></g>
+        </svg>
+
+        <!-- Floating Canvas Controls -->
+        <div id="floating-canvas-controls">
+          <button id="btn-undo" class="floating-control-btn" title="Undo (Ctrl+Z)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
+            </svg>
+          </button>
+          <button id="btn-redo" class="floating-control-btn" title="Redo (Ctrl+Y)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/>
+            </svg>
+          </button>
+
+          <div class="floating-divider"></div>
+
+          <button id="btn-zoom-out" class="floating-control-btn" title="Zoom Out">−</button>
+          <span id="zoom-level-indicator">100%</span>
+          <button id="btn-zoom-in" class="floating-control-btn" title="Zoom In">+</button>
+
+          <div class="floating-divider"></div>
+
+          <button id="btn-zoom-fit" class="floating-control-btn" title="Fit to Screen">Fit</button>
+        </div>
+
+        <!-- Toast Status Banner -->
+        <div id="status-toast" role="status" aria-live="polite"></div>
+      </section>
+
+      <!-- Right Sidebar: Properties Inspector -->
+      <aside id="sidebar-properties" aria-label="Properties Inspector"></aside>
+    </main>
+
+  </div>
+
+  <!-- Entry Script with dual mode support (ES Module for HTTP, Bundled fallback for file:// protocol) -->
+  <script type="module" src="js/app.js"></script>
+  <script>
+    setTimeout(function() {
+      if (!window.__diagramStudioLoaded && !document.getElementById('bundle-fallback-script')) {
+        console.warn('ES module loading blocked by local file:// policy, loading dist/bundle.js fallback...');
+        var s = document.createElement('script');
+        s.id = 'bundle-fallback-script';
+        s.src = 'dist/bundle.js';
+        document.body.appendChild(s);
+      }
+    }, 250);
+  </script>
+</body>
+</html>

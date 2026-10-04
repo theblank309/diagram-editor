@@ -1,0 +1,6916 @@
+(() => {
+  // js/config.js
+  var K = {
+    ink: "#1a1a1a",
+    mu: "#5a5a5a",
+    ac: "#eb6c36",
+    lk: "#1f3a5f",
+    bg: "#faf9f7",
+    white: "#ffffff",
+    green: "#10b981",
+    orange: "#f59e0b",
+    purple: "#8b5cf6",
+    rose: "#c8102e"
+  };
+  var COLOR_THEMES = [
+    {
+      id: "red-focus",
+      name: "Red Focus",
+      primary: "#c8102e",
+      // Lambda Authorizer focal crimson
+      secondary: "#1f3a5f",
+      // HTTP / OIDC API link navy
+      ink: "#1a1a1a",
+      // Canonical body ink
+      mu: "#5a5a5a",
+      // Subtext & internal AWS calls
+      bg: "#faf9f7",
+      // Paper canvas (--color-paper)
+      accent: "#c8102e",
+      fill: "rgba(200, 16, 46, 0.08)"
+    },
+    {
+      id: "editorial",
+      name: "Curated Editorial (Default)",
+      primary: "#eb6c36",
+      secondary: "#1f3a5f",
+      ink: "#1a1a1a",
+      mu: "#5a5a5a",
+      bg: "#faf9f7",
+      accent: "#eb6c36",
+      fill: "rgba(235, 108, 54, 0.08)"
+    },
+    {
+      id: "modern-blue",
+      name: "Modern Blue",
+      primary: "#2563eb",
+      secondary: "#0284c7",
+      ink: "#1e293b",
+      mu: "#64748b",
+      bg: "#fafbfc",
+      accent: "#2563eb",
+      fill: "rgba(37, 99, 235, 0.08)"
+    },
+    {
+      id: "slate-minimal",
+      name: "Slate Minimal",
+      primary: "#334155",
+      secondary: "#64748b",
+      ink: "#0f172a",
+      mu: "#64748b",
+      bg: "#f8fafc",
+      accent: "#475569",
+      fill: "rgba(51, 65, 85, 0.08)"
+    },
+    {
+      id: "emerald-tech",
+      name: "Emerald Tech",
+      primary: "#059669",
+      secondary: "#10b981",
+      ink: "#064e3b",
+      mu: "#047857",
+      bg: "#f0fdf4",
+      accent: "#059669",
+      fill: "rgba(5, 150, 105, 0.08)"
+    },
+    {
+      id: "violet-cloud",
+      name: "Violet Cloud",
+      primary: "#7c3aed",
+      secondary: "#8b5cf6",
+      ink: "#2e1065",
+      mu: "#6d28d9",
+      bg: "#faf5ff",
+      accent: "#7c3aed",
+      fill: "rgba(124, 58, 237, 0.08)"
+    },
+    {
+      id: "amber-glow",
+      name: "Amber Glow",
+      primary: "#d97706",
+      secondary: "#f59e0b",
+      ink: "#451a03",
+      mu: "#b45309",
+      bg: "#fffbeb",
+      accent: "#d97706",
+      fill: "rgba(217, 119, 6, 0.08)"
+    }
+  ];
+  var F1 = "'Geist', system-ui, -apple-system, sans-serif";
+  var F2 = "'Geist Mono', ui-monospace, monospace";
+  var F3 = "'Instrument Serif', 'Noto Serif', serif";
+  var DS = {
+    dashed: "4 3",
+    "4 3": "4 3",
+    "6 4": "6 4",
+    dotted: "2 4",
+    "2 4": "2 4",
+    longdash: "12 6",
+    "12 6": "12 6"
+  };
+  var LINE_PRESETS = [
+    { id: "link", name: "API Link", stroke: "#1f3a5f", sw: 1.2, dash: "", h1: "none", h2: "arrow", route: "elbow" },
+    { id: "internal", name: "Internal Call", stroke: "#5a5a5a", sw: 1, dash: "4 3", h1: "none", h2: "arrow", route: "elbow" },
+    { id: "return", name: "Return / Resp", stroke: "#5a5a5a", sw: 1, dash: "4 3", h1: "none", h2: "open", route: "elbow" },
+    { id: "sync", name: "Bi-directional", stroke: "#1f3a5f", sw: 1.2, dash: "", h1: "arrow", h2: "arrow", route: "elbow" },
+    { id: "dataflow", name: "Data Pipeline", stroke: "#eb6c36", sw: 2, dash: "", h1: "none", h2: "arrow", route: "elbow" },
+    { id: "relation", name: "1:N Relation", stroke: "#1a1a1a", sw: 1.2, dash: "", h1: "bar", h2: "crow", route: "elbow" },
+    { id: "dependency", name: "Dependency", stroke: "#5a5a5a", sw: 1, dash: "2 4", h1: "none", h2: "open", route: "straight" },
+    { id: "generalization", name: "UML Inherits", stroke: "#1a1a1a", sw: 1.2, dash: "", h1: "none", h2: "tri", route: "step" }
+  ];
+  var MKD = {
+    none: ["", 0],
+    arrow: ["M0,0L10,5L0,10z", 1],
+    open: ["M0,1L10,5L0,9", 0],
+    tri: ["M0,0L10,5L0,10z", 2],
+    // Hollow triangle (UML inheritance)
+    dia: ["M0,5L5,0L10,5L5,10z", 1],
+    // Filled diamond (UML composition)
+    "dia-open": ["M0,5L5,0L10,5L5,10z", 2],
+    // Hollow diamond (UML aggregation)
+    crow: ["M0,5L10,0M0,5L10,5M0,5L10,10", 0],
+    // Crow's foot (many)
+    bar: ["M6,0L6,10", 0],
+    // Single bar (one)
+    circle: ["M5,5m-4,0a4,4 0 1,0 8,0a4,4 0 1,0 -8,0", 2],
+    // Circle (zero / optional)
+    "bar-crow": ["M10,0L10,10M0,5L10,0M0,5L10,5M0,5L10,10", 0]
+    // One or many
+  };
+  var MARKER_OPTIONS = [
+    ["none", "None"],
+    ["arrow", "Arrow (filled)"],
+    ["open", "Open arrow"],
+    ["tri", "Hollow triangle (extends)"],
+    ["dia", "Filled diamond (composition)"],
+    ["dia-open", "Hollow diamond (aggregation)"],
+    ["crow", "Crow's foot (many)"],
+    ["bar", "Bar (one)"],
+    ["circle", "Circle (zero)"],
+    ["bar-crow", "Bar + Crow (one or many)"]
+  ];
+  var sn = (v, step = 4) => Math.round(v / step) * step;
+  var esc = (s) => String(s == null ? "" : s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+  var lines = (t) => (t || "").split("\n");
+  var cx = typeof document !== "undefined" ? document.createElement("canvas").getContext("2d") : null;
+  function norm(c) {
+    if (!c || c === "none") return { h: "#ffffff", a: 0 };
+    if (!cx) return { h: c.startsWith("#") ? c : "#000000", a: 1 };
+    cx.fillStyle = "#000000";
+    cx.fillStyle = c;
+    const v = cx.fillStyle;
+    if (v[0] === "#") return { h: v, a: 1 };
+    const m = v.match(/[\d.]+/g);
+    if (!m) return { h: "#000000", a: 1 };
+    const hex = "#" + m.slice(0, 3).map((n) => (+n | 0).toString(16).padStart(2, "0")).join("");
+    return { h: hex, a: m[3] == null ? 1 : +m[3] };
+  }
+  function css(c, a = 1) {
+    if (a >= 1) return c;
+    if (c.startsWith("#") && c.length === 7) {
+      const r = parseInt(c.slice(1, 3), 16);
+      const g = parseInt(c.slice(3, 5), 16);
+      const b = parseInt(c.slice(5, 7), 16);
+      return `rgba(${r}, ${g}, ${b}, ${+a.toFixed(2)})`;
+    }
+    return c;
+  }
+  var uidCounter = 100;
+  var nid = (prefix = "e") => `${prefix}${++uidCounter}`;
+  var setUidCounter = (val) => {
+    uidCounter = Math.max(uidCounter, val);
+  };
+
+  // js/geometry.js
+  var cen = (r) => [r.x + r.w / 2, r.y + r.h / 2];
+  var lw = (e) => (e.items || []).reduce((a, i) => a + 18 + i[1].length * 5.6 + 22, 0);
+  function G(e) {
+    if (!e) return { x: 0, y: 0, w: 0, h: 0 };
+    if (e.t === "table") {
+      const lns = lines(e.text);
+      e.h = 28 + lns.slice(1).reduce((a, r) => a + (r.trim() === "---" ? 8 : 22), 0);
+      return e;
+    }
+    if (e.t === "text") {
+      const L2 = lines(e.text);
+      const fs = e.fs || 12;
+      const maxLen = Math.max(1, ...L2.map((s) => s.length));
+      const w = maxLen * fs * 0.62;
+      const x = e.anchor === "middle" ? e.x - w / 2 : e.anchor === "end" ? e.x - w : e.x;
+      return { x, y: e.y - fs, w, h: Math.max(1, L2.length) * fs * 1.3 };
+    }
+    if (e.t === "legend") {
+      return { x: e.x - 4, y: e.y - 12, w: lw(e) + 12, h: 26 };
+    }
+    if (e.t === "line") {
+      const R = route2(e, () => null);
+      const xs = R.pts.map((v) => v[0]);
+      const ys = R.pts.map((v) => v[1]);
+      const minX = Math.min(...xs);
+      const minY = Math.min(...ys);
+      return { x: minX, y: minY, w: Math.max(...xs) - minX, h: Math.max(...ys) - minY };
+    }
+    return e;
+  }
+  function lpoly(P, ratio = 0.5) {
+    let t = 0;
+    const L2 = [];
+    for (let i = 1; i < P.length; i++) {
+      L2.push(Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+      t += L2[i - 1];
+    }
+    if (t === 0) return P[0];
+    const r = Math.max(0.02, Math.min(0.98, ratio != null ? ratio : 0.5));
+    let d = t * r;
+    for (let i = 0; i < L2.length; i++) {
+      if (d <= L2[i] || i === L2.length - 1) {
+        const f = L2[i] ? d / L2[i] : 0;
+        return [P[i][0] + (P[i + 1][0] - P[i][0]) * f, P[i][1] + (P[i + 1][1] - P[i][1]) * f];
+      }
+      d -= L2[i];
+    }
+    return P[0];
+  }
+  function edge(e, q) {
+    const r = G(e);
+    const c = cen(r);
+    const dx = q[0] - c[0];
+    const dy = q[1] - c[1];
+    if (!dx && !dy) return c;
+    const a = r.w / 2;
+    const b = r.h / 2;
+    const shape = e.shape || "rect";
+    if (shape === "ellipse" || shape === "multivalued-attr" || shape.startsWith("bpmn-start") || shape.startsWith("bpmn-intermediate") || shape.startsWith("bpmn-end")) {
+      const t2 = 1 / Math.hypot(dx / a, dy / b);
+      return [c[0] + dx * t2, c[1] + dy * t2];
+    }
+    if (shape === "diamond" || shape === "weak-rel" || shape.startsWith("bpmn-gateway") || shape === "milestone") {
+      const t2 = 1 / (Math.abs(dx) / a + Math.abs(dy) / b);
+      return [c[0] + dx * t2, c[1] + dy * t2];
+    }
+    const t = Math.min(a / Math.abs(dx || 1e-9), b / Math.abs(dy || 1e-9));
+    return [c[0] + dx * t, c[1] + dy * t];
+  }
+  function getAnchorPorts(e) {
+    if (!e) {
+      return {
+        top: [0, 0],
+        right: [0, 0],
+        bottom: [0, 0],
+        left: [0, 0]
+      };
+    }
+    const r = G(e);
+    const cx2 = r.x + r.w / 2;
+    const cy = r.y + r.h / 2;
+    return {
+      top: [cx2, r.y],
+      right: [r.x + r.w, cy],
+      bottom: [cx2, r.y + r.h],
+      left: [r.x, cy]
+    };
+  }
+  function getClosestPort(e, pt) {
+    const ports = getAnchorPorts(e);
+    let bestPort = "right";
+    let bestDist = Infinity;
+    for (const [pName, coord] of Object.entries(ports)) {
+      const d = Math.hypot(coord[0] - pt[0], coord[1] - pt[1]);
+      if (d < bestDist) {
+        bestDist = d;
+        bestPort = pName;
+      }
+    }
+    return { port: bestPort, pt: ports[bestPort], dist: bestDist };
+  }
+  function getOptimalPorts(elA, elB) {
+    const rA = G(elA);
+    const rB = G(elB);
+    const cA = cen(rA);
+    const cB = cen(rB);
+    const dx = cB[0] - cA[0];
+    const dy = cB[1] - cA[1];
+    let portA, portB;
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      portA = dx >= 0 ? "right" : "left";
+      portB = dx >= 0 ? "left" : "right";
+    } else {
+      portA = dy >= 0 ? "bottom" : "top";
+      portB = dy >= 0 ? "top" : "bottom";
+    }
+    const portsA = getAnchorPorts(elA);
+    const portsB = getAnchorPorts(elB);
+    return {
+      portA,
+      portB,
+      ptA: portsA[portA],
+      ptB: portsB[portB]
+    };
+  }
+  function buildFilletedPath(pts, radius = 8) {
+    if (pts.length < 3) {
+      return {
+        d: `M${pts[0][0]},${pts[0][1]} L${pts[1][0]},${pts[1][1]}`,
+        pts
+      };
+    }
+    let d = `M${pts[0][0]},${pts[0][1]}`;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const prev = pts[i - 1];
+      const curr = pts[i];
+      const next = pts[i + 1];
+      const dIn = Math.hypot(curr[0] - prev[0], curr[1] - prev[1]);
+      const dOut = Math.hypot(next[0] - curr[0], next[1] - curr[1]);
+      const r = Math.min(radius, dIn / 2, dOut / 2);
+      if (r > 1 && dIn > 0 && dOut > 0) {
+        const vIn = [(curr[0] - prev[0]) / dIn, (curr[1] - prev[1]) / dIn];
+        const vOut = [(next[0] - curr[0]) / dOut, (next[1] - curr[1]) / dOut];
+        const cross = vIn[0] * vOut[1] - vIn[1] * vOut[0];
+        if (Math.abs(cross) < 0.05) {
+          d += ` L${curr[0]},${curr[1]}`;
+        } else {
+          const pIn = [curr[0] - vIn[0] * r, curr[1] - vIn[1] * r];
+          const pOut = [curr[0] + vOut[0] * r, curr[1] + vOut[1] * r];
+          d += ` L${pIn[0]},${pIn[1]} Q${curr[0]},${curr[1]} ${pOut[0]},${pOut[1]}`;
+        }
+      } else {
+        d += ` L${curr[0]},${curr[1]}`;
+      }
+    }
+    const end = pts[pts.length - 1];
+    d += ` L${end[0]},${end[1]}`;
+    return { d, pts };
+  }
+  function buildCurvedSplinePath(pts) {
+    if (pts.length < 2) return "";
+    if (pts.length === 2) return `M${pts[0][0]},${pts[0][1]} L${pts[1][0]},${pts[1][1]}`;
+    let d = `M${pts[0][0]},${pts[0][1]}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = i > 0 ? pts[i - 1] : pts[i];
+      const p1 = pts[i];
+      const p2 = pts[i + 1];
+      const p3 = i < pts.length - 2 ? pts[i + 2] : p2;
+      const cp1x = p1[0] + (p2[0] - p0[0]) / 6;
+      const cp1y = p1[1] + (p2[1] - p0[1]) / 6;
+      const cp2x = p2[0] - (p3[0] - p1[0]) / 6;
+      const cp2y = p2[1] - (p3[1] - p1[1]) / 6;
+      d += ` C${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+    }
+    return d;
+  }
+  function calculateOrthogonalPath(s, t, portA = "right", portB = "left", m = 0.5, ra = null, rb = null) {
+    const getNormal = (pName) => {
+      switch (pName) {
+        case "top":
+          return [0, -1];
+        case "right":
+          return [1, 0];
+        case "bottom":
+          return [0, 1];
+        case "left":
+          return [-1, 0];
+        default:
+          return [1, 0];
+      }
+    };
+    const nA = getNormal(portA);
+    const nB = getNormal(portB);
+    const isHorizA = nA[0] !== 0;
+    const isHorizB = nB[0] !== 0;
+    const stub = 20;
+    if (isHorizA && isHorizB) {
+      const isNatural = nA[0] > 0 && t[0] >= s[0] + stub * 1.5 || nA[0] < 0 && t[0] <= s[0] - stub * 1.5;
+      if (isNatural && nA[0] !== nB[0]) {
+        const midX = s[0] + (t[0] - s[0]) * m;
+        return [s, [midX, s[1]], [midX, t[1]], t];
+      } else {
+        const p1 = [s[0] + nA[0] * stub, s[1]];
+        const p4 = [t[0] + nB[0] * stub, t[1]];
+        let clearY;
+        if (ra && rb) {
+          clearY = s[1] <= t[1] ? Math.min(ra.y, rb.y) - 24 : Math.max(ra.y + ra.h, rb.y + rb.h) + 24;
+        } else {
+          clearY = (s[1] + t[1]) / 2 + (s[1] <= t[1] ? -45 : 45);
+        }
+        return [s, p1, [p1[0], clearY], [p4[0], clearY], p4, t];
+      }
+    }
+    if (!isHorizA && !isHorizB) {
+      const isNatural = nA[1] > 0 && t[1] >= s[1] + stub * 1.5 || nA[1] < 0 && t[1] <= s[1] - stub * 1.5;
+      if (isNatural && nA[1] !== nB[1]) {
+        const midY = s[1] + (t[1] - s[1]) * m;
+        return [s, [s[0], midY], [t[0], midY], t];
+      } else {
+        const p1 = [s[0], s[1] + nA[1] * stub];
+        const p4 = [t[0], t[1] + nB[1] * stub];
+        let clearX;
+        if (ra && rb) {
+          clearX = s[0] <= t[0] ? Math.max(ra.x + ra.w, rb.x + rb.w) + 24 : Math.min(ra.x, rb.x) - 24;
+        } else {
+          clearX = (s[0] + t[0]) / 2 + (s[0] <= t[0] ? 55 : -55);
+        }
+        return [s, p1, [clearX, p1[1]], [clearX, p4[1]], p4, t];
+      }
+    }
+    if (isHorizA && !isHorizB) {
+      const corner = [t[0], s[1]];
+      const distToCorner = Math.hypot(corner[0] - s[0], corner[1] - s[1]);
+      if ((t[0] - s[0]) * nA[0] >= 0 && (s[1] - t[1]) * nB[1] <= 0 && distToCorner > stub) {
+        return [s, corner, t];
+      } else {
+        const p1 = [s[0] + nA[0] * stub, s[1]];
+        const corner2 = [t[0], p1[1]];
+        return [s, p1, corner2, t];
+      }
+    } else {
+      const corner = [s[0], t[1]];
+      const distToCorner = Math.hypot(corner[0] - s[0], corner[1] - s[1]);
+      if ((t[1] - s[1]) * nA[1] >= 0 && (s[0] - t[0]) * nB[0] <= 0 && distToCorner > stub) {
+        return [s, corner, t];
+      } else {
+        const p1 = [s[0], s[1] + nA[1] * stub];
+        const corner2 = [p1[0], t[1]];
+        return [s, p1, corner2, t];
+      }
+    }
+  }
+  function route2(e, get) {
+    const P = e.p || [[0, 0], [100, 100]];
+    const n = P.length;
+    const A = e.a ? get(e.a) : null;
+    const B2 = e.b ? get(e.b) : null;
+    const isLife = (x) => x && x.t === "life";
+    const ra = A && G(A);
+    const rb = B2 && G(B2);
+    let s, t;
+    let portA = e.aPort;
+    let portB = e.bPort;
+    if (A && B2 && !isLife(A) && !isLife(B2)) {
+      const opt = getOptimalPorts(A, B2);
+      if (!portA || portA === "auto") portA = opt.portA;
+      if (!portB || portB === "auto") portB = opt.portB;
+      const portsA = getAnchorPorts(A);
+      const portsB = getAnchorPorts(B2);
+      s = portsA[portA] || opt.ptA;
+      t = portsB[portB] || opt.ptB;
+    } else if (A && !isLife(A)) {
+      const portsA = getAnchorPorts(A);
+      if (!portA || portA === "auto") {
+        portA = getClosestPort(A, P[n - 1]).port;
+      }
+      s = portsA[portA] || cen(ra);
+      t = B2 && isLife(B2) ? [rb.x + rb.w / 2, P[n - 1][1]] : P[n - 1];
+    } else if (B2 && !isLife(B2)) {
+      const portsB = getAnchorPorts(B2);
+      if (!portB || portB === "auto") {
+        portB = getClosestPort(B2, P[0]).port;
+      }
+      s = A && isLife(A) ? [ra.x + ra.w / 2, P[0][1]] : P[0];
+      t = portsB[portB] || cen(rb);
+    } else {
+      s = A ? isLife(A) ? [ra.x + ra.w / 2, P[0][1]] : cen(ra) : P[0];
+      t = B2 ? isLife(B2) ? [rb.x + rb.w / 2, P[n - 1][1]] : cen(rb) : P[n - 1];
+    }
+    if (n > 2) {
+      if (A && P[0] && distToBox(P[0], ra) <= 14) {
+        s = P[0];
+      }
+      if (B2 && P[n - 1] && distToBox(P[n - 1], rb) <= 14) {
+        t = P[n - 1];
+      }
+    }
+    if (A) P[0] = s;
+    if (B2) P[n - 1] = t;
+    let routeType = e.route || "elbow";
+    if (routeType === "poly") {
+      const isOrthogonal = P.length > 2 && P.every((pt, i) => {
+        if (i === 0) return true;
+        const prev = P[i - 1];
+        return Math.abs(pt[0] - prev[0]) < 1 || Math.abs(pt[1] - prev[1]) < 1;
+      });
+      routeType = isOrthogonal ? "elbow" : "straight";
+    }
+    if (routeType === "arc") routeType = "curve";
+    const r = e.lpRatio != null ? Math.max(0.02, Math.min(0.98, e.lpRatio)) : 0.5;
+    if (n > 2) {
+      const fullPts = [s, ...P.slice(1, -1), t];
+      const lp2 = lpoly(fullPts, r);
+      if (routeType === "elbow") {
+        const filleted2 = buildFilletedPath(fullPts, 8);
+        return {
+          pts: fullPts,
+          d: filleted2.d,
+          lp: lp2,
+          mh: fullPts[Math.floor(fullPts.length / 2)],
+          H: true
+        };
+      }
+      if (routeType === "step") {
+        const d2 = fullPts.reduce((acc, pt, idx) => idx === 0 ? `M${pt[0]},${pt[1]}` : `${acc} L${pt[0]},${pt[1]}`, "");
+        return {
+          pts: fullPts,
+          d: d2,
+          lp: lp2,
+          mh: fullPts[Math.floor(fullPts.length / 2)],
+          H: true
+        };
+      }
+      if (routeType === "curve") {
+        const d2 = buildCurvedSplinePath(fullPts);
+        return {
+          pts: fullPts,
+          d: d2,
+          lp: lp2,
+          mh: fullPts[Math.floor(fullPts.length / 2)],
+          H: true
+        };
+      }
+      const d = "M" + fullPts.map((q) => q.join(",")).join("L");
+      return {
+        pts: fullPts,
+        d,
+        lp: lp2,
+        mh: fullPts[Math.floor(fullPts.length / 2)],
+        H: true
+      };
+    }
+    if (routeType === "straight") {
+      const pts = [s, t];
+      return {
+        pts,
+        d: `M${s[0]},${s[1]} L${t[0]},${t[1]}`,
+        lp: [s[0] + (t[0] - s[0]) * r, s[1] + (t[1] - s[1]) * r],
+        H: Math.abs(t[0] - s[0]) >= Math.abs(t[1] - s[1])
+      };
+    }
+    if (routeType === "curve") {
+      const dx = t[0] - s[0];
+      const dy = t[1] - s[1];
+      const span = Math.max(40, Math.hypot(dx, dy) * 0.45);
+      const getNormal = (pName) => {
+        switch (pName) {
+          case "top":
+            return [0, -1];
+          case "right":
+            return [1, 0];
+          case "bottom":
+            return [0, 1];
+          case "left":
+            return [-1, 0];
+          default:
+            return [1, 0];
+        }
+      };
+      const nA = getNormal(portA || "right");
+      const nB = getNormal(portB || "left");
+      const cp1 = [s[0] + nA[0] * span, s[1] + nA[1] * span];
+      const cp2 = [t[0] + nB[0] * span, t[1] + nB[1] * span];
+      const d = `M${s[0]},${s[1]} C${cp1[0]},${cp1[1]} ${cp2[0]},${cp2[1]} ${t[0]},${t[1]}`;
+      const u = 1 - r;
+      const bx = u * u * u * s[0] + 3 * u * u * r * cp1[0] + 3 * u * r * r * cp2[0] + r * r * r * t[0];
+      const by = u * u * u * s[1] + 3 * u * u * r * cp1[1] + 3 * u * r * r * cp2[1] + r * r * r * t[1];
+      const lp2 = [bx, by];
+      return {
+        pts: [s, cp1, cp2, t],
+        d,
+        lp: lp2,
+        mh: [(s[0] + t[0]) / 2, (s[1] + t[1]) / 2],
+        H: Math.abs(dx) >= Math.abs(dy)
+      };
+    }
+    const m = e.mid == null ? 0.5 : e.mid;
+    const rawPts = calculateOrthogonalPath(s, t, portA || "right", portB || "left", m, ra, rb);
+    const lp = lpoly(rawPts, r);
+    if (routeType === "step") {
+      const d = rawPts.reduce((acc, pt, idx) => idx === 0 ? `M${pt[0]},${pt[1]}` : `${acc} L${pt[0]},${pt[1]}`, "");
+      return { pts: rawPts, d, lp, mh: rawPts[Math.floor(rawPts.length / 2)], H: portA === "right" || portA === "left" };
+    }
+    const filleted = buildFilletedPath(rawPts, 8);
+    return {
+      pts: filleted.pts,
+      d: filleted.d,
+      lp,
+      mh: rawPts[Math.floor(rawPts.length / 2)],
+      H: portA === "right" || portA === "left"
+    };
+  }
+  function shapeAt(p, elements, excludeId = null) {
+    return [...elements].reverse().find((e) => {
+      if (e.id === excludeId) return false;
+      if (!["box", "table", "life"].includes(e.t)) return false;
+      if (e.shape === "zone") return false;
+      const r = G(e);
+      return p[0] >= r.x && p[0] <= r.x + r.w && p[1] >= r.y && p[1] <= r.y + r.h;
+    });
+  }
+  function bounds(elements) {
+    if (!elements || !elements.length) return null;
+    let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+    elements.forEach((e) => {
+      const r = G(e);
+      minX = Math.min(minX, r.x);
+      minY = Math.min(minY, r.y);
+      maxX = Math.max(maxX, r.x + r.w);
+      maxY = Math.max(maxY, r.y + r.h);
+    });
+    return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+  }
+  function distToBox(p, b) {
+    if (!p || !b) return Infinity;
+    const dx = Math.max(b.x - p[0], 0, p[0] - (b.x + b.w));
+    const dy = Math.max(b.y - p[1], 0, p[1] - (b.y + b.h));
+    return Math.hypot(dx, dy);
+  }
+
+  // js/state.js
+  var state = {
+    // Current diagram document
+    scene: {
+      bg: "#faf9f7",
+      els: []
+    },
+    // Active diagram category in dropdown
+    currentDiagramType: "architecture",
+    // Selection
+    selectedIds: /* @__PURE__ */ new Set(),
+    // Current armed tool: 'sel', 'line', 'text', 'zone', or a specific shape factory
+    currentTool: "sel",
+    // Viewport pan & zoom
+    viewport: {
+      x: 0,
+      y: 0,
+      z: 1
+    },
+    // Pointer drag/operation state
+    interaction: null,
+    // Undo / Redo history stacks
+    history: [],
+    redoStack: [],
+    // Key modifier flags
+    spacePressed: false,
+    // Last click timestamp & id for double-click detection
+    lastClick: null,
+    // Diagram Title
+    diagramTitle: "Architecture Diagram",
+    // Active inline text editor element
+    inlineEditor: null
+  };
+  function setDiagramTitle(title) {
+    state.diagramTitle = title || "Untitled Diagram";
+    if (typeof document === "undefined") return;
+    const inp = document.getElementById("diagram-title-input");
+    if (inp && inp.value !== state.diagramTitle) {
+      inp.value = state.diagramTitle;
+    }
+  }
+  var listeners = {
+    render: [],
+    panel: [],
+    palette: [],
+    toast: []
+  };
+  var on = (event, fn) => {
+    if (listeners[event]) listeners[event].push(fn);
+  };
+  var emit2 = (event, data) => {
+    if (listeners[event]) listeners[event].forEach((fn) => fn(data));
+  };
+  var getElement2 = (id) => state.scene.els.find((e) => e.id === id);
+  var getSelectedElements = () => [...state.selectedIds].map(getElement2).filter(Boolean);
+  var toastTimeout;
+  function showToast(text, duration = 3e3) {
+    emit2("toast", text);
+    if (typeof document === "undefined") return;
+    const toastEl = document.getElementById("status-toast");
+    if (toastEl) {
+      toastEl.textContent = text;
+      toastEl.classList.add("visible");
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toastEl.classList.remove("visible");
+      }, duration);
+    }
+  }
+  function commit() {
+    state.history.push(JSON.stringify(state.scene));
+    if (state.history.length > 80) state.history.shift();
+    state.redoStack = [];
+  }
+  function undo() {
+    if (state.history.length > 1) {
+      state.redoStack.push(state.history.pop());
+      const prev = JSON.parse(state.history[state.history.length - 1]);
+      state.scene = prev;
+      state.selectedIds = /* @__PURE__ */ new Set();
+      emit2("render");
+      emit2("panel");
+      showToast("Undo");
+    }
+  }
+  function redo() {
+    if (state.redoStack.length > 0) {
+      const next = state.redoStack.pop();
+      state.history.push(next);
+      state.scene = JSON.parse(next);
+      state.selectedIds = /* @__PURE__ */ new Set();
+      emit2("render");
+      emit2("panel");
+      showToast("Redo");
+    }
+  }
+  function loadScene(newScene) {
+    state.scene = newScene;
+    if (newScene.title) {
+      setDiagramTitle(newScene.title);
+    }
+    let maxId = 0;
+    state.scene.els.forEach((e) => {
+      const num = parseInt(String(e.id).replace(/\D/g, ""), 10);
+      if (!isNaN(num)) maxId = Math.max(maxId, num);
+    });
+    setUidCounter(maxId + 10);
+    state.selectedIds = /* @__PURE__ */ new Set();
+    state.history = [JSON.stringify(state.scene)];
+    state.redoStack = [];
+    fitToScreen();
+    emit2("render");
+    emit2("panel");
+  }
+  function fitToScreen() {
+    if (typeof document === "undefined") return;
+    const svg = document.getElementById("svg-canvas");
+    if (!svg) return;
+    const b = bounds(state.scene.els);
+    const W = svg.clientWidth || 1e3;
+    const H = svg.clientHeight || 700;
+    if (!b) {
+      state.viewport = { x: -W / 2, y: -H / 2, z: 1 };
+      emit2("render");
+      return;
+    }
+    const zoomFactor = Math.max(0.2, Math.min(1.4, (W - 280) / b.w, (H - 140) / b.h));
+    state.viewport = {
+      z: zoomFactor,
+      x: b.x + b.w / 2 - W / zoomFactor / 2,
+      y: b.y + b.h / 2 - H / zoomFactor / 2
+    };
+    emit2("render");
+  }
+  function zoomCanvas(factor) {
+    if (typeof document === "undefined") return;
+    const svg = document.getElementById("svg-canvas");
+    if (!svg) return;
+    const W = svg.clientWidth;
+    const H = svg.clientHeight;
+    const { x, y, z } = state.viewport;
+    const centerX = x + W / z / 2;
+    const centerY = y + H / z / 2;
+    const newZ = Math.min(4, Math.max(0.15, z * factor));
+    state.viewport.z = newZ;
+    state.viewport.x = centerX - W / newZ / 2;
+    state.viewport.y = centerY - H / newZ / 2;
+    emit2("render");
+  }
+  function setTool(toolName) {
+    state.currentTool = toolName;
+    if (typeof document === "undefined") return;
+    const svg = document.getElementById("svg-canvas");
+    if (svg) {
+      svg.style.cursor = toolName === "sel" ? "default" : "crosshair";
+    }
+    emit2("palette");
+  }
+
+  // js/renderer.js
+  var markerDefs = /* @__PURE__ */ new Map();
+  function getMarkerId(type, color, canvasBg = "#fafbfc") {
+    if (!type || type === "none" || !MKD[type]) return null;
+    const safeColor = color.replace(/[^\w]/g, "");
+    const id = `marker_${type}_${safeColor}`;
+    if (!markerDefs.has(id)) {
+      const [pathData, fillType] = MKD[type];
+      const fill = fillType === 1 ? color : fillType === 2 ? canvasBg : "none";
+      markerDefs.set(
+        id,
+        `<marker id="${id}" viewBox="0 0 12 12" refX="10" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+        <path d="${pathData}" fill="${fill}" stroke="${color}" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/>
+      </marker>`
+      );
+    }
+    return id;
+  }
+  function renderBoxText(e, r) {
+    const lns = lines(e.text);
+    if (!lns.length || !lns[0].trim()) return "";
+    const f = e.fs || 12;
+    const sub = lns.slice(1);
+    const totalHeight = f + sub.length * f * 0.9;
+    const y0 = r.y + r.h / 2 - totalHeight / 2 + f * 0.85;
+    const cx2 = r.x + r.w / 2;
+    const textColor = e.tc || K.ink;
+    let out = `<text x="${cx2}" y="${y0}" text-anchor="middle" font-family="${F1}" font-size="${f}" font-weight="600" fill="${textColor}">${esc(lns[0])}</text>`;
+    sub.forEach((line, i) => {
+      out += `<text x="${cx2}" y="${y0 + f * 0.3 + (i + 1) * f * 0.9}" text-anchor="middle" font-family="${F2}" font-size="${f * 0.78}" fill="${e.tc ? textColor : K.mu}">${esc(line)}</text>`;
+    });
+    return out;
+  }
+  function drawElement(e, canvasBg = "#fafbfc", getEl = () => null) {
+    const r = G(e);
+    const dashAttr = e.dash ? ` stroke-dasharray="${DS[e.dash] || e.dash}"` : "";
+    let content = "";
+    if (e.t === "box") {
+      const { x, y, w, h } = r;
+      const cx2 = x + w / 2;
+      const cy = y + h / 2;
+      const shape = e.shape || "rect";
+      const fill = e.fill || "none";
+      const stroke = e.stroke || K.ink;
+      const sw = e.sw || 1.2;
+      const commonOpts = `fill="${fill}" stroke="${stroke}" stroke-width="${sw}"${dashAttr}`;
+      switch (shape) {
+        case "round":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" ${commonOpts}/>` + renderBoxText(e, r);
+          break;
+        case "ellipse":
+          content = `<ellipse cx="${cx2}" cy="${cy}" rx="${w / 2}" ry="${h / 2}" ${commonOpts}/>` + renderBoxText(e, r);
+          break;
+        case "diamond":
+          content = `<polygon points="${cx2},${y} ${x + w},${cy} ${cx2},${y + h} ${x},${cy}" ${commonOpts}/>` + renderBoxText(e, r);
+          break;
+        case "parallelogram":
+          const skew = Math.min(24, w * 0.15);
+          content = `<polygon points="${x + skew},${y} ${x + w},${y} ${x + w - skew},${y + h} ${x},${y + h}" ${commonOpts}/>` + renderBoxText(e, r);
+          break;
+        case "document":
+          const waveH = 10;
+          const bodyH = h - waveH;
+          content = `<path d="M${x},${y} h${w} v${bodyH} c${-w * 0.25} ${-waveH}, ${-w * 0.75} ${waveH}, ${-w} 0 z" ${commonOpts}/>` + renderBoxText(e, r);
+          break;
+        case "subroutine":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" ${commonOpts}/>
+                   <line x1="${x + 14}" y1="${y}" x2="${x + 14}" y2="${y + h}" stroke="${stroke}" stroke-width="${sw}"/>
+                   <line x1="${x + w - 14}" y1="${y}" x2="${x + w - 14}" y2="${y + h}" stroke="${stroke}" stroke-width="${sw}"/>` + renderBoxText(e, r);
+          break;
+        case "cyl":
+          const rx = w / 2;
+          const ry = 10;
+          content = `<path d="M${x},${y + ry} a${rx},${ry} 0 0 1 ${w},0 v${h - ry * 2} a${rx},${ry} 0 0 1 ${-w},0 z" ${commonOpts}/>
+                   <path d="M${x},${y + ry} a${rx},${ry} 0 0 0 ${w},0" fill="none" stroke="${stroke}" stroke-width="${sw}"/>` + renderBoxText(e, r);
+          break;
+        case "weak-entity":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" ${commonOpts}/>
+                   <rect x="${x + 4}" y="${y + 4}" width="${w - 8}" height="${h - 8}" rx="2" fill="none" stroke="${stroke}" stroke-width="${sw * 0.8}"/>` + renderBoxText(e, r);
+          break;
+        case "weak-rel":
+          content = `<polygon points="${cx2},${y} ${x + w},${cy} ${cx2},${y + h} ${x},${cy}" ${commonOpts}/>
+                   <polygon points="${cx2},${y + 5} ${x + w - 7},${cy} ${cx2},${y + h - 5} ${x + 7},${cy}" fill="none" stroke="${stroke}" stroke-width="${sw * 0.8}"/>` + renderBoxText(e, r);
+          break;
+        case "multivalued-attr":
+          content = `<ellipse cx="${cx2}" cy="${cy}" rx="${w / 2}" ry="${h / 2}" ${commonOpts}/>
+                   <ellipse cx="${cx2}" cy="${cy}" rx="${w / 2 - 4}" ry="${h / 2 - 4}" fill="none" stroke="${stroke}" stroke-width="${sw * 0.8}"/>` + renderBoxText(e, r);
+          break;
+        case "milestone":
+          content = `<polygon points="${cx2},${y} ${x + w},${cy} ${cx2},${y + h} ${x},${cy}" ${commonOpts}/>
+                   <circle cx="${cx2}" cy="${cy}" r="3.5" fill="${stroke}"/>` + renderBoxText(e, r);
+          break;
+        case "phase":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" ${commonOpts}/>` + renderBoxText(e, r);
+          break;
+        case "event-pin":
+          content = `<line x1="${cx2}" y1="${y + 14}" x2="${cx2}" y2="${y + h}" stroke="${stroke}" stroke-width="2"/>
+                   <circle cx="${cx2}" cy="${y + 10}" r="8" fill="${stroke}"/>
+                   <circle cx="${cx2}" cy="${y + 10}" r="3" fill="#ffffff"/>` + renderBoxText(e, { ...r, y: r.y + 14, h: r.h - 14 });
+          break;
+        case "date-line":
+          content = `<line x1="${cx2}" y1="${y + 22}" x2="${cx2}" y2="${y + h}" stroke="${stroke}" stroke-width="1.8" stroke-dasharray="4 3"/>
+                   <rect x="${x}" y="${y}" width="${w}" height="22" rx="4" fill="${stroke}"/>
+                   <text x="${cx2}" y="${y + 15}" text-anchor="middle" font-family="${F2}" font-size="10" font-weight="700" fill="#ffffff">${esc(lines(e.text)[0] || "TODAY")}</text>`;
+          break;
+        case "service-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${y + 8}" width="20" height="20" rx="4" fill="${stroke}" fill-opacity="0.12"/>
+                   <circle cx="${x + 18}" cy="${y + 18}" r="4" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
+          break;
+        case "queue":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" ${commonOpts}/>
+                   <line x1="${x + w * 0.35}" y1="${y}" x2="${x + w * 0.35}" y2="${y + h}" stroke="${stroke}" stroke-width="1"/>
+                   <line x1="${x + w * 0.5}" y1="${y}" x2="${x + w * 0.5}" y2="${y + h}" stroke="${stroke}" stroke-width="1"/>
+                   <line x1="${x + w * 0.65}" y1="${y}" x2="${x + w * 0.65}" y2="${y + h}" stroke="${stroke}" stroke-width="1"/>` + renderBoxText(e, r);
+          break;
+        case "storage":
+          content = `<path d="M${x},${y + 10} h${w} v${h - 10} a4 4 0 0 1 -4 4 h${-(w - 8)} a4 4 0 0 1 -4 -4 z" ${commonOpts}/>
+                   <rect x="${x - 2}" y="${y}" width="${w + 4}" height="10" rx="3" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>` + renderBoxText(e, r);
+          break;
+        case "client":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h - 8}" rx="6" ${commonOpts}/>
+                   <path d="M${cx2 - 16} ${y + h} h32 M${cx2} ${y + h - 8} v8" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round"/>` + renderBoxText(e, { ...r, h: r.h - 8 });
+          break;
+        case "c4-person":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" ${commonOpts}/>
+                   <circle cx="${cx2}" cy="${y + 18}" r="8" fill="#ffffff" fill-opacity="0.9"/>
+                   <path d="M${cx2 - 12} ${y + 36} c0 -6 6 -8 12 -8 s12 2 12 8" fill="#ffffff" fill-opacity="0.9"/>` + renderBoxText(e, { ...r, y: r.y + 24, h: r.h - 24 });
+          break;
+        case "c4-system":
+        case "c4-external":
+        case "c4-container":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" ${commonOpts}/>` + renderBoxText(e, r);
+          break;
+        case "bpmn-start":
+          content = `<circle cx="${cx2}" cy="${cy}" r="${w / 2}" ${commonOpts}/>` + renderBoxText(e, r);
+          break;
+        case "bpmn-intermediate":
+          content = `<circle cx="${cx2}" cy="${cy}" r="${w / 2}" ${commonOpts}/>
+                   <circle cx="${cx2}" cy="${cy}" r="${w / 2 - 4}" fill="none" stroke="${stroke}" stroke-width="${sw * 0.8}"/>` + renderBoxText(e, r);
+          break;
+        case "bpmn-end":
+          content = `<circle cx="${cx2}" cy="${cy}" r="${w / 2}" fill="${fill}" stroke="${stroke}" stroke-width="${Math.max(3, sw * 2.5)}"/>` + renderBoxText(e, r);
+          break;
+        case "bpmn-user-task":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <circle cx="${x + 14}" cy="${y + 14}" r="3" fill="${stroke}"/>
+                   <path d="M${x + 8} ${y + 22} c0 -2 3 -3 6 -3 s6 1 6 3" fill="${stroke}"/>` + renderBoxText(e, r);
+          break;
+        case "bpmn-service-task":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <circle cx="${x + 14}" cy="${y + 14}" r="3.5" fill="none" stroke="${stroke}" stroke-width="1.5"/>` + renderBoxText(e, r);
+          break;
+        case "bpmn-gateway-xor":
+          content = `<polygon points="${cx2},${y} ${x + w},${cy} ${cx2},${y + h} ${x},${cy}" ${commonOpts}/>
+                   <path d="M${cx2 - 10} ${cy - 10} l20 20 M${cx2 + 10} ${cy - 10} l-20 20" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round"/>` + renderBoxText(e, r);
+          break;
+        case "bpmn-gateway-and":
+          content = `<polygon points="${cx2},${y} ${x + w},${cy} ${cx2},${y + h} ${x},${cy}" ${commonOpts}/>
+                   <path d="M${cx2} ${cy - 12} v24 M${cx2 - 12} ${cy} h24" stroke="${stroke}" stroke-width="2.5" stroke-linecap="round"/>` + renderBoxText(e, r);
+          break;
+        case "bpmn-gateway-or":
+          content = `<polygon points="${cx2},${y} ${x + w},${cy} ${cx2},${y + h} ${x},${cy}" ${commonOpts}/>
+                   <circle cx="${cx2}" cy="${cy}" r="11" fill="none" stroke="${stroke}" stroke-width="2.2"/>` + renderBoxText(e, r);
+          break;
+        case "package":
+          const tabW = Math.min(80, w * 0.4);
+          content = `<path d="M${x},${y + 14} v${h - 14} h${w} v${-(h - 14)} h${-(w - tabW)} l-6 -14 h${-(tabW - 6)} v14 z" ${commonOpts}/>
+                   <text x="${x + 10}" y="${y + 10}" font-family="${F2}" font-size="9" font-weight="600" fill="${stroke}">${esc(lines(e.text)[0] || "package")}</text>`;
+          break;
+        case "frame":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" ${commonOpts}/>
+                   <path d="M${x},${y} h50 l8 16 h-58 z" fill="${stroke}" fill-opacity="0.1"/>
+                   <text x="${x + 8}" y="${y + 12}" font-family="${F2}" font-size="9" font-weight="700" fill="${stroke}">${esc(lines(e.text)[0] || "frame")}</text>`;
+          break;
+        case "callout":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <path d="M${x + 20} ${y + h} l6 8 8 -8" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>` + renderBoxText(e, r);
+          break;
+        case "zone":
+          const firstLine = lines(e.text)[0] || "";
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" ${commonOpts} pointer-events="stroke"/>
+                   <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="transparent" stroke-width="14" pointer-events="stroke"/>
+                   <text x="${x + 14}" y="${y + 20}" font-family="${F2}" font-size="9" font-weight="700" letter-spacing="1.2" fill="${e.tc || "rgba(30,41,59,0.5)"}">${esc(firstLine.toUpperCase())}</text>`;
+          break;
+        case "lambda-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <text x="${x + 20}" y="${cy + 5}" font-family="${F1}" font-size="15" font-weight="700" fill="${stroke}" text-anchor="middle">\u03BB</text>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "agentcore-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 15}" cy="${cy - 4}" r="2" fill="${stroke}"/>
+                   <circle cx="${x + 25}" cy="${cy - 4}" r="2" fill="${stroke}"/>
+                   <circle cx="${x + 20}" cy="${cy + 5}" r="2.5" fill="${stroke}"/>
+                   <line x1="${x + 15}" y1="${cy - 4}" x2="${x + 20}" y2="${cy + 5}" stroke="${stroke}" stroke-width="1"/>
+                   <line x1="${x + 25}" y1="${cy - 4}" x2="${x + 20}" y2="${cy + 5}" stroke="${stroke}" stroke-width="1"/>
+                   <circle cx="${x + 20}" cy="${cy}" r="8" fill="none" stroke="${stroke}" stroke-width="1" stroke-dasharray="2 2"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "ai-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <path d="M${x + 20},${cy - 8} Q${x + 20},${cy} ${x + 27},${cy} Q${x + 20},${cy} ${x + 20},${cy + 8} Q${x + 20},${cy} ${x + 13},${cy} Q${x + 20},${cy} ${x + 20},${cy - 8}" fill="${stroke}"/>
+                   <circle cx="${x + 26}" cy="${cy - 6}" r="1.2" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "gateway-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <path d="M${x + 13},${cy} h14 M${x + 21},${cy - 4} l5,4 -5,4" fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                   <line x1="${x + 13}" y1="${cy - 6}" x2="${x + 13}" y2="${cy + 6}" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "cloudfront-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 20}" cy="${cy}" r="7" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <ellipse cx="${x + 20}" cy="${cy}" rx="3.5" ry="7" fill="none" stroke="${stroke}" stroke-width="1"/>
+                   <line x1="${x + 13}" y1="${cy}" x2="${x + 27}" y2="${cy}" stroke="${stroke}" stroke-width="1"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "ecs-box":
+        case "k8s-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <polygon points="${x + 20},${cy - 7} ${x + 27},${cy - 3} ${x + 27},${cy + 5} ${x + 20},${cy + 9} ${x + 13},${cy + 5} ${x + 13},${cy - 3}" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <line x1="${x + 20}" y1="${cy + 9}" x2="${x + 20}" y2="${cy + 1}" stroke="${stroke}" stroke-width="1.2"/>
+                   <line x1="${x + 13}" y1="${cy - 3}" x2="${x + 20}" y2="${cy + 1}" stroke="${stroke}" stroke-width="1.2"/>
+                   <line x1="${x + 27}" y1="${cy - 3}" x2="${x + 20}" y2="${cy + 1}" stroke="${stroke}" stroke-width="1.2"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "stepfunc-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 14}" cy="${cy - 5}" r="2" fill="${stroke}"/>
+                   <circle cx="${x + 26}" cy="${cy - 5}" r="2" fill="${stroke}"/>
+                   <circle cx="${x + 20}" cy="${cy + 6}" r="2" fill="${stroke}"/>
+                   <path d="M${x + 14},${cy - 3} v3 h6 v3 M${x + 26},${cy - 3} v3 h-6" fill="none" stroke="${stroke}" stroke-width="1.2"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "ec2-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <rect x="${x + 15}" y="${cy - 5}" width="10" height="10" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.3"/>
+                   <line x1="${x + 17}" y1="${cy - 8}" x2="${x + 17}" y2="${cy - 5}" stroke="${stroke}" stroke-width="1"/>
+                   <line x1="${x + 23}" y1="${cy - 8}" x2="${x + 23}" y2="${cy - 5}" stroke="${stroke}" stroke-width="1"/>
+                   <line x1="${x + 17}" y1="${cy + 5}" x2="${x + 17}" y2="${cy + 8}" stroke="${stroke}" stroke-width="1"/>
+                   <line x1="${x + 23}" y1="${cy + 5}" x2="${x + 23}" y2="${cy + 8}" stroke="${stroke}" stroke-width="1"/>
+                   <line x1="${x + 12}" y1="${cy - 2}" x2="${x + 15}" y2="${cy - 2}" stroke="${stroke}" stroke-width="1"/>
+                   <line x1="${x + 12}" y1="${cy + 2}" x2="${x + 15}" y2="${cy + 2}" stroke="${stroke}" stroke-width="1"/>
+                   <line x1="${x + 25}" y1="${cy - 2}" x2="${x + 28}" y2="${cy - 2}" stroke="${stroke}" stroke-width="1"/>
+                   <line x1="${x + 25}" y1="${cy + 2}" x2="${x + 28}" y2="${cy + 2}" stroke="${stroke}" stroke-width="1"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "alb-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 14}" cy="${cy}" r="2" fill="${stroke}"/>
+                   <circle cx="${x + 26}" cy="${cy - 5}" r="2" fill="${stroke}"/>
+                   <circle cx="${x + 26}" cy="${cy + 5}" r="2" fill="${stroke}"/>
+                   <path d="M${x + 16},${cy} h4 q3,0 3,-5 h1 M${x + 20},${cy} q3,0 3,5 h1" fill="none" stroke="${stroke}" stroke-width="1.2"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "dns-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 20}" cy="${cy}" r="7" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <polygon points="${x + 20},${cy - 5} ${x + 23},${cy} ${x + 20},${cy + 5} ${x + 17},${cy}" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "cache-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <path d="M${x + 21},${cy - 7} l-5,8 h5 l-2,7 8,-9 h-5 z" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "eventbridge-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 16}" cy="${cy}" r="3" fill="${stroke}"/>
+                   <path d="M${x + 21},${cy - 5} a6 6 0 0 1 0 10 M${x + 24},${cy - 8} a10 10 0 0 1 0 16" fill="none" stroke="${stroke}" stroke-width="1.3" stroke-linecap="round"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "waf-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <path d="M${x + 14},${cy - 6} h12 l2,3 v5 c0,5 -6,8 -8,9 c-2,-1 -8,-4 -8,-9 v-5 z" fill="none" stroke="${stroke}" stroke-width="1.3"/>
+                   <path d="M${x + 20},${cy - 2} v6 M${x + 17},${cy + 1} h6" stroke="${stroke}" stroke-width="1.2"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "auth-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 18}" cy="${cy - 2}" r="4" fill="none" stroke="${stroke}" stroke-width="1.3"/>
+                   <path d="M${x + 18},${cy + 2} v6 M${x + 18},${cy + 5} h3" stroke="${stroke}" stroke-width="1.3" stroke-linecap="round"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "cloudwatch-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <path d="M${x + 12},${cy + 2} h3 l2,-6 l3,10 l3,-7 l2,3 h3" fill="none" stroke="${stroke}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "external-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <path d="M${x + 14},${cy + 1} a4 4 0 0 1 7,-3 a3 3 0 0 1 4,3 a2.5 2.5 0 0 1 -1,4 h-10 z" fill="none" stroke="${stroke}" stroke-width="1.2"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "dynamo-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <rect x="${x + 13}" y="${cy - 7}" width="14" height="3" rx="1" fill="${stroke}"/>
+                   <rect x="${x + 13}" y="${cy - 1}" width="14" height="3" rx="1" fill="${stroke}"/>
+                   <rect x="${x + 13}" y="${cy + 5}" width="14" height="3" rx="1" fill="${stroke}"/>
+                   <circle cx="${x + 15}" cy="${cy - 5.5}" r="0.8" fill="#ffffff"/>
+                   <circle cx="${x + 15}" cy="${cy + 0.5}" r="0.8" fill="#ffffff"/>
+                   <circle cx="${x + 15}" cy="${cy + 6.5}" r="0.8" fill="#ffffff"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "rds-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <path d="M${x + 13},${cy - 5} a5,2.5 0 0 1 10,0 v10 a5,2.5 0 0 1 -10,0 z" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <path d="M${x + 13},${cy - 5} a5,2.5 0 0 0 10,0" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <path d="M${x + 23},${cy} a3.5,1.8 0 0 1 7,0 v7 a3.5,1.8 0 0 1 -7,0 z" fill="none" stroke="${stroke}" stroke-width="1"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "eks-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 20}" cy="${cy}" r="6.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <circle cx="${x + 20}" cy="${cy}" r="2" fill="${stroke}"/>
+                   <line x1="${x + 20}" y1="${cy - 9}" x2="${x + 20}" y2="${cy + 9}" stroke="${stroke}" stroke-width="1.1"/>
+                   <line x1="${x + 12}" y1="${cy - 4}" x2="${x + 28}" y2="${cy + 4}" stroke="${stroke}" stroke-width="1.1"/>
+                   <line x1="${x + 12}" y1="${cy + 4}" x2="${x + 28}" y2="${cy - 4}" stroke="${stroke}" stroke-width="1.1"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "sns-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <polygon points="${x + 14},${cy - 3} ${x + 19},${cy - 6} ${x + 19},${cy + 6} ${x + 14},${cy + 3}" fill="${stroke}"/>
+                   <rect x="${x + 12}" y="${cy - 2.5}" width="2.5" height="5" rx="0.5" fill="${stroke}"/>
+                   <path d="M${x + 22},${cy - 3} a4,4 0 0 1 0,6 M${x + 25},${cy - 6} a8,8 0 0 1 0,12" fill="none" stroke="${stroke}" stroke-width="1.2" stroke-linecap="round"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "stream-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <path d="M${x + 13},${cy - 6} h9 l4,3 -4,3 h-9 l4,-3 z" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+                   <path d="M${x + 13},${cy + 1} h9 l4,3 -4,3 h-9 l4,-3 z" fill="none" stroke="${stroke}" stroke-width="1.1"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "kms-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <rect x="${x + 14}" y="${cy - 2}" width="12" height="9" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <path d="M${x + 16},${cy - 2} v-3.5 a4,4 0 0 1 8,0 v3.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <circle cx="${x + 20}" cy="${cy + 1.5}" r="1.3" fill="${stroke}"/>
+                   <line x1="${x + 20}" y1="${cy + 2.8}" x2="${x + 20}" y2="${cy + 5.5}" stroke="${stroke}" stroke-width="1.1"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "search-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 18}" cy="${cy - 2}" r="5.5" fill="none" stroke="${stroke}" stroke-width="1.3"/>
+                   <line x1="${x + 22}" y1="${cy + 2}" x2="${x + 27}" y2="${cy + 7}" stroke="${stroke}" stroke-width="1.5" stroke-linecap="round"/>
+                   <circle cx="${x + 17}" cy="${cy - 3}" r="1.2" fill="${stroke}"/>
+                   <circle cx="${x + 20}" cy="${cy - 1.5}" r="1.2" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "appsync-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <polygon points="${x + 20},${cy - 7} ${x + 26},${cy - 3.5} ${x + 26},${cy + 3.5} ${x + 20},${cy + 7} ${x + 14},${cy + 3.5} ${x + 14},${cy - 3.5}" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <circle cx="${x + 20}" cy="${cy - 7}" r="1.5" fill="${stroke}"/>
+                   <circle cx="${x + 26}" cy="${cy + 3.5}" r="1.5" fill="${stroke}"/>
+                   <circle cx="${x + 14}" cy="${cy + 3.5}" r="1.5" fill="${stroke}"/>
+                   <circle cx="${x + 20}" cy="${cy}" r="1.5" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "sagemaker-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 20}" cy="${cy}" r="7" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <polygon points="${x + 20},${cy - 6} ${x + 24},${cy} ${x + 20},${cy + 6} ${x + 16},${cy}" fill="${stroke}" fill-opacity="0.2" stroke="${stroke}" stroke-width="1"/>
+                   <circle cx="${x + 20}" cy="${cy}" r="1.5" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "warehouse-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <rect x="${x + 13}" y="${cy - 6}" width="6" height="5" rx="1" fill="${stroke}" fill-opacity="0.2" stroke="${stroke}" stroke-width="1"/>
+                   <rect x="${x + 21}" y="${cy - 6}" width="6" height="5" rx="1" fill="${stroke}" fill-opacity="0.2" stroke="${stroke}" stroke-width="1"/>
+                   <rect x="${x + 13}" y="${cy + 1}" width="6" height="5" rx="1" fill="${stroke}" fill-opacity="0.2" stroke="${stroke}" stroke-width="1"/>
+                   <rect x="${x + 21}" y="${cy + 1}" width="6" height="5" rx="1" fill="${stroke}" fill-opacity="0.2" stroke="${stroke}" stroke-width="1"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "etl-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <polygon points="${x + 13},${cy - 7} ${x + 27},${cy - 7} ${x + 22},${cy} ${x + 22},${cy + 7} ${x + 18},${cy + 5} ${x + 18},${cy}" fill="none" stroke="${stroke}" stroke-width="1.2" stroke-linejoin="round"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "nat-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 15}" cy="${cy}" r="3" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <circle cx="${x + 25}" cy="${cy}" r="3" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <path d="M${x + 18},${cy - 2} h4 M${x + 20},${cy - 4} l2,2 -2,2" stroke="${stroke}" stroke-width="1" stroke-linecap="round"/>
+                   <path d="M${x + 22},${cy + 2} h-4 M${x + 20},${cy + 4} l-2,-2 2,-2" stroke="${stroke}" stroke-width="1" stroke-linecap="round"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "ssm-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <line x1="${x + 14}" y1="${cy - 4}" x2="${x + 26}" y2="${cy - 4}" stroke="${stroke}" stroke-width="1.2"/>
+                   <line x1="${x + 14}" y1="${cy + 4}" x2="${x + 26}" y2="${cy + 4}" stroke="${stroke}" stroke-width="1.2"/>
+                   <circle cx="${x + 17}" cy="${cy - 4}" r="1.8" fill="${stroke}"/>
+                   <circle cx="${x + 23}" cy="${cy + 4}" r="1.8" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "cicd-box":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <path d="M${x + 15},${cy - 4} a5,5 0 1 1 0,8 l-2,-2 M${x + 25},${cy + 4} a5,5 0 1 1 0,-8 l2,2" fill="none" stroke="${stroke}" stroke-width="1.2" stroke-linecap="round"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+          break;
+        case "trapezoid":
+          const trapSkew = Math.min(20, w * 0.15);
+          content = `<polygon points="${x + trapSkew},${y} ${x + w - trapSkew},${y} ${x + w},${y + h} ${x},${y + h}" ${commonOpts}/>` + renderBoxText(e, r);
+          break;
+        case "delay":
+          const rad = h / 2;
+          content = `<path d="M${x},${y} h${w - rad} a${rad} ${rad} 0 0 1 0 ${h} h${-(w - rad)} z" ${commonOpts}/>` + renderBoxText(e, r);
+          break;
+        case "prep":
+          const hexIndent = Math.min(22, w * 0.15);
+          content = `<polygon points="${x + hexIndent},${y} ${x + w - hexIndent},${y} ${x + w},${cy} ${x + w - hexIndent},${y + h} ${x + hexIndent},${y + h} ${x},${cy}" ${commonOpts}/>` + renderBoxText(e, r);
+          break;
+        case "collate":
+          content = `<polygon points="${x},${y} ${x + w},${y} ${x},${y + h} ${x + w},${y + h}" ${commonOpts}/>` + renderBoxText(e, r);
+          break;
+        case "multi-document":
+          const docWave = 8;
+          const bH = h - docWave;
+          content = `<path d="M${x + 6},${y - 4} h${w - 6} v${bH} c${-(w - 6) * 0.25} -${docWave}, ${-(w - 6) * 0.75} ${docWave}, ${-(w - 6)} 0 z" fill="${fill}" stroke="${stroke}" stroke-width="${sw * 0.7}" opacity="0.6"/>
+                   <path d="M${x},${y} h${w} v${bH} c${-w * 0.25} -${docWave}, ${-w * 0.75} ${docWave}, ${-w} 0 z" ${commonOpts}/>` + renderBoxText(e, r);
+          break;
+        case "associative-entity":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" ${commonOpts}/>
+                   <polygon points="${cx2},${y + 4} ${x + w - 6},${cy} ${cx2},${y + h - 4} ${x + 6},${cy}" fill="none" stroke="${stroke}" stroke-width="${sw * 0.8}"/>` + renderBoxText(e, r);
+          break;
+        case "progress-bar":
+          const fillW = Math.max(0, Math.min(w, w * 0.75));
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" ${commonOpts}/>
+                   <rect x="${x + 2}" y="${y + 2}" width="${fillW - 4}" height="${h - 4}" rx="${(h - 4) / 2}" fill="${stroke}" fill-opacity="0.18"/>` + renderBoxText(e, r);
+          break;
+        case "bpmn-timer":
+          content = `<circle cx="${cx2}" cy="${cy}" r="${w / 2}" ${commonOpts}/>
+                   <circle cx="${cx2}" cy="${cy}" r="${w / 2 - 4}" fill="none" stroke="${stroke}" stroke-width="${sw * 0.8}"/>
+                   <path d="M${cx2} ${cy - 8} v8 l6 4" stroke="${stroke}" stroke-width="1.5" stroke-linecap="round"/>` + renderBoxText(e, r);
+          break;
+        case "bpmn-msg":
+          content = `<circle cx="${cx2}" cy="${cy}" r="${w / 2}" ${commonOpts}/>
+                   <circle cx="${cx2}" cy="${cy}" r="${w / 2 - 4}" fill="none" stroke="${stroke}" stroke-width="${sw * 0.8}"/>
+                   <rect x="${cx2 - 8}" y="${cy - 5}" width="16" height="10" rx="1" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <path d="M${cx2 - 8} ${cy - 5} l8 6 8 -6" fill="none" stroke="${stroke}" stroke-width="1.2"/>` + renderBoxText(e, r);
+          break;
+        case "bpmn-manual-task":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                   <path d="M${x + 10} ${y + 18} v-6 a2 2 0 0 1 4 0 v6 m0 -4 a2 2 0 0 1 4 0 v4 m0 -3 a2 2 0 0 1 4 0 v5 c0 4 -3 6 -6 6 h-2 c-3 0 -5 -3 -5 -5 v-4 z" fill="none" stroke="${stroke}" stroke-width="1.2"/>` + renderBoxText(e, r);
+          break;
+        case "bpmn-terminate":
+          content = `<circle cx="${cx2}" cy="${cy}" r="${w / 2}" ${commonOpts} stroke-width="${Math.max(3, sw * 2)}"/>
+                   <circle cx="${cx2}" cy="${cy}" r="${w / 2 - 6}" fill="${stroke}"/>` + renderBoxText(e, r);
+          break;
+        case "bpmn-error-end":
+          content = `<circle cx="${cx2}" cy="${cy}" r="${w / 2}" ${commonOpts} stroke-width="${Math.max(3, sw * 2)}"/>
+                   <polygon points="${cx2 - 4},${cy - 8} ${cx2 + 6},${cy - 8} ${cx2 - 1},${cy} ${cx2 + 5},${cy} ${cx2 - 4},${cy + 8} ${cx2},${cy + 1} ${cx2 - 5},${cy + 1}" fill="${stroke}"/>` + renderBoxText(e, r);
+          break;
+        case "bpmn-sub-process":
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" ${commonOpts}/>
+                   <rect x="${cx2 - 7}" y="${y + h - 14}" width="14" height="12" rx="2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <path d="M${cx2} ${y + h - 11} v6 M${cx2 - 3} ${y + h - 8} h6" stroke="${stroke}" stroke-width="1.2"/>` + renderBoxText(e, { ...r, h: r.h - 14 });
+          break;
+        case "isa-tri":
+          content = `<polygon points="${cx2},${y} ${x + w},${y + h} ${x},${y + h}" ${commonOpts}/>` + renderBoxText(e, r);
+          break;
+        case "bpmn-gateway-event":
+          content = `<polygon points="${cx2},${y} ${x + w},${cy} ${cx2},${y + h} ${x},${cy}" ${commonOpts}/>
+                   <circle cx="${cx2}" cy="${cy}" r="11" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <polygon points="${cx2},${cy - 7} ${cx2 + 7},${cy - 2} ${cx2 + 4},${cy + 7} ${cx2 - 4},${cy + 7} ${cx2 - 7},${cy - 2}" fill="none" stroke="${stroke}" stroke-width="1.2"/>` + renderBoxText(e, r);
+          break;
+        default:
+          content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>` + renderBoxText(e, r);
+          break;
+      }
+    } else if (e.t === "table") {
+      const { x, y, w, h } = r;
+      const lns = lines(e.text);
+      const headerTitle = lns[0] || "Table";
+      const headerHeight = 28;
+      const fs = e.fs || 12;
+      const stroke = e.stroke || K.ink;
+      const sw = e.sw || 1.2;
+      content = `
+      <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="#ffffff"/>
+      <rect x="${x}" y="${y}" width="${w}" height="${headerHeight}" rx="6" fill="${e.fill || "rgba(37,99,235,0.1)"}"/>
+      <rect x="${x}" y="${y + headerHeight - 6}" width="${w}" height="6" fill="${e.fill || "rgba(37,99,235,0.1)"}"/>
+      <line x1="${x}" y1="${y + headerHeight}" x2="${x + w}" y2="${y + headerHeight}" stroke="${stroke}" stroke-width="${sw}"/>
+      <text x="${x + 12}" y="${y + 18}" font-family="${F1}" font-size="${fs}" font-weight="700" fill="${e.tc || K.ink}">${esc(headerTitle)}</text>
+    `;
+      let curY = y + headerHeight;
+      lns.slice(1).forEach((row) => {
+        const trimmed = row.trim();
+        if (trimmed === "---") {
+          content += `<line x1="${x}" y1="${curY + 4}" x2="${x + w}" y2="${curY + 4}" stroke="${stroke}" stroke-width="0.8" stroke-dasharray="2 2"/>`;
+          curY += 8;
+        } else {
+          const parts = row.split("|").map((p) => p.trim());
+          const col1 = parts[0] || "";
+          const col2 = parts[1] || "";
+          const col3 = parts[2] || "";
+          content += `<text x="${x + 12}" y="${curY + 15}" font-family="${F2}" font-size="${fs * 0.8}" font-weight="500" fill="${e.tc || K.ink}">${esc(col1)}</text>`;
+          if (col2) {
+            content += `<text x="${x + w * 0.52}" y="${curY + 15}" font-family="${F2}" font-size="${fs * 0.74}" fill="${K.mu}">${esc(col2)}</text>`;
+          }
+          if (col3) {
+            const isPK = col3.includes("PK");
+            const isFK = col3.includes("FK");
+            const badgeColor = isPK ? "#f59e0b" : isFK ? "#2563eb" : K.mu;
+            content += `<text x="${x + w - 12}" y="${curY + 15}" text-anchor="end" font-family="${F2}" font-size="${fs * 0.72}" font-weight="700" fill="${badgeColor}">${esc(col3)}</text>`;
+          }
+          curY += 22;
+        }
+      });
+      content += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="none" stroke="${stroke}" stroke-width="${sw}"${dashAttr}/>`;
+    } else if (e.t === "life") {
+      const { x, y, w, h } = r;
+      const cx2 = x + w / 2;
+      const headerHeight = 36;
+      const stroke = e.stroke || K.ink;
+      content = `
+      <line x1="${cx2}" y1="${y + headerHeight}" x2="${cx2}" y2="${y + h}" stroke="${K.mu}" stroke-width="1.2" stroke-dasharray="4 3"/>
+      <rect x="${cx2 - 10}" y="${y + headerHeight}" width="20" height="${h - headerHeight}" fill="transparent"/>
+      <rect x="${x}" y="${y}" width="${w}" height="${headerHeight}" rx="6" fill="${e.fill || "#ffffff"}" stroke="${stroke}" stroke-width="${e.sw || 1.2}"${dashAttr}/>
+      <text x="${cx2}" y="${y + 22}" text-anchor="middle" font-family="${F1}" font-size="${e.fs || 12}" font-weight="600" fill="${e.tc || K.ink}">${esc(lines(e.text)[0] || "Actor")}</text>
+    `;
+    } else if (e.t === "text") {
+      const lns = lines(e.text);
+      const fs = e.fs || 12;
+      const fontFam = e.mono ? F2 : e.serif || fs >= 16 && !e.mono ? F3 : F1;
+      const weight = e.bold ? "600" : "400";
+      const fill = e.tc || K.ink;
+      content = `
+      <rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="transparent"/>
+      <text x="${e.x}" y="${e.y}" text-anchor="${e.anchor || "start"}" font-family="${fontFam}" font-size="${fs}" font-weight="${weight}" fill="${fill}">
+        ${lns.map((t, i) => `<tspan x="${e.x}" dy="${i === 0 ? 0 : fs * 1.3}">${esc(t)}</tspan>`).join("")}
+      </text>
+    `;
+    } else if (e.t === "legend") {
+      let curX = e.x;
+      content = `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="6" fill="${canvasBg}" stroke="rgba(100,116,139,0.2)" stroke-width="1"/>`;
+      (e.items || []).forEach(([color, label]) => {
+        content += `
+        <rect x="${curX}" y="${e.y - 6}" width="12" height="12" rx="3" fill="${color}"/>
+        <text x="${curX + 18}" y="${e.y + 4}" font-family="${F2}" font-size="10" font-weight="500" fill="${K.mu}">${esc(label)}</text>
+      `;
+        curX += 18 + label.length * 5.6 + 22;
+      });
+    } else if (e.t === "line") {
+      const R = route2(e, getEl);
+      const color = e.stroke || K.mu;
+      const sw = e.sw || 1.2;
+      const pathD = R.d || "M" + R.pts.map((q) => q.map((v) => +v.toFixed(1)).join(",")).join("L");
+      const mStart = getMarkerId(e.h1, color, canvasBg);
+      const mEnd = getMarkerId(e.h2, color, canvasBg);
+      const startAttr = mStart ? ` marker-start="url(#${mStart})"` : "";
+      const endAttr = mEnd ? ` marker-end="url(#${mEnd})"` : "";
+      content = `
+      <path d="${pathD}" fill="none" stroke="${color}" stroke-width="${sw}"${dashAttr} stroke-linejoin="round" stroke-linecap="round"${startAttr}${endAttr}/>
+      <path d="${pathD}" fill="none" stroke="transparent" stroke-width="16" pointer-events="stroke"/>
+    `;
+      if (e.label) {
+        const fs = e.fs || e.labelFs || 10;
+        const lx = R.lp[0] + (e.lx || 0);
+        const ly = R.lp[1] + 3 + (e.ly || 0);
+        content += `
+        <text x="${lx}" y="${ly}" text-anchor="middle" font-family="${F2}" font-size="${fs}" font-weight="600" fill="${color}" stroke="${canvasBg}" stroke-width="${Math.max(4, fs * 0.45)}" paint-order="stroke">
+          ${esc(e.label)}
+        </text>
+      `;
+      }
+    }
+    return `<g data-id="${e.id}">${content}</g>`;
+  }
+  function renderOverlayUI(elements, selectedSet, viewport, state2) {
+    let out = "";
+    const invZoom = 1 / viewport.z;
+    const hs = 8 * invZoom;
+    const strokeW = 1.5 * invZoom;
+    const handle = (kind, x, y, idx = null) => `<rect data-hd="${kind}" ${idx != null ? `data-i="${idx}" ` : ""}x="${x - hs / 2}" y="${y - hs / 2}" width="${hs}" height="${hs}" rx="${hs / 4}" fill="#ffffff" stroke="#2563eb" stroke-width="${strokeW}"/>`;
+    const getEl = (id) => elements.find((e) => e.id === id);
+    const single = selectedSet.size === 1 ? getEl([...selectedSet][0]) : null;
+    selectedSet.forEach((id) => {
+      const el = getEl(id);
+      if (!el) return;
+      if (el.t !== "line") {
+        const r = G(el);
+        out += `<rect x="${r.x - 3 * invZoom}" y="${r.y - 3 * invZoom}" width="${r.w + 6 * invZoom}" height="${r.h + 6 * invZoom}" fill="none" stroke="#2563eb" stroke-width="${1.2 * invZoom}" stroke-dasharray="${5 * invZoom} ${3 * invZoom}" pointer-events="none"/>`;
+      } else {
+        const R = route2(el, getEl);
+        out += `<path d="M${R.pts.join("L")}" fill="none" stroke="#2563eb" stroke-opacity="0.3" stroke-width="${7 * invZoom}" pointer-events="none"/>`;
+      }
+    });
+    if (single && (!state2 || !state2.marq)) {
+      const el = single;
+      if (el.t === "box") {
+        const r = G(el);
+        out += handle("nw", r.x, r.y);
+        out += handle("ne", r.x + r.w, r.y);
+        out += handle("sw", r.x, r.y + r.h);
+        out += handle("se", r.x + r.w, r.y + r.h);
+      } else if (el.t === "table") {
+        const r = G(el);
+        out += handle("e", r.x + r.w, r.y + r.h / 2);
+      } else if (el.t === "life") {
+        const r = G(el);
+        out += handle("s", r.x + r.w / 2, r.y + r.h);
+      }
+      if (el.t !== "line" && el.shape !== "zone") {
+        const r = G(el);
+        const cx2 = r.x + r.w / 2;
+        const cy = r.y + r.h / 2;
+        const pr = 5 * invZoom;
+        const psw = 1.8 * invZoom;
+        const ports = [
+          ["top", cx2, r.y],
+          ["right", r.x + r.w, cy],
+          ["bottom", cx2, r.y + r.h],
+          ["left", r.x, cy]
+        ];
+        ports.forEach(([pName, px, py]) => {
+          out += `<circle data-hd="port" data-id="${el.id}" data-port="${pName}" cx="${px}" cy="${py}" r="${pr}" fill="#ffffff" stroke="#eb6c36" stroke-width="${psw}" style="cursor:crosshair" title="Connect from ${pName} port"/>`;
+        });
+      }
+      if (el.t === "line") {
+        const R = route2(el, getEl);
+        const q = R.pts;
+        out += handle("a", q[0][0], q[0][1]);
+        out += handle("b", q[q.length - 1][0], q[q.length - 1][1]);
+        for (let i = 1; i < q.length - 1; i++) {
+          const v = q[i];
+          out += `<circle data-hd="v" data-i="${i}" cx="${v[0]}" cy="${v[1]}" r="${6 * invZoom}" fill="#ffffff" stroke="#1f3a5f" stroke-width="${2 * invZoom}" style="cursor:move" title="Drag to adjust waypoint. Double-click to remove."/>`;
+          out += `<circle cx="${v[0]}" cy="${v[1]}" r="${2.5 * invZoom}" fill="#1f3a5f" pointer-events="none"/>`;
+        }
+        for (let i = 0; i < q.length - 1; i++) {
+          const mx = (q[i][0] + q[i + 1][0]) / 2;
+          const my = (q[i][1] + q[i + 1][1]) / 2;
+          out += `<g data-hd="ins" data-i="${i}" style="cursor:copy" title="Click or drag to add waypoint">
+          <circle cx="${mx}" cy="${my}" r="${12 * invZoom}" fill="transparent"/>
+          <circle cx="${mx}" cy="${my}" r="${5.5 * invZoom}" fill="#ffffff" stroke="#eb6c36" stroke-width="${1.5 * invZoom}"/>
+          <path d="M${mx - 2.5 * invZoom},${my} h${5 * invZoom} M${mx},${my - 2.5 * invZoom} v${5 * invZoom}" stroke="#eb6c36" stroke-width="${1.5 * invZoom}" stroke-linecap="round" pointer-events="none"/>
+        </g>`;
+        }
+        if (q.length === 4 && R.mh && (!el.p || el.p.length <= 2)) {
+          out += `<circle data-hd="m" cx="${R.mh[0]}" cy="${R.mh[1]}" r="${4.5 * invZoom}" fill="#eb6c36" stroke="#ffffff" stroke-width="${1.2 * invZoom}" style="cursor:move" title="Drag to adjust elbow trunk position"/>`;
+        }
+        if (el.label) {
+          const lx = R.lp[0] + (el.lx || 0);
+          const ly = R.lp[1] + (el.ly || 0);
+          out += `<g data-hd="label" data-id="${el.id}" style="cursor:move" title="Drag to reposition text along/off line">
+          <circle cx="${lx}" cy="${ly}" r="${7 * invZoom}" fill="#ffffff" stroke="#c8102e" stroke-width="${1.6 * invZoom}"/>
+          <text x="${lx}" y="${ly + 3 * invZoom}" text-anchor="middle" font-family="${F2}" font-size="${8 * invZoom}" font-weight="700" fill="#c8102e" pointer-events="none">T</text>
+        </g>`;
+        }
+      }
+    }
+    if (state2 && state2.connectSourceId) {
+      const srcEl = getEl(state2.connectSourceId);
+      if (srcEl) {
+        const r = G(srcEl);
+        const cx2 = r.x + r.w / 2;
+        const cy = r.y + r.h / 2;
+        out += `<rect x="${r.x - 4 * invZoom}" y="${r.y - 4 * invZoom}" width="${r.w + 8 * invZoom}" height="${r.h + 8 * invZoom}" fill="none" stroke="#eb6c36" stroke-width="${2 * invZoom}" stroke-dasharray="${5 * invZoom} ${3 * invZoom}"/>`;
+        out += `<text x="${cx2}" y="${r.y - 8 * invZoom}" text-anchor="middle" font-family="${F1}" font-size="${11 * invZoom}" font-weight="600" fill="#eb6c36">Click any port or component to connect</text>`;
+        const ports = [
+          ["top", cx2, r.y],
+          ["right", r.x + r.w, cy],
+          ["bottom", cx2, r.y + r.h],
+          ["left", r.x, cy]
+        ];
+        let startPt = [cx2, cy];
+        ports.forEach(([pName, px, py]) => {
+          const isSrcPort = state2.connectSourcePort === pName;
+          if (isSrcPort) startPt = [px, py];
+          const pr = (isSrcPort ? 7 : 4.5) * invZoom;
+          const pFill = isSrcPort ? "#eb6c36" : "#ffffff";
+          out += `<circle data-hd="port" data-id="${srcEl.id}" data-port="${pName}" cx="${px}" cy="${py}" r="${pr}" fill="${pFill}" stroke="#eb6c36" stroke-width="${1.8 * invZoom}"/>`;
+        });
+        if (state2.connectCurrentPoint) {
+          const c2 = state2.connectCurrentPoint;
+          out += `<line x1="${startPt[0]}" y1="${startPt[1]}" x2="${c2[0]}" y2="${c2[1]}" stroke="#eb6c36" stroke-width="${1.8 * invZoom}" stroke-dasharray="${6 * invZoom} ${4 * invZoom}" pointer-events="none"/>`;
+        }
+      }
+    }
+    if (state2 && state2.connectHoverShape) {
+      const hr = G(state2.connectHoverShape);
+      const hcx = hr.x + hr.w / 2;
+      const hcy = hr.y + hr.h / 2;
+      out += `<rect x="${hr.x - 4 * invZoom}" y="${hr.y - 4 * invZoom}" width="${hr.w + 8 * invZoom}" height="${hr.h + 8 * invZoom}" fill="none" stroke="#10b981" stroke-width="${2 * invZoom}" stroke-dasharray="${4 * invZoom} ${2 * invZoom}"/>`;
+      const ports = [
+        ["top", hcx, hr.y],
+        ["right", hr.x + hr.w, hcy],
+        ["bottom", hcx, hr.y + hr.h],
+        ["left", hr.x, hcy]
+      ];
+      ports.forEach(([pName, px, py]) => {
+        const isHovered = state2.connectHoverPort === pName;
+        const pr = (isHovered ? 7.5 : 5) * invZoom;
+        const pFill = isHovered ? "#10b981" : "#ffffff";
+        out += `<circle data-hd="port" data-id="${state2.connectHoverShape.id}" data-port="${pName}" cx="${px}" cy="${py}" r="${pr}" fill="${pFill}" stroke="#10b981" stroke-width="${2 * invZoom}" style="cursor:crosshair"/>`;
+        if (isHovered) {
+          out += `<circle cx="${px}" cy="${py}" r="${11 * invZoom}" fill="none" stroke="#10b981" stroke-width="${1.5 * invZoom}" stroke-dasharray="${3 * invZoom} ${2 * invZoom}"/>`;
+        }
+      });
+    }
+    if (state2 && state2.hv) {
+      const r = G(state2.hv);
+      out += `<rect x="${r.x - 4 * invZoom}" y="${r.y - 4 * invZoom}" width="${r.w + 8 * invZoom}" height="${r.h + 8 * invZoom}" fill="none" stroke="#10b981" stroke-width="${2.5 * invZoom}" stroke-dasharray="${4 * invZoom} ${2 * invZoom}" pointer-events="none"/>`;
+    }
+    if (state2 && state2.k === "mq") {
+      const a = state2.s;
+      const b = state2.c;
+      const minX = Math.min(a[0], b[0]);
+      const minY = Math.min(a[1], b[1]);
+      const w = Math.abs(a[0] - b[0]);
+      const h = Math.abs(a[1] - b[1]);
+      out += `<rect x="${minX}" y="${minY}" width="${w}" height="${h}" fill="rgba(37,99,235,0.08)" stroke="#2563eb" stroke-width="${invZoom}" stroke-dasharray="${4 * invZoom}"/>`;
+    }
+    return out;
+  }
+
+  // js/canvas.js
+  function worldPoint(e, svg, V) {
+    const r = svg.getBoundingClientRect();
+    return [
+      V.x + (e.clientX - r.left) / V.z,
+      V.y + (e.clientY - r.top) / V.z
+    ];
+  }
+  function renderCanvas() {
+    if (typeof document === "undefined") return;
+    const svg = document.getElementById("svg-canvas");
+    const gd = document.getElementById("canvas-grid-layer");
+    const ge = document.getElementById("canvas-elements-layer");
+    const gu = document.getElementById("canvas-ui-layer");
+    const zoomText = document.getElementById("zoom-level-indicator");
+    if (!svg || !gd || !ge || !gu) return;
+    const W = svg.clientWidth || 1e3;
+    const H = svg.clientHeight || 700;
+    const V = state.viewport;
+    svg.setAttribute("viewBox", `${V.x} ${V.y} ${W / V.z} ${H / V.z}`);
+    markerDefs.clear();
+    const getEl = (id) => getElement2(id);
+    const elementsSvg = state.scene.els.map((el) => drawElement(el, state.scene.bg, getEl)).join("");
+    ge.innerHTML = elementsSvg;
+    const defsContent = [...markerDefs.values()].join("");
+    const dotColor = document.documentElement.getAttribute("data-theme") === "dark" ? "rgba(255, 255, 255, 0.12)" : "rgba(30, 41, 59, 0.15)";
+    gd.innerHTML = `
+    <defs>
+      <pattern id="grid-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+        <circle cx="2" cy="2" r="1.1" fill="${dotColor}"/>
+      </pattern>
+      ${defsContent}
+    </defs>
+    <rect x="${V.x}" y="${V.y}" width="${W / V.z}" height="${H / V.z}" fill="${state.scene.bg}"/>
+    <rect x="${V.x}" y="${V.y}" width="${W / V.z}" height="${H / V.z}" fill="url(#grid-dots)"/>
+  `;
+    const overlayState = {
+      ...state.interaction || {},
+      connectSourceId: state.connectSourceId,
+      connectCurrentPoint: state.connectCurrentPoint,
+      connectHoverShape: state.connectHoverShape
+    };
+    gu.innerHTML = renderOverlayUI(state.scene.els, state.selectedIds, V, overlayState);
+    if (zoomText) {
+      zoomText.textContent = `${Math.round(V.z * 100)}%`;
+    }
+  }
+  function openInlineEditor(el) {
+    if (!el) return;
+    if (state.inlineEditor) {
+      state.inlineEditor.blur();
+    }
+    const isLine = el.t === "line";
+    const R = isLine && route2(el, getElement2);
+    const r = isLine ? { x: R.lp[0] - 80, y: R.lp[1] - 14, w: 160, h: 28 } : G(el);
+    const V = state.viewport;
+    const svg = document.getElementById("svg-canvas");
+    const container = document.getElementById("canvas-viewport");
+    const ta = document.createElement("textarea");
+    ta.className = "inline-text-editor";
+    ta.value = isLine ? el.label || "" : el.text || "";
+    ta.spellcheck = false;
+    ta.placeholder = isLine ? "Connector label..." : "Title\nSubtitle";
+    const left = (r.x - V.x) * V.z;
+    const top = (r.y - V.y) * V.z;
+    const width = Math.max(r.w, 140) * V.z;
+    const height = Math.max(r.h, 32) * V.z;
+    const fontSize = Math.max(11, (el.fs || 12) * V.z);
+    Object.assign(ta.style, {
+      left: `${left}px`,
+      top: `${top}px`,
+      width: `${width}px`,
+      height: `${height}px`,
+      fontSize: `${fontSize}px`
+    });
+    const finish = () => {
+      if (!ta.isConnected) return;
+      if (isLine) {
+        el.label = ta.value;
+      } else {
+        el.text = ta.value;
+      }
+      ta.remove();
+      state.inlineEditor = null;
+      commit();
+      renderCanvas();
+      emit2("panel");
+    };
+    ta.onblur = finish;
+    ta.onkeydown = (k) => {
+      if (k.key === "Escape" || k.key === "Enter" && (k.ctrlKey || k.metaKey)) {
+        k.preventDefault();
+        ta.blur();
+      }
+      k.stopPropagation();
+    };
+    container.appendChild(ta);
+    state.inlineEditor = ta;
+    ta.focus();
+    ta.select();
+  }
+  function duplicateSelected() {
+    const selected = getSelectedElements();
+    if (!selected.length) return;
+    const idMap = {};
+    const duplicates = selected.map((e) => {
+      const copy = JSON.parse(JSON.stringify(e));
+      if (copy.t === "line" && copy.route !== "poly") {
+        const q = route2(copy, getElement2).pts;
+        copy.p = [q[0], q[q.length - 1]];
+      }
+      const newId = "e" + (Date.now() + Math.floor(Math.random() * 1e3));
+      idMap[e.id] = copy.id = newId;
+      return copy;
+    });
+    duplicates.forEach((copy) => {
+      if (copy.p) {
+        copy.p = copy.p.map((pt) => [pt[0] + 28, pt[1] + 28]);
+        copy.a = idMap[copy.a] || null;
+        copy.b = idMap[copy.b] || null;
+      } else {
+        copy.x += 28;
+        copy.y += 28;
+      }
+    });
+    state.scene.els.push(...duplicates);
+    state.selectedIds = new Set(duplicates.map((d) => d.id));
+    commit();
+    renderCanvas();
+    emit2("panel");
+    showToast(`Duplicated ${duplicates.length} item(s)`);
+  }
+  function connectElements(id1, id2, options = {}) {
+    const e1 = getElement2(id1);
+    const e2 = getElement2(id2);
+    if (!e1 || !e2 || e1.id === e2.id) return null;
+    const opt = getOptimalPorts(e1, e2);
+    const aPort = options.aPort && options.aPort !== "auto" ? options.aPort : opt.portA;
+    const bPort = options.bPort && options.bPort !== "auto" ? options.bPort : opt.portB;
+    const ports1 = getAnchorPorts(e1);
+    const ports2 = getAnchorPorts(e2);
+    const p1 = ports1[aPort] || opt.ptA;
+    const p2 = ports2[bPort] || opt.ptB;
+    const line = {
+      t: "line",
+      id: "e" + Date.now(),
+      route: options.route || "elbow",
+      a: e1.id,
+      b: e2.id,
+      aPort,
+      bPort,
+      p: [p1, p2],
+      stroke: options.stroke || K.lk,
+      sw: options.sw || 1.2,
+      dash: options.dash || "",
+      h1: options.h1 || "none",
+      h2: options.h2 || "arrow",
+      label: options.label || "",
+      mid: options.mid == null ? 0.5 : options.mid
+    };
+    state.scene.els.push(line);
+    state.selectedIds = /* @__PURE__ */ new Set([line.id]);
+    commit();
+    renderCanvas();
+    emit2("panel");
+    showToast(`Connected ${aPort} \u2192 ${bPort}`);
+    return line;
+  }
+  function deleteSelected() {
+    const ids = state.selectedIds;
+    if (!ids.size) return;
+    state.scene.els.filter((l) => l.t === "line" && !ids.has(l.id) && (ids.has(l.a) || ids.has(l.b))).forEach((l) => {
+      const q = route2(l, getElement2).pts;
+      if (l.route !== "poly") l.p = [q[0], q[q.length - 1]];
+      if (ids.has(l.a)) l.a = null;
+      if (ids.has(l.b)) l.b = null;
+    });
+    state.scene.els = state.scene.els.filter((e) => !ids.has(e.id));
+    state.selectedIds = /* @__PURE__ */ new Set();
+    commit();
+    renderCanvas();
+    emit2("panel");
+    showToast("Deleted");
+  }
+  function changeZOrder(bringToFront = true) {
+    const selected = getSelectedElements();
+    if (!selected.length) return;
+    state.scene.els = state.scene.els.filter((e) => !state.selectedIds.has(e.id));
+    if (bringToFront) {
+      state.scene.els.push(...selected);
+    } else {
+      state.scene.els.unshift(...selected);
+    }
+    commit();
+    renderCanvas();
+  }
+  function initCanvasEvents() {
+    const svg = document.getElementById("svg-canvas");
+    if (!svg) return;
+    svg.addEventListener("pointerdown", (e) => {
+      if (state.inlineEditor) {
+        state.inlineEditor.blur();
+      }
+      const p = worldPoint(e, svg, state.viewport);
+      const handleEl = e.target.closest("[data-hd]");
+      const targetElement = e.target.closest("[data-id]");
+      svg.setPointerCapture(e.pointerId);
+      if (e.button === 1 || state.spacePressed) {
+        state.interaction = {
+          k: "pan",
+          sx: e.clientX,
+          sy: e.clientY,
+          v: { ...state.viewport }
+        };
+        return;
+      }
+      if (handleEl && handleEl.dataset.hd === "port") {
+        const elId = handleEl.dataset.id;
+        const portName = handleEl.dataset.port;
+        const el = getElement2(elId);
+        if (!state.connectSourceId) {
+          state.connectSourceId = elId;
+          state.connectSourcePort = portName;
+          state.connectCurrentPoint = p;
+          state.connectHoverShape = null;
+          state.connectHoverPort = null;
+          setTool("line");
+          showToast(`Connecting from ${portName} port. Click target port or component.`);
+          renderCanvas();
+          return;
+        } else if (elId !== state.connectSourceId) {
+          connectElements(state.connectSourceId, elId, {
+            aPort: state.connectSourcePort || "auto",
+            bPort: portName
+          });
+          state.connectSourceId = null;
+          state.connectSourcePort = null;
+          state.connectCurrentPoint = null;
+          state.connectHoverShape = null;
+          state.connectHoverPort = null;
+          setTool("sel");
+          renderCanvas();
+          return;
+        }
+      }
+      if (state.connectSourceId) {
+        const clickedShape = shapeAt(p, state.scene.els);
+        if (clickedShape && clickedShape.id !== state.connectSourceId) {
+          const srcEl = getElement2(state.connectSourceId);
+          const opt = getOptimalPorts(srcEl, clickedShape);
+          connectElements(state.connectSourceId, clickedShape.id, {
+            aPort: state.connectSourcePort || opt.portA,
+            bPort: state.connectHoverPort || opt.portB
+          });
+          state.connectSourceId = null;
+          state.connectSourcePort = null;
+          state.connectCurrentPoint = null;
+          state.connectHoverShape = null;
+          state.connectHoverPort = null;
+          setTool("sel");
+          renderCanvas();
+          return;
+        } else {
+          state.connectSourceId = null;
+          state.connectSourcePort = null;
+          state.connectCurrentPoint = null;
+          state.connectHoverShape = null;
+          state.connectHoverPort = null;
+          if (state.currentTool === "line") setTool("sel");
+          renderCanvas();
+          return;
+        }
+      }
+      if (state.currentTool !== "sel") {
+        if (state.currentTool === "line") {
+          const clickedShape = shapeAt(p, state.scene.els);
+          if (clickedShape) {
+            const closest = getClosestPort(clickedShape, p);
+            state.connectSourceId = clickedShape.id;
+            state.connectSourcePort = closest.port;
+            state.connectCurrentPoint = closest.pt;
+            state.connectHoverShape = null;
+            state.connectHoverPort = null;
+            showToast(`Connecting from ${closest.port} port of "${lines(clickedShape.text)[0] || "Component"}". Click target port.`);
+            renderCanvas();
+            return;
+          }
+        }
+        handleToolDraw(p);
+        return;
+      }
+      if (handleEl) {
+        handleHandleDown(handleEl, p);
+        renderCanvas();
+        return;
+      }
+      if (targetElement) {
+        const elementId = targetElement.dataset.id;
+        const el = getElement2(elementId);
+        const now = Date.now();
+        if (!el) return;
+        if (state.lastClick && state.lastClick.id === el.id && now - state.lastClick.t < 350) {
+          state.lastClick = null;
+          state.selectedIds = /* @__PURE__ */ new Set([el.id]);
+          state.interaction = null;
+          renderCanvas();
+          emit2("panel");
+          setTimeout(() => openInlineEditor(el), 30);
+          return;
+        }
+        state.lastClick = { id: el.id, t: now };
+        if (e.altKey && el.t === "line") {
+          const R = route2(el, getElement2);
+          if (!el.p || el.p.length <= 2) {
+            el.p = R.pts.map((pt) => [Math.round(pt[0]), Math.round(pt[1])]);
+          }
+          let bestIdx = 0;
+          let bestDist = Infinity;
+          for (let i = 0; i < el.p.length - 1; i++) {
+            const p1 = el.p[i];
+            const p2 = el.p[i + 1];
+            const mx = (p1[0] + p2[0]) / 2;
+            const my = (p1[1] + p2[1]) / 2;
+            const d = Math.hypot(mx - p[0], my - p[1]);
+            if (d < bestDist) {
+              bestDist = d;
+              bestIdx = i;
+            }
+          }
+          el.p.splice(bestIdx + 1, 0, [sn(p[0]), sn(p[1])]);
+          state.selectedIds = /* @__PURE__ */ new Set([el.id]);
+          state.interaction = { k: "vt", el, i: bestIdx + 1, moved: true };
+          commit();
+          renderCanvas();
+          emit2("panel");
+          showToast("Waypoint added at cursor. Drag to position.");
+          return;
+        }
+        if (e.shiftKey) {
+          if (state.selectedIds.has(el.id)) {
+            state.selectedIds.delete(el.id);
+          } else {
+            state.selectedIds.add(el.id);
+          }
+        } else if (!state.selectedIds.has(el.id)) {
+          state.selectedIds = /* @__PURE__ */ new Set([el.id]);
+        }
+        initMoveInteraction(p);
+      } else {
+        if (!e.shiftKey) {
+          state.selectedIds = /* @__PURE__ */ new Set();
+        }
+        state.interaction = {
+          k: "mq",
+          s: p,
+          c: p,
+          marq: 1
+        };
+      }
+      renderCanvas();
+      emit2("panel");
+    });
+    svg.addEventListener("pointermove", (e) => {
+      const p = worldPoint(e, svg, state.viewport);
+      if (state.connectSourceId) {
+        const hoverShape = shapeAt(p, state.scene.els, state.connectSourceId);
+        if (hoverShape) {
+          const closest = getClosestPort(hoverShape, p);
+          state.connectHoverShape = hoverShape;
+          state.connectHoverPort = closest.port;
+          state.connectCurrentPoint = closest.pt;
+        } else {
+          state.connectHoverShape = null;
+          state.connectHoverPort = null;
+          state.connectCurrentPoint = p;
+        }
+        renderCanvas();
+        return;
+      }
+      if (!state.interaction) return;
+      const st = state.interaction;
+      switch (st.k) {
+        case "pan":
+          state.viewport.x = st.v.x - (e.clientX - st.sx) / state.viewport.z;
+          state.viewport.y = st.v.y - (e.clientY - st.sy) / state.viewport.z;
+          break;
+        case "mq":
+          st.c = p;
+          break;
+        case "dr":
+          if (st.el.t === "box") {
+            st.el.x = Math.min(st.s[0], sn(p[0]));
+            st.el.y = Math.min(st.s[1], sn(p[1]));
+            st.el.w = Math.max(20, Math.abs(sn(p[0]) - st.s[0]));
+            st.el.h = Math.max(20, Math.abs(sn(p[1]) - st.s[1]));
+          }
+          break;
+        case "ln":
+          st.el.p[1] = [sn(p[0]), sn(p[1])];
+          st.hv = shapeAt(p, state.scene.els, st.el.id);
+          st.moved = true;
+          break;
+        case "mv": {
+          const dx = sn(p[0] - st.s[0]);
+          const dy = sn(p[1] - st.s[1]);
+          st.o.forEach((item) => {
+            const el = getElement2(item.id);
+            if (!el) return;
+            if (el.p) {
+              el.p = item.p.map((pt) => [pt[0] + dx, pt[1] + dy]);
+            } else {
+              el.x = item.x + dx;
+              el.y = item.y + dy;
+            }
+          });
+          st.f.forEach((conn) => {
+            const l = conn.l;
+            const endIdx = conn.p.length - 1;
+            l.p = conn.p.map((pt) => [...pt]);
+            if (st.ids.has(l.a)) l.p[0] = [conn.p[0][0] + dx, conn.p[0][1] + dy];
+            if (st.ids.has(l.b)) l.p[endIdx] = [conn.p[endIdx][0] + dx, conn.p[endIdx][1] + dy];
+          });
+          st.moved = dx !== 0 || dy !== 0;
+          break;
+        }
+        case "vt":
+          st.el.p[st.i] = [sn(p[0]), sn(p[1])];
+          st.moved = true;
+          break;
+        case "ep": {
+          const l = st.el;
+          l[st.side] = null;
+          l.p[st.j] = [sn(p[0]), sn(p[1])];
+          st.hv = shapeAt(p, state.scene.els, l.id);
+          st.moved = true;
+          break;
+        }
+        case "mh": {
+          const l = st.el;
+          const R = route2(l, getElement2);
+          const i = R.H ? 0 : 1;
+          const s = R.pts[0];
+          const t = R.pts[R.pts.length - 1];
+          l.mid = Math.min(0.95, Math.max(0.05, (p[i] - s[i]) / (t[i] - s[i] || 1)));
+          st.moved = true;
+          break;
+        }
+        case "label": {
+          const l = st.el;
+          const dx = p[0] - st.startP[0];
+          const dy = p[1] - st.startP[1];
+          l.lx = Math.round(st.origLx + dx);
+          l.ly = Math.round(st.origLy + dy);
+          st.moved = true;
+          break;
+        }
+        case "rs": {
+          const e2 = st.el;
+          const k = st.h;
+          const o = st.o;
+          let x = o.x, y = o.y, w = o.w, hh = o.h;
+          if (k.includes("e")) w = Math.max(30, sn(p[0]) - o.x);
+          if (k.includes("w")) {
+            const right = o.x + o.w;
+            x = Math.min(sn(p[0]), right - 30);
+            w = right - x;
+          }
+          if (k.includes("s")) hh = Math.max(20, sn(p[1]) - o.y);
+          if (k.includes("n")) {
+            const bottom = o.y + o.h;
+            y = Math.min(sn(p[1]), bottom - 20);
+            hh = bottom - y;
+          }
+          Object.assign(e2, { x, y, w });
+          if (e2.t !== "table") e2.h = hh;
+          st.moved = true;
+          break;
+        }
+      }
+      renderCanvas();
+    });
+    const handlePointerEnd = (e) => {
+      if (!state.interaction) return;
+      const st = state.interaction;
+      const p = worldPoint(e, svg, state.viewport);
+      state.interaction = null;
+      if (st.k === "mq") {
+        const a = st.s;
+        const b = st.c;
+        const minX = Math.min(a[0], b[0]);
+        const minY = Math.min(a[1], b[1]);
+        const w = Math.abs(a[0] - b[0]);
+        const h = Math.abs(a[1] - b[1]);
+        const enclosed = state.scene.els.filter((el) => {
+          const g = G(el);
+          return g.x >= minX && g.y >= minY && g.x + g.w <= minX + w && g.y + g.h <= minY + h;
+        }).map((el) => el.id);
+        state.selectedIds = /* @__PURE__ */ new Set([...state.selectedIds, ...enclosed]);
+      } else if (st.k === "dr") {
+        const el = st.el;
+        if (el.t === "box" && el.w < 16) {
+          Object.assign(
+            el,
+            el.shape === "zone" ? { w: 320, h: 200 } : el.shape === "diamond" ? { w: 170, h: 90 } : el.shape === "cyl" ? { w: 140, h: 75 } : { w: 150, h: 64 }
+          );
+        }
+        setTool("sel");
+        commit();
+      } else if (st.k === "ln") {
+        const l = st.el;
+        if (!st.moved) {
+          state.scene.els = state.scene.els.filter((x) => x !== l);
+          state.selectedIds = /* @__PURE__ */ new Set();
+        } else {
+          const target = shapeAt(p, state.scene.els, l.id);
+          l.b = target ? target.id : null;
+          commit();
+        }
+        setTool("sel");
+      } else if (st.k === "ep" && st.moved) {
+        const l = st.el;
+        const target = st.hv;
+        if (target) {
+          l[st.side] = target.id;
+          if (l.route === "poly") {
+            const n = l.p.length;
+            l.p[st.j] = edge(target, l.p[st.j ? n - 2 : 1]);
+          }
+        }
+        commit();
+      } else if (st.moved) {
+        commit();
+      }
+      renderCanvas();
+      emit2("panel");
+    };
+    svg.addEventListener("pointerup", handlePointerEnd);
+    svg.addEventListener("pointercancel", handlePointerEnd);
+    svg.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      if (e.ctrlKey || e.metaKey) {
+        const p = worldPoint(e, svg, state.viewport);
+        const r = svg.getBoundingClientRect();
+        const zoomMultiplier = Math.exp(-e.deltaY * 18e-4);
+        const newZ = Math.min(4, Math.max(0.15, state.viewport.z * zoomMultiplier));
+        state.viewport.x = p[0] - (e.clientX - r.left) / newZ;
+        state.viewport.y = p[1] - (e.clientY - r.top) / newZ;
+        state.viewport.z = newZ;
+      } else {
+        state.viewport.x += e.deltaX / state.viewport.z;
+        state.viewport.y += e.deltaY / state.viewport.z;
+      }
+      renderCanvas();
+    }, { passive: false });
+    svg.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "copy";
+    });
+    svg.addEventListener("drop", (e) => {
+      e.preventDefault();
+      const componentId = e.dataTransfer.getData("application/diagram-component");
+      if (!componentId) return;
+      const p = worldPoint(e, svg, state.viewport);
+      emit2("drop-component", { id: componentId, x: sn(p[0]), y: sn(p[1]) });
+    });
+    window.addEventListener("resize", () => {
+      renderCanvas();
+    });
+  }
+  function handleToolDraw(p) {
+    const q = [sn(p[0]), sn(p[1])];
+    const tool = state.currentTool;
+    if (tool === "text") {
+      const el = {
+        t: "text",
+        id: "e" + Date.now(),
+        x: q[0],
+        y: q[1] + 14,
+        text: "Text Note",
+        fs: 13,
+        tc: "#1e293b",
+        anchor: "start",
+        mono: 0,
+        bold: 0
+      };
+      state.scene.els.push(el);
+      state.selectedIds = /* @__PURE__ */ new Set([el.id]);
+      setTool("sel");
+      commit();
+      renderCanvas();
+      emit2("panel");
+      setTimeout(() => openInlineEditor(el), 40);
+      return;
+    }
+    if (tool === "line") {
+      const src = shapeAt(p, state.scene.els);
+      const el = {
+        t: "line",
+        id: "e" + Date.now(),
+        route: "elbow",
+        a: src ? src.id : null,
+        b: null,
+        p: [src ? [0, 0] : [...q], [...q]],
+        stroke: "#64748b",
+        sw: 1.2,
+        dash: "",
+        h1: "none",
+        h2: "arrow",
+        label: "",
+        mid: 0.5
+      };
+      state.scene.els.push(el);
+      state.selectedIds = /* @__PURE__ */ new Set([el.id]);
+      state.interaction = { k: "ln", el, hv: src };
+      renderCanvas();
+      return;
+    }
+    if (tool === "zone") {
+      const el = {
+        t: "box",
+        id: "e" + Date.now(),
+        shape: "zone",
+        x: q[0],
+        y: q[1],
+        w: 0,
+        h: 0,
+        text: "Zone Boundary",
+        fill: "rgba(30, 41, 59, 0.02)",
+        stroke: "rgba(30, 41, 59, 0.18)",
+        sw: 1,
+        fs: 11,
+        tc: "rgba(30, 41, 59, 0.6)",
+        dash: "dashed"
+      };
+      state.scene.els.unshift(el);
+      state.selectedIds = /* @__PURE__ */ new Set([el.id]);
+      state.interaction = { k: "dr", el, s: q };
+      renderCanvas();
+      return;
+    }
+  }
+  function handleHandleDown(hd, p) {
+    const k = hd.dataset.hd;
+    const el = getSelectedElements()[0];
+    const idx = hd.dataset.i != null ? +hd.dataset.i : null;
+    if (!el) return;
+    if (k === "v") {
+      const now = Date.now();
+      if (state.lastClick && state.lastClick.id === "v" + idx && now - state.lastClick.t < 400) {
+        if (el.p && el.p.length > 2) {
+          el.p.splice(idx, 1);
+          state.lastClick = null;
+          commit();
+          renderCanvas();
+          emit2("panel");
+          showToast("Waypoint removed");
+          return;
+        }
+      }
+      state.lastClick = { id: "v" + idx, t: now };
+      if (!el.p || el.p.length <= 2) {
+        const R = route2(el, getElement2);
+        el.p = R.pts.map((pt) => [Math.round(pt[0]), Math.round(pt[1])]);
+      }
+      state.interaction = { k: "vt", el, i: idx };
+      return;
+    }
+    if (k === "ins") {
+      const R = route2(el, getElement2);
+      if (!el.p || el.p.length <= 2) {
+        el.p = R.pts.map((pt) => [Math.round(pt[0]), Math.round(pt[1])]);
+      }
+      const newPt = [sn(p[0]), sn(p[1])];
+      el.p.splice(idx + 1, 0, newPt);
+      state.interaction = { k: "vt", el, i: idx + 1, moved: true };
+      commit();
+      renderCanvas();
+      emit2("panel");
+      showToast("Waypoint added. Drag to adjust position.");
+      return;
+    }
+    if (k === "a" || k === "b") {
+      state.interaction = {
+        k: "ep",
+        el,
+        j: k === "a" ? 0 : el.p.length - 1,
+        side: k
+      };
+      return;
+    }
+    if (k === "m") {
+      state.interaction = { k: "mh", el };
+      return;
+    }
+    if (k === "label") {
+      state.interaction = {
+        k: "label",
+        el,
+        startP: p,
+        origLx: el.lx || 0,
+        origLy: el.ly || 0
+      };
+      return;
+    }
+    const r = G(el);
+    state.interaction = {
+      k: "rs",
+      el,
+      h: k,
+      o: { x: r.x, y: r.y, w: r.w, h: r.h }
+    };
+  }
+  function initMoveInteraction(p) {
+    const ids = new Set(state.selectedIds);
+    state.scene.els.forEach((z) => {
+      if (state.selectedIds.has(z.id) && z.shape === "zone") {
+        const r = G(z);
+        const isInside = (q) => q.x >= r.x && q.y >= r.y && q.x + q.w <= r.x + r.w && q.y + q.h <= r.y + r.h;
+        state.scene.els.forEach((c) => {
+          if (c !== z && isInside(G(c))) ids.add(c.id);
+        });
+      }
+    });
+    state.interaction = {
+      k: "mv",
+      s: p,
+      ids,
+      o: [...ids].map((id) => {
+        const e = getElement2(id);
+        return {
+          id,
+          x: e.x,
+          y: e.y,
+          p: e.p ? e.p.map((q) => [...q]) : null
+        };
+      }),
+      f: state.scene.els.filter((l) => l.t === "line" && !ids.has(l.id) && (ids.has(l.a) || ids.has(l.b))).map((l) => ({ l, p: l.p.map((q) => [...q]) }))
+    };
+  }
+
+  // js/shape-definitions.js
+  var createBox = (x, y, w, h, text, shape = "rect", options = {}) => ({
+    t: "box",
+    id: nid(),
+    shape,
+    x,
+    y,
+    w,
+    h,
+    text,
+    fill: K.white,
+    stroke: K.ink,
+    sw: 1.2,
+    fs: 12,
+    tc: K.ink,
+    dash: "",
+    ...options
+  });
+  var createTable = (x, y, w, text, options = {}) => ({
+    t: "table",
+    id: nid(),
+    x,
+    y,
+    w,
+    text,
+    fill: "rgba(26, 26, 26, 0.03)",
+    stroke: K.ink,
+    sw: 1.2,
+    fs: 12,
+    tc: K.ink,
+    dash: "",
+    ...options
+  });
+  var createLifeline = (x, y, text, h = 320, options = {}) => ({
+    t: "life",
+    id: nid(),
+    x,
+    y,
+    w: 120,
+    h,
+    text,
+    fill: K.white,
+    stroke: K.ink,
+    sw: 1.2,
+    fs: 12,
+    tc: K.ink,
+    dash: "",
+    ...options
+  });
+  var createZone = (x, y, w, h, text, options = {}) => ({
+    t: "box",
+    id: nid(),
+    shape: "zone",
+    x,
+    y,
+    w,
+    h,
+    text,
+    fill: "rgba(26, 26, 26, 0.02)",
+    stroke: "rgba(26, 26, 26, 0.12)",
+    sw: 1,
+    fs: 11,
+    tc: "rgba(26, 26, 26, 0.55)",
+    dash: "dashed",
+    ...options
+  });
+  var COMMON_TOOLS = [
+    {
+      id: "tool-select",
+      tool: "sel",
+      name: "Select",
+      shortcut: "V",
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l7 18 3-7 7-3L3 3z"/></svg>`
+    },
+    {
+      id: "tool-line",
+      tool: "line",
+      name: "Connector",
+      shortcut: "L",
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19L19 5M19 5v6M19 5h-6"/></svg>`
+    },
+    {
+      id: "tool-text",
+      tool: "text",
+      name: "Text Note",
+      shortcut: "T",
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V4h16v3M12 4v16M8 20h8"/></svg>`
+    },
+    {
+      id: "tool-zone",
+      tool: "zone",
+      name: "Boundary",
+      shortcut: "Z",
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"><rect x="3" y="3" width="18" height="18" rx="4"/></svg>`
+    }
+  ];
+  var DIAGRAM_TYPES = {
+    // 1. Architecture
+    architecture: {
+      id: "architecture",
+      name: "Architecture",
+      description: "Cloud infrastructure, microservices, and system architecture diagrams",
+      templateKey: "Architecture",
+      components: [
+        // Standard & Basic Shapes (for general purposes)
+        {
+          id: "arch-rect",
+          name: "Rectangle (Generic)",
+          group: "Basic Shapes",
+          preview: `<rect x="6" y="8" width="48" height="22" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><text x="14" y="22" font-size="7" fill="#1a1a1a">Box</text>`,
+          create: (x, y) => createBox(x, y, 160, 64, "Component\nCustom Node", "rect", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a"
+          })
+        },
+        {
+          id: "arch-round",
+          name: "Rounded Box",
+          group: "Basic Shapes",
+          preview: `<rect x="6" y="8" width="48" height="22" rx="11" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><text x="15" y="22" font-size="7" fill="#1a1a1a">Round</text>`,
+          create: (x, y) => createBox(x, y, 150, 60, "Process Step\nRounded Node", "round", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a"
+          })
+        },
+        {
+          id: "arch-diamond",
+          name: "Decision / Diamond",
+          group: "Basic Shapes",
+          preview: `<polygon points="30,8 52,19 30,30 8,19" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/>`,
+          create: (x, y) => createBox(x, y, 160, 85, "Condition?\nEvaluate state", "diamond", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a"
+          })
+        },
+        {
+          id: "arch-vpc",
+          name: "VPC / Subnet Zone",
+          group: "Basic Shapes",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="rgba(26,26,26,0.02)" stroke="#5a5a5a" stroke-width="1" stroke-dasharray="4 2"/><text x="10" y="14" font-size="7" font-weight="600" fill="#5a5a5a">VPC</text>`,
+          create: (x, y) => createZone(x, y, 460, 280, "VPC \xB7 Private Subnet (10.0.0.0/16)", {
+            fill: "rgba(26, 26, 26, 0.02)",
+            stroke: "rgba(26, 26, 26, 0.12)",
+            tc: "rgba(26, 26, 26, 0.55)"
+          })
+        },
+        // Compute & Orchestration (AWS)
+        {
+          id: "arch-lambda",
+          name: "AWS Lambda",
+          group: "Compute & Orchestration",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><text x="16" y="20" font-size="10" font-weight="700" fill="#1a1a1a" text-anchor="middle">\u03BB</text>`,
+          create: (x, y) => createBox(x, y, 160, 68, "AWS Lambda\nNode.js 20.x \xB7 Serverless", "lambda-box", {
+            fill: "#ffffff",
+            stroke: "#1a1a1a",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        {
+          id: "arch-ecs",
+          name: "Amazon ECS / Fargate",
+          group: "Compute & Orchestration",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><polygon points="16,11 20,13 20,17 16,19 12,17 12,13" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
+          create: (x, y) => createBox(x, y, 160, 68, "Amazon ECS Task\nFargate Container", "ecs-box", {
+            fill: "#ffffff",
+            stroke: "#1a1a1a",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        {
+          id: "arch-eks",
+          name: "Amazon EKS (Kubernetes)",
+          group: "Compute & Orchestration",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="16" cy="16" r="4.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><circle cx="16" cy="16" r="1.5" fill="#1a1a1a"/><line x1="16" y1="10" x2="16" y2="22" stroke="#1a1a1a" stroke-width="1"/><line x1="11" y1="13" x2="21" y2="19" stroke="#1a1a1a" stroke-width="1"/>`,
+          create: (x, y) => createBox(x, y, 160, 68, "Amazon EKS\nManaged Kubernetes", "eks-box", {
+            fill: "#ffffff",
+            stroke: "#1a1a1a",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        {
+          id: "arch-step-functions",
+          name: "AWS Step Functions",
+          group: "Compute & Orchestration",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="13" cy="13" r="1.5" fill="#1a1a1a"/><circle cx="19" cy="13" r="1.5" fill="#1a1a1a"/><circle cx="16" cy="19" r="1.5" fill="#1a1a1a"/><path d="M13,14 v2 h3 v2 M19,14 v2 h-3" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
+          create: (x, y) => createBox(x, y, 170, 70, "Step Functions\nServerless State Machine", "stepfunc-box", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        {
+          id: "arch-ec2",
+          name: "Amazon EC2 Instance",
+          group: "Compute & Orchestration",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><rect x="13" y="13" width="6" height="6" rx="1" fill="none" stroke="#1a1a1a" stroke-width="1"/><line x1="14" y1="11" x2="14" y2="13" stroke="#1a1a1a"/><line x1="18" y1="11" x2="18" y2="13" stroke="#1a1a1a"/><line x1="14" y1="19" x2="14" y2="21" stroke="#1a1a1a"/><line x1="18" y1="19" x2="18" y2="21" stroke="#1a1a1a"/>`,
+          create: (x, y) => createBox(x, y, 160, 64, "Amazon EC2\nt4g.xlarge Linux VM", "ec2-box", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        // GenAI & Intelligence (AWS)
+        {
+          id: "arch-bedrock-agent",
+          name: "Bedrock AgentCore",
+          group: "GenAI & Intelligence",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="13" cy="13" r="1.5" fill="#1a1a1a"/><circle cx="19" cy="13" r="1.5" fill="#1a1a1a"/><circle cx="16" cy="18" r="1.8" fill="#1a1a1a"/><line x1="13" y1="13" x2="16" y2="18" stroke="#1a1a1a" stroke-width="0.8"/><line x1="19" y1="13" x2="16" y2="18" stroke="#1a1a1a" stroke-width="0.8"/>`,
+          create: (x, y) => createBox(x, y, 180, 72, "Bedrock AgentCore\nOrchestration & Action Groups", "agentcore-box", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        {
+          id: "arch-bedrock",
+          name: "Amazon Bedrock (LLM)",
+          group: "GenAI & Intelligence",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M16,11 Q16,15 20,15 Q16,15 16,19 Q16,15 12,15 Q16,15 16,11" fill="#1a1a1a"/>`,
+          create: (x, y) => createBox(x, y, 170, 68, "Amazon Bedrock\nClaude 3.5 Sonnet LLM", "ai-box", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        {
+          id: "arch-sagemaker",
+          name: "Amazon SageMaker (ML)",
+          group: "GenAI & Intelligence",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="16" cy="16" r="4.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><polygon points="16,12 19,16 16,20 13,16" fill="#1a1a1a" fill-opacity="0.2" stroke="#1a1a1a" stroke-width="0.8"/>`,
+          create: (x, y) => createBox(x, y, 170, 68, "Amazon SageMaker\nModel Training & Endpoint", "sagemaker-box", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        // Networking & Edge (AWS)
+        {
+          id: "arch-gateway",
+          name: "Amazon API Gateway",
+          group: "Networking & Edge",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M12,16 h8 M17,13 l3,3 -3,3" fill="none" stroke="#1a1a1a" stroke-width="1.2" stroke-linecap="round"/><line x1="12" y1="13" x2="12" y2="19" stroke="#1a1a1a" stroke-width="1.2"/>`,
+          create: (x, y) => createBox(x, y, 160, 64, "Amazon API Gateway\nREST / WebSocket Ingress", "gateway-box", {
+            fill: "#ffffff",
+            stroke: "#1a1a1a",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        {
+          id: "arch-appsync",
+          name: "Amazon AppSync (GraphQL)",
+          group: "Networking & Edge",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><polygon points="16,11 20,13.5 20,18.5 16,21 12,18.5 12,13.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><circle cx="16" cy="16" r="1.5" fill="#1a1a1a"/>`,
+          create: (x, y) => createBox(x, y, 160, 64, "Amazon AppSync\nGraphQL API \xB7 Real-time", "appsync-box", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        {
+          id: "arch-cloudfront",
+          name: "Amazon CloudFront (CDN)",
+          group: "Networking & Edge",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="16" cy="16" r="4.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><ellipse cx="16" cy="16" rx="2" ry="4.5" fill="none" stroke="#1a1a1a" stroke-width="0.8"/>`,
+          create: (x, y) => createBox(x, y, 160, 64, "Amazon CloudFront\nGlobal Edge CDN", "cloudfront-box", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        {
+          id: "arch-load-balancer",
+          name: "Load Balancer (ALB)",
+          group: "Networking & Edge",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="13" cy="16" r="1.5" fill="#1a1a1a"/><circle cx="19" cy="13" r="1.5" fill="#1a1a1a"/><circle cx="19" cy="19" r="1.5" fill="#1a1a1a"/><path d="M14,16 h2 q2,0 2,-3 h1 M16,16 q2,0 2,3 h1" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
+          create: (x, y) => createBox(x, y, 160, 60, "Application Load Balancer\nAWS ALB \xB7 SSL Termination", "alb-box", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        {
+          id: "arch-route53",
+          name: "Amazon Route 53 (DNS)",
+          group: "Networking & Edge",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="16" cy="16" r="4.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><polygon points="16,13 18,16 16,19 14,16" fill="#1a1a1a"/>`,
+          create: (x, y) => createBox(x, y, 150, 60, "Route 53\nGlobal DNS & Traffic", "dns-box", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        {
+          id: "arch-nat",
+          name: "NAT / Internet Gateway",
+          group: "Networking & Edge",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="13" cy="16" r="2" fill="none" stroke="#1a1a1a"/><circle cx="19" cy="16" r="2" fill="none" stroke="#1a1a1a"/><path d="M14 15h4m-1-2l2 2-2 2" stroke="#1a1a1a" stroke-width="0.8"/>`,
+          create: (x, y) => createBox(x, y, 160, 60, "NAT Gateway\nPrivate Egress & IGW", "nat-box", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        // Storage & Database (AWS)
+        {
+          id: "arch-dynamodb",
+          name: "Amazon DynamoDB (NoSQL)",
+          group: "Storage & Database",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><rect x="12" y="12" width="8" height="2" rx="0.5" fill="#1a1a1a"/><rect x="12" y="15" width="8" height="2" rx="0.5" fill="#1a1a1a"/><rect x="12" y="18" width="8" height="2" rx="0.5" fill="#1a1a1a"/>`,
+          create: (x, y) => createBox(x, y, 160, 70, "Amazon DynamoDB\nNoSQL \xB7 Single-digit ms", "dynamo-box", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        {
+          id: "arch-rds",
+          name: "Amazon Aurora / RDS",
+          group: "Storage & Database",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M12 13a3 1.5 0 0 1 6 0v5a3 1.5 0 0 1 -6 0z" fill="none" stroke="#1a1a1a" stroke-width="1"/><path d="M17 15a2 1 0 0 1 4 0v4a2 1 0 0 1 -4 0z" fill="none" stroke="#1a1a1a" stroke-width="0.8"/>`,
+          create: (x, y) => createBox(x, y, 160, 70, "Amazon Aurora RDS\nPostgreSQL Multi-AZ", "rds-box", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        {
+          id: "arch-database",
+          name: "Database / Storage",
+          group: "Storage & Database",
+          preview: `<path d="M12 12a18 5 0 0 1 36 0v16a18 5 0 0 1 -36 0z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><path d="M12 12a18 5 0 0 0 36 0" fill="none" stroke="#1a1a1a" stroke-width="1.2"/>`,
+          create: (x, y) => createBox(x, y, 160, 75, "Database\nPostgreSQL / DynamoDB", "cyl", {
+            fill: "#ffffff",
+            stroke: "#1a1a1a",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        {
+          id: "arch-storage",
+          name: "Amazon S3 (Bucket)",
+          group: "Storage & Database",
+          preview: `<path d="M10 11h40v18a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2V11z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><path d="M8 11h44" stroke="#1a1a1a" stroke-width="1.5"/>`,
+          create: (x, y) => createBox(x, y, 150, 65, "Amazon S3 Bucket\nStatic Assets / Objects", "storage", {
+            fill: "#ffffff",
+            stroke: "#1a1a1a",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        {
+          id: "arch-cache",
+          name: "Amazon ElastiCache",
+          group: "Storage & Database",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M17,11 l-3,5 h3 l-1.5,5 5,-6 h-3.5 z" fill="#1a1a1a"/>`,
+          create: (x, y) => createBox(x, y, 150, 70, "ElastiCache Redis\nIn-memory key/value", "cache-box", {
+            fill: "#ffffff",
+            stroke: "#1a1a1a",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        {
+          id: "arch-opensearch",
+          name: "Amazon OpenSearch",
+          group: "Storage & Database",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="15" cy="15" r="3.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><line x1="18" y1="18" x2="21" y2="21" stroke="#1a1a1a" stroke-width="1.2"/>`,
+          create: (x, y) => createBox(x, y, 160, 68, "Amazon OpenSearch\nVector DB & Search", "search-box", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        {
+          id: "arch-redshift",
+          name: "Amazon Redshift / Athena",
+          group: "Storage & Database",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><rect x="12" y="12" width="3.5" height="3" rx="0.5" fill="#1a1a1a"/><rect x="17" y="12" width="3.5" height="3" rx="0.5" fill="#1a1a1a"/><rect x="12" y="17" width="3.5" height="3" rx="0.5" fill="#1a1a1a"/><rect x="17" y="17" width="3.5" height="3" rx="0.5" fill="#1a1a1a"/>`,
+          create: (x, y) => createBox(x, y, 160, 68, "Amazon Redshift\nServerless Data Warehouse", "warehouse-box", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        {
+          id: "arch-glue",
+          name: "AWS Glue (ETL)",
+          group: "Storage & Database",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><polygon points="12,12 20,12 18,17 18,20 15,19 15,17" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
+          create: (x, y) => createBox(x, y, 160, 64, "AWS Glue ETL\nData Catalog & Pipeline", "etl-box", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        // Integration & Messaging (AWS)
+        {
+          id: "arch-sqs",
+          name: "Amazon SQS (Queue)",
+          group: "Integration & Messaging",
+          preview: `<rect x="6" y="9" width="48" height="20" rx="10" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><line x1="22" y1="9" x2="22" y2="29" stroke="#1a1a1a" stroke-width="1"/><line x1="30" y1="9" x2="30" y2="29" stroke="#1a1a1a" stroke-width="1"/>`,
+          create: (x, y) => createBox(x, y, 160, 60, "Amazon SQS\nFIFO Queue \xB7 DLQ", "queue", {
+            fill: "#ffffff",
+            stroke: "#1a1a1a",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        {
+          id: "arch-sns",
+          name: "Amazon SNS (Pub/Sub)",
+          group: "Integration & Messaging",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><polygon points="13,14 17,12 17,20 13,18" fill="#1a1a1a"/><path d="M18 14a2.5 2.5 0 0 1 0 4m2-5a4.5 4.5 0 0 1 0 6" fill="none" stroke="#1a1a1a" stroke-width="0.8"/>`,
+          create: (x, y) => createBox(x, y, 160, 60, "Amazon SNS\nPub/Sub Topic Fan-out", "sns-box", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        {
+          id: "arch-kinesis",
+          name: "Amazon Kinesis / MSK",
+          group: "Integration & Messaging",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M12 13h5l2.5 2-2.5 2h-5l2.5-2z" fill="none" stroke="#1a1a1a" stroke-width="0.9"/><path d="M12 17h5l2.5 2-2.5 2h-5l2.5-2z" fill="none" stroke="#1a1a1a" stroke-width="0.9"/>`,
+          create: (x, y) => createBox(x, y, 160, 64, "Amazon Kinesis\nStreaming Shards \xB7 MSK", "stream-box", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        {
+          id: "arch-eventbridge",
+          name: "EventBridge / SNS",
+          group: "Integration & Messaging",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="14" cy="16" r="2" fill="#1a1a1a"/><path d="M17 13 a4 4 0 0 1 0 6 M19 11 a7 7 0 0 1 0 10" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
+          create: (x, y) => createBox(x, y, 160, 60, "Amazon EventBridge\nEvent Bus & SNS Topics", "eventbridge-box", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        // Security & Observability (AWS)
+        {
+          id: "arch-auth",
+          name: "Cognito / IAM (Auth)",
+          group: "Security & Governance",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="15" cy="15" r="2.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><path d="M15 17.5 v4 M15 19.5 h2" stroke="#1a1a1a" stroke-width="1"/>`,
+          create: (x, y) => createBox(x, y, 160, 64, "AWS Cognito / IAM\nUser Pool & JWT Tokens", "auth-box", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        {
+          id: "arch-kms",
+          name: "AWS KMS & Secrets",
+          group: "Security & Governance",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><rect x="13" y="14" width="7" height="6" rx="1" fill="none" stroke="#1a1a1a" stroke-width="1"/><path d="M14.5 14v-2.5a2 2 0 0 1 4 0v2.5" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
+          create: (x, y) => createBox(x, y, 160, 64, "AWS KMS / Secrets\nEnvelope Encryption", "kms-box", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        {
+          id: "arch-waf",
+          name: "AWS WAF Shield",
+          group: "Security & Governance",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M13 13 h6 l1.5 2 v3 c0 3 -3.5 5 -4.5 5 c-1 0 -4.5 -2 -4.5 -5 v-3 z" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
+          create: (x, y) => createBox(x, y, 150, 64, "AWS WAF Shield\nRate Limiting & DDoS", "waf-box", {
+            fill: "#ffffff",
+            stroke: "#1a1a1a",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        {
+          id: "arch-cloudwatch",
+          name: "Amazon CloudWatch",
+          group: "Security & Governance",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M12 17 h2 l1.5 -4 l2 7 l2 -5 l1.5 2 h2" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
+          create: (x, y) => createBox(x, y, 160, 64, "Amazon CloudWatch\nAlarms, Metrics & Logs", "cloudwatch-box", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        {
+          id: "arch-ssm",
+          name: "AWS Systems Manager",
+          group: "Security & Governance",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><line x1="12" y1="14" x2="20" y2="14" stroke="#1a1a1a"/><line x1="12" y1="18" x2="20" y2="18" stroke="#1a1a1a"/><circle cx="14" cy="14" r="1.5" fill="#1a1a1a"/><circle cx="18" cy="18" r="1.5" fill="#1a1a1a"/>`,
+          create: (x, y) => createBox(x, y, 160, 64, "Systems Manager\nParameter Store & Config", "ssm-box", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        // Clients & DevOps
+        {
+          id: "arch-client",
+          name: "Web / Mobile Client",
+          group: "Clients & 3rd Party",
+          preview: `<rect x="10" y="8" width="40" height="22" rx="2" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><path d="M22 30h16 M30 30v-4" stroke="#1a1a1a" stroke-width="1.2"/>`,
+          create: (x, y) => createBox(x, y, 140, 64, "Web Client\nReact / Next.js SPA", "client", {
+            fill: "#ffffff",
+            stroke: "#1a1a1a",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        {
+          id: "arch-cicd",
+          name: "CI/CD Pipeline",
+          group: "Clients & 3rd Party",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="14" cy="16" r="2.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><circle cx="19" cy="16" r="2.5" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
+          create: (x, y) => createBox(x, y, 160, 64, "CI/CD Pipeline\nCodePipeline / GitHub Actions", "cicd-box", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a",
+            sw: 1.2
+          })
+        },
+        {
+          id: "arch-external",
+          name: "External 3rd-Party API",
+          group: "Clients & 3rd Party",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#5a5a5a" stroke-width="1.2" stroke-dasharray="4 2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#5a5a5a" fill-opacity="0.08"/><path d="M14 17 a2.5 2.5 0 0 1 4 -2 a2 2 0 0 1 3 2 z" fill="none" stroke="#5a5a5a" stroke-width="0.8"/>`,
+          create: (x, y) => createBox(x, y, 160, 64, "External SaaS API\nStripe / GitHub API", "external-box", {
+            dash: "4 3",
+            stroke: "#5a5a5a",
+            fill: "#ffffff",
+            tc: "#5a5a5a",
+            sw: 1
+          })
+        }
+      ]
+    },
+    // 2. Flowchart
+    flowchart: {
+      id: "flowchart",
+      name: "Flowchart",
+      description: "Process flows, decision logic, and algorithmic workflows",
+      templateKey: "Flowchart",
+      components: [
+        {
+          id: "flow-terminator",
+          name: "Terminator (Start / End)",
+          group: "Flow Elements",
+          preview: `<rect x="8" y="9" width="44" height="20" rx="10" fill="#ffffff" stroke="#10b981" stroke-width="1.5"/>`,
+          create: (x, y) => createBox(x, y, 140, 50, "Start", "round", {
+            stroke: "#10b981",
+            fill: "rgba(16, 185, 129, 0.08)"
+          })
+        },
+        {
+          id: "flow-process",
+          name: "Process Step",
+          group: "Flow Elements",
+          preview: `<rect x="8" y="9" width="44" height="20" rx="3" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>`,
+          create: (x, y) => createBox(x, y, 160, 60, "Process Step\nExecute operation", "rect", {
+            stroke: "#2563eb",
+            fill: "#ffffff"
+          })
+        },
+        {
+          id: "flow-decision",
+          name: "Decision",
+          group: "Flow Elements",
+          preview: `<polygon points="30,8 52,19 30,30 8,19" fill="#ffffff" stroke="#f59e0b" stroke-width="1.5"/>`,
+          create: (x, y) => createBox(x, y, 170, 95, "Is Valid?\nCheck condition", "diamond", {
+            stroke: "#f59e0b",
+            fill: "rgba(245, 158, 11, 0.08)"
+          })
+        },
+        {
+          id: "flow-io",
+          name: "Input / Output (Data)",
+          group: "Flow Elements",
+          preview: `<polygon points="14,9 52,9 46,29 8,29" fill="#ffffff" stroke="#8b5cf6" stroke-width="1.5"/>`,
+          create: (x, y) => createBox(x, y, 160, 60, "User Input\nRead data payload", "parallelogram", {
+            stroke: "#8b5cf6",
+            fill: "rgba(139, 92, 246, 0.08)"
+          })
+        },
+        {
+          id: "flow-subroutine",
+          name: "Predefined Process",
+          group: "Specialized Steps",
+          preview: `<rect x="8" y="9" width="44" height="20" rx="2" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/><line x1="14" y1="9" x2="14" y2="29" stroke="#1e293b"/><line x1="46" y1="9" x2="46" y2="29" stroke="#1e293b"/>`,
+          create: (x, y) => createBox(x, y, 170, 60, "Subroutine\nCall external module", "subroutine", {
+            stroke: "#1e293b",
+            fill: "#ffffff"
+          })
+        },
+        {
+          id: "flow-document",
+          name: "Document / Report",
+          group: "Specialized Steps",
+          preview: `<path d="M10 9h40v14c-10-4-20 4-40 0z" fill="#ffffff" stroke="#0284c7" stroke-width="1.5"/>`,
+          create: (x, y) => createBox(x, y, 150, 70, "Generate Report\nPDF / Invoice", "document", {
+            stroke: "#0284c7",
+            fill: "rgba(2, 132, 199, 0.06)"
+          })
+        },
+        {
+          id: "flow-database",
+          name: "Database Storage",
+          group: "Specialized Steps",
+          preview: `<path d="M14 11a16 4 0 0 1 32 0v16a16 4 0 0 1 -32 0z" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/><path d="M14 11a16 4 0 0 0 32 0" fill="none" stroke="#1e293b"/>`,
+          create: (x, y) => createBox(x, y, 140, 70, "Save to DB\nPersist record", "cyl", {
+            stroke: "#1e293b",
+            fill: "rgba(30, 41, 59, 0.05)"
+          })
+        },
+        {
+          id: "flow-connector",
+          name: "On-Page Connector",
+          group: "Connectors",
+          preview: `<circle cx="30" cy="19" r="10" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/><text x="30" y="22" font-size="8" font-weight="600" text-anchor="middle" fill="#64748b">A</text>`,
+          create: (x, y) => createBox(x, y, 48, 48, "A", "ellipse", {
+            stroke: "#64748b",
+            fill: "#ffffff",
+            fs: 14
+          })
+        },
+        {
+          id: "flow-manual",
+          name: "Manual Operation",
+          group: "Specialized Steps",
+          preview: `<polygon points="12,9 48,9 42,29 18,29" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/>`,
+          create: (x, y) => createBox(x, y, 160, 60, "Manual Input\nKeyboard / Scan", "trapezoid", {
+            stroke: "#1e293b",
+            fill: "#ffffff"
+          })
+        },
+        {
+          id: "flow-multidoc",
+          name: "Multi-Document",
+          group: "Specialized Steps",
+          preview: `<path d="M14 7h36v12c-9-3-18 3-36 0z" fill="none" stroke="#0284c7" stroke-width="1" opacity="0.6"/><path d="M10 11h36v12c-9-3-18 3-36 0z" fill="#ffffff" stroke="#0284c7" stroke-width="1.5"/>`,
+          create: (x, y) => createBox(x, y, 160, 72, "Multi-Document\nBatch Invoices", "multi-document", {
+            stroke: "#0284c7",
+            fill: "rgba(2, 132, 199, 0.06)"
+          })
+        },
+        {
+          id: "flow-delay",
+          name: "Delay / Wait",
+          group: "Specialized Steps",
+          preview: `<path d="M12 9h24a10 10 0 0 1 0 20h-24z" fill="#ffffff" stroke="#f59e0b" stroke-width="1.5"/>`,
+          create: (x, y) => createBox(x, y, 140, 54, "Delay\nWait for Response", "delay", {
+            stroke: "#f59e0b",
+            fill: "rgba(245, 158, 11, 0.08)"
+          })
+        },
+        {
+          id: "flow-prep",
+          name: "Preparation / Setup",
+          group: "Specialized Steps",
+          preview: `<polygon points="14,10 46,10 52,19 46,28 14,28 8,19" fill="#ffffff" stroke="#0284c7" stroke-width="1.5"/>`,
+          create: (x, y) => createBox(x, y, 150, 56, "Initialize Config\nSet variables & state", "prep", {
+            stroke: "#0284c7",
+            fill: "rgba(2, 132, 199, 0.06)"
+          })
+        },
+        {
+          id: "flow-collate",
+          name: "Collate / Merge",
+          group: "Specialized Steps",
+          preview: `<polygon points="12,10 48,10 12,28 48,28" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5"/>`,
+          create: (x, y) => createBox(x, y, 140, 56, "Collate Data\nMerge payload streams", "collate", {
+            stroke: "#7c3aed",
+            fill: "rgba(124, 58, 237, 0.06)"
+          })
+        },
+        {
+          id: "flow-input",
+          name: "Manual Data Input",
+          group: "Specialized Steps",
+          preview: `<polygon points="12,12 48,8 48,28 12,28" fill="#ffffff" stroke="#059669" stroke-width="1.5"/>`,
+          create: (x, y) => createBox(x, y, 160, 56, "Manual Input\nKeyboard / Scan Entry", "trapezoid", {
+            stroke: "#059669",
+            fill: "rgba(5, 150, 105, 0.06)"
+          })
+        },
+        {
+          id: "flow-merge",
+          name: "Merge Junction",
+          group: "Connectors",
+          preview: `<circle cx="30" cy="19" r="10" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/><path d="M26 15l4 4-4 4m4-4h-8" stroke="#2563eb" stroke-width="1.2"/>`,
+          create: (x, y) => createBox(x, y, 44, 44, "\u25BC", "ellipse", {
+            stroke: "#2563eb",
+            fill: "rgba(37, 99, 235, 0.08)",
+            fs: 14
+          })
+        },
+        {
+          id: "flow-or",
+          name: "Logical OR Node",
+          group: "Connectors",
+          preview: `<circle cx="30" cy="19" r="10" fill="#ffffff" stroke="#f59e0b" stroke-width="1.5"/><path d="M30 13v12M24 19h12" stroke="#f59e0b" stroke-width="1.5"/>`,
+          create: (x, y) => createBox(x, y, 44, 44, "+", "ellipse", {
+            stroke: "#f59e0b",
+            fill: "rgba(245, 158, 11, 0.08)",
+            fs: 16
+          })
+        },
+        {
+          id: "flow-display",
+          name: "Display / Screen",
+          group: "Specialized Steps",
+          preview: `<path d="M12 11h36c6 4 6 12 0 16h-36l6-8z" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>`,
+          create: (x, y) => createBox(x, y, 160, 60, "Display Alert\nShow UI notification", "round", {
+            stroke: "#64748b",
+            fill: "rgba(100, 116, 139, 0.05)"
+          })
+        }
+      ]
+    },
+    // 3. Sequence
+    sequence: {
+      id: "sequence",
+      name: "Sequence",
+      description: "Time-ordered object interactions, message exchange, and activation lifelines",
+      templateKey: "Sequence",
+      components: [
+        {
+          id: "seq-actor",
+          name: "Actor / User",
+          group: "Participants",
+          preview: `<rect x="12" y="8" width="36" height="16" rx="3" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/><line x1="30" y1="24" x2="30" y2="34" stroke="#64748b" stroke-dasharray="2 2"/>`,
+          create: (x, y) => createLifeline(x, y, "User\n(Client)", 360, {
+            stroke: "#1e293b",
+            fill: "#ffffff"
+          })
+        },
+        {
+          id: "seq-lifeline",
+          name: "Service Lifeline",
+          group: "Participants",
+          preview: `<rect x="10" y="8" width="40" height="16" rx="3" fill="rgba(37,99,235,0.1)" stroke="#2563eb" stroke-width="1.5"/><line x1="30" y1="24" x2="30" y2="34" stroke="#64748b" stroke-dasharray="2 2"/>`,
+          create: (x, y) => createLifeline(x, y, "AuthService", 360, {
+            stroke: "#2563eb",
+            fill: "rgba(37, 99, 235, 0.08)"
+          })
+        },
+        {
+          id: "seq-db-lifeline",
+          name: "Database Lifeline",
+          group: "Participants",
+          preview: `<rect x="10" y="8" width="40" height="16" rx="3" fill="rgba(30,41,59,0.08)" stroke="#1e293b" stroke-width="1.5"/><line x1="30" y1="24" x2="30" y2="34" stroke="#64748b" stroke-dasharray="2 2"/>`,
+          create: (x, y) => createLifeline(x, y, "Database", 360, {
+            stroke: "#1e293b",
+            fill: "rgba(30, 41, 59, 0.08)"
+          })
+        },
+        {
+          id: "seq-sync-msg",
+          name: "Sync Message",
+          group: "Messages",
+          preview: `<line x1="8" y1="19" x2="48" y2="19" stroke="#2563eb" stroke-width="1.5"/><polygon points="48,19 40,16 40,22" fill="#2563eb"/>`,
+          create: (x, y) => ({
+            t: "line",
+            id: nid(),
+            route: "straight",
+            p: [[x, y], [x + 200, y]],
+            stroke: "#2563eb",
+            sw: 1.5,
+            dash: "",
+            h1: "none",
+            h2: "arrow",
+            label: "POST /api/login",
+            mid: 0.5
+          })
+        },
+        {
+          id: "seq-async-msg",
+          name: "Async Message",
+          group: "Messages",
+          preview: `<line x1="8" y1="19" x2="48" y2="19" stroke="#7c3aed" stroke-width="1.5"/><path d="M42 15l6 4-6 4" fill="none" stroke="#7c3aed" stroke-width="1.5"/>`,
+          create: (x, y) => ({
+            t: "line",
+            id: nid(),
+            route: "straight",
+            p: [[x, y], [x + 200, y]],
+            stroke: "#7c3aed",
+            sw: 1.5,
+            dash: "",
+            h1: "none",
+            h2: "open",
+            label: "emitEvent(UserLoggedIn)",
+            mid: 0.5
+          })
+        },
+        {
+          id: "seq-reply-msg",
+          name: "Reply / Return",
+          group: "Messages",
+          preview: `<line x1="8" y1="19" x2="48" y2="19" stroke="#64748b" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M42 15l6 4-6 4" fill="none" stroke="#64748b" stroke-width="1.5"/>`,
+          create: (x, y) => ({
+            t: "line",
+            id: nid(),
+            route: "straight",
+            p: [[x, y], [x + 200, y]],
+            stroke: "#64748b",
+            sw: 1.2,
+            dash: "dashed",
+            h1: "none",
+            h2: "open",
+            label: "200 OK + JWT Token",
+            mid: 0.5
+          })
+        },
+        {
+          id: "seq-alt-frame",
+          name: "Alt / Condition Frame",
+          group: "Fragments",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="2" fill="none" stroke="#64748b" stroke-width="1.5"/><polygon points="6,6 20,6 24,13 6,13" fill="#64748b" fill-opacity="0.15"/><text x="9" y="11" font-size="6" font-weight="700">alt</text>`,
+          create: (x, y) => createBox(x, y, 320, 160, "alt [valid credentials]", "frame", {
+            fill: "rgba(37, 99, 235, 0.02)",
+            stroke: "#94a3b8",
+            sw: 1
+          })
+        },
+        {
+          id: "seq-loop-frame",
+          name: "Loop Frame",
+          group: "Fragments",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="2" fill="none" stroke="#64748b" stroke-width="1.5"/><polygon points="6,6 22,6 26,13 6,13" fill="#64748b" fill-opacity="0.15"/><text x="8" y="11" font-size="6" font-weight="700">loop</text>`,
+          create: (x, y) => createBox(x, y, 320, 140, "loop [for each item]", "frame", {
+            fill: "rgba(100, 116, 139, 0.02)",
+            stroke: "#94a3b8",
+            sw: 1
+          })
+        },
+        {
+          id: "seq-self-msg",
+          name: "Self Message (Loopback)",
+          group: "Messages",
+          preview: `<path d="M12 14h24v12h-24" fill="none" stroke="#2563eb" stroke-width="1.5"/><polygon points="12,26 18,23 18,29" fill="#2563eb"/>`,
+          create: (x, y) => ({
+            t: "line",
+            id: nid(),
+            route: "poly",
+            p: [[x, y], [x + 50, y], [x + 50, y + 30], [x, y + 30]],
+            stroke: "#2563eb",
+            sw: 1.5,
+            dash: "",
+            h1: "none",
+            h2: "arrow",
+            label: "verifySignature()",
+            mid: 0.5
+          })
+        },
+        {
+          id: "seq-critical",
+          name: "Critical Region Frame",
+          group: "Fragments",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="2" fill="none" stroke="#dc2626" stroke-width="1.5"/><polygon points="6,6 26,6 30,13 6,13" fill="#dc2626" fill-opacity="0.15"/><text x="8" y="11" font-size="5" font-weight="700" fill="#dc2626">crit</text>`,
+          create: (x, y) => createBox(x, y, 320, 140, "critical [atomic lock]", "frame", {
+            fill: "rgba(220, 38, 38, 0.02)",
+            stroke: "#ef4444",
+            sw: 1
+          })
+        },
+        {
+          id: "seq-par-frame",
+          name: "Parallel (Par) Frame",
+          group: "Fragments",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="2" fill="none" stroke="#10b981" stroke-width="1.5"/><polygon points="6,6 22,6 26,13 6,13" fill="#10b981" fill-opacity="0.15"/><text x="9" y="11" font-size="6" font-weight="700" fill="#10b981">par</text>`,
+          create: (x, y) => createBox(x, y, 320, 150, "par [concurrent tasks]", "frame", {
+            fill: "rgba(16, 185, 129, 0.02)",
+            stroke: "#10b981",
+            sw: 1
+          })
+        },
+        {
+          id: "seq-opt-frame",
+          name: "Optional (Opt) Frame",
+          group: "Fragments",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="2" fill="none" stroke="#0284c7" stroke-width="1.5"/><polygon points="6,6 22,6 26,13 6,13" fill="#0284c7" fill-opacity="0.15"/><text x="9" y="11" font-size="6" font-weight="700" fill="#0284c7">opt</text>`,
+          create: (x, y) => createBox(x, y, 320, 130, "opt [has discount coupon]", "frame", {
+            fill: "rgba(2, 132, 199, 0.02)",
+            stroke: "#0284c7",
+            sw: 1
+          })
+        },
+        {
+          id: "seq-break-frame",
+          name: "Break (Exception) Frame",
+          group: "Fragments",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="2" fill="none" stroke="#f59e0b" stroke-width="1.5"/><polygon points="6,6 26,6 30,13 6,13" fill="#f59e0b" fill-opacity="0.15"/><text x="8" y="11" font-size="5" font-weight="700" fill="#f59e0b">brk</text>`,
+          create: (x, y) => createBox(x, y, 320, 120, "break [balance < amount]", "frame", {
+            fill: "rgba(245, 158, 11, 0.02)",
+            stroke: "#f59e0b",
+            sw: 1
+          })
+        },
+        {
+          id: "seq-found-msg",
+          name: "Found Message (Inbound)",
+          group: "Messages",
+          preview: `<circle cx="10" cy="19" r="4" fill="#2563eb"/><line x1="14" y1="19" x2="48" y2="19" stroke="#2563eb" stroke-width="1.5"/><polygon points="48,19 40,16 40,22" fill="#2563eb"/>`,
+          create: (x, y) => ({
+            t: "line",
+            id: nid(),
+            route: "straight",
+            p: [[x, y], [x + 180, y]],
+            stroke: "#2563eb",
+            sw: 1.5,
+            dash: "",
+            h1: "circle",
+            h2: "arrow",
+            label: "externalSignal()",
+            mid: 0.5
+          })
+        }
+      ]
+    },
+    // 4. ER / data model
+    er: {
+      id: "er",
+      name: "ER / data model",
+      description: "Entity-relationship diagrams (Chen notation & Crow's foot logical modeling)",
+      templateKey: "ER / data model",
+      components: [
+        {
+          id: "er-entity",
+          name: "Entity (Chen)",
+          group: "Chen Notation",
+          preview: `<rect x="8" y="10" width="44" height="18" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/>`,
+          create: (x, y) => createBox(x, y, 140, 54, "CUSTOMER", "rect", {
+            stroke: "#1e293b",
+            fill: "#ffffff",
+            fs: 13
+          })
+        },
+        {
+          id: "er-weak-entity",
+          name: "Weak Entity",
+          group: "Chen Notation",
+          preview: `<rect x="6" y="8" width="48" height="22" fill="#ffffff" stroke="#1e293b" stroke-width="1.2"/><rect x="10" y="12" width="40" height="14" fill="none" stroke="#1e293b" stroke-width="1.2"/>`,
+          create: (x, y) => createBox(x, y, 140, 54, "DEPENDENT", "weak-entity", {
+            stroke: "#1e293b",
+            fill: "#ffffff"
+          })
+        },
+        {
+          id: "er-relationship",
+          name: "Relationship",
+          group: "Chen Notation",
+          preview: `<polygon points="30,8 52,19 30,30 8,19" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>`,
+          create: (x, y) => createBox(x, y, 150, 75, "Places", "diamond", {
+            stroke: "#2563eb",
+            fill: "rgba(37, 99, 235, 0.06)"
+          })
+        },
+        {
+          id: "er-weak-rel",
+          name: "Weak Relationship",
+          group: "Chen Notation",
+          preview: `<polygon points="30,7 53,19 30,31 7,19" fill="#ffffff" stroke="#2563eb" stroke-width="1.2"/><polygon points="30,11 46,19 30,27 14,19" fill="none" stroke="#2563eb" stroke-width="1.2"/>`,
+          create: (x, y) => createBox(x, y, 150, 75, "Identifies", "weak-rel", {
+            stroke: "#2563eb",
+            fill: "rgba(37, 99, 235, 0.06)"
+          })
+        },
+        {
+          id: "er-attribute",
+          name: "Attribute",
+          group: "Attributes",
+          preview: `<ellipse cx="30" cy="19" rx="22" ry="11" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>`,
+          create: (x, y) => createBox(x, y, 110, 44, "email", "ellipse", {
+            stroke: "#64748b",
+            fill: "#ffffff",
+            fs: 11
+          })
+        },
+        {
+          id: "er-key-attr",
+          name: "Key Attribute (PK)",
+          group: "Attributes",
+          preview: `<ellipse cx="30" cy="19" rx="22" ry="11" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/><line x1="18" y1="23" x2="42" y2="23" stroke="#2563eb" stroke-width="1.5"/>`,
+          create: (x, y) => createBox(x, y, 120, 46, "id (PK)", "ellipse", {
+            stroke: "#2563eb",
+            fill: "rgba(37, 99, 235, 0.08)",
+            fs: 11
+          })
+        },
+        {
+          id: "er-multi-attr",
+          name: "Multivalued Attribute",
+          group: "Attributes",
+          preview: `<ellipse cx="30" cy="19" rx="23" ry="12" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/><ellipse cx="30" cy="19" rx="18" ry="8" fill="none" stroke="#64748b" stroke-width="1.2"/>`,
+          create: (x, y) => createBox(x, y, 120, 50, "phone_numbers", "multivalued-attr", {
+            stroke: "#64748b",
+            fill: "#ffffff",
+            fs: 11
+          })
+        },
+        {
+          id: "er-crows-table",
+          name: "Crow's Foot Entity Table",
+          group: "Crow's Foot Notation",
+          preview: `<rect x="8" y="7" width="44" height="24" rx="2" fill="#ffffff" stroke="#1e293b" stroke-width="1.2"/><rect x="8" y="7" width="44" height="8" fill="rgba(37,99,235,0.15)"/><line x1="8" y1="15" x2="52" y2="15" stroke="#1e293b" stroke-width="1"/>`,
+          create: (x, y) => createTable(x, y, 210, "Customer\nid | uuid | PK\nfirst_name | text\nlast_name | text\nemail | text | UNIQUE", {
+            stroke: "#1e293b",
+            fill: "rgba(37, 99, 235, 0.1)"
+          })
+        },
+        {
+          id: "er-crows-line-1m",
+          name: "1-to-Many Relationship",
+          group: "Crow's Foot Notation",
+          preview: `<line x1="12" y1="19" x2="48" y2="19" stroke="#1e293b" stroke-width="1.5"/><line x1="18" y1="13" x2="18" y2="25" stroke="#1e293b" stroke-width="1.5"/><path d="M40 13l8 6-8 6M40 19l8 0" stroke="#1e293b" stroke-width="1.5" fill="none"/>`,
+          create: (x, y) => ({
+            t: "line",
+            id: nid(),
+            route: "elbow",
+            p: [[x, y], [x + 180, y]],
+            stroke: "#1e293b",
+            sw: 1.2,
+            h1: "bar",
+            h2: "crow",
+            label: "places",
+            mid: 0.5
+          })
+        },
+        {
+          id: "er-derived-attr",
+          name: "Derived Attribute",
+          group: "Attributes",
+          preview: `<ellipse cx="30" cy="19" rx="22" ry="11" fill="#ffffff" stroke="#64748b" stroke-width="1.5" stroke-dasharray="3 2"/>`,
+          create: (x, y) => createBox(x, y, 110, 44, "age (calc)", "ellipse", {
+            stroke: "#64748b",
+            fill: "#ffffff",
+            dash: "dashed",
+            fs: 11
+          })
+        },
+        {
+          id: "er-assoc-entity",
+          name: "Associative Entity",
+          group: "Chen Notation",
+          preview: `<rect x="8" y="9" width="44" height="20" rx="3" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/><polygon points="30,11 48,19 30,27 12,19" fill="none" stroke="#2563eb" stroke-width="1.2"/>`,
+          create: (x, y) => createBox(x, y, 150, 70, "ORDER_ITEM\n(quantity, price)", "associative-entity", {
+            stroke: "#2563eb",
+            fill: "rgba(37, 99, 235, 0.04)"
+          })
+        },
+        {
+          id: "er-crows-line-11",
+          name: "1-to-1 Relationship",
+          group: "Crow's Foot Notation",
+          preview: `<line x1="12" y1="19" x2="48" y2="19" stroke="#1e293b" stroke-width="1.5"/><line x1="18" y1="13" x2="18" y2="25" stroke="#1e293b" stroke-width="1.5"/><line x1="42" y1="13" x2="42" y2="25" stroke="#1e293b" stroke-width="1.5"/>`,
+          create: (x, y) => ({
+            t: "line",
+            id: nid(),
+            route: "elbow",
+            p: [[x, y], [x + 180, y]],
+            stroke: "#1e293b",
+            sw: 1.2,
+            h1: "bar",
+            h2: "bar",
+            label: "1 : 1",
+            mid: 0.5
+          })
+        },
+        {
+          id: "er-crows-line-mm",
+          name: "Many-to-Many Relationship",
+          group: "Crow's Foot Notation",
+          preview: `<line x1="12" y1="19" x2="48" y2="19" stroke="#1e293b" stroke-width="1.5"/><path d="M20 13l-8 6 8 6M20 19l-8 0" stroke="#1e293b" stroke-width="1.5" fill="none"/><path d="M40 13l8 6-8 6M40 19l8 0" stroke="#1e293b" stroke-width="1.5" fill="none"/>`,
+          create: (x, y) => ({
+            t: "line",
+            id: nid(),
+            route: "elbow",
+            p: [[x, y], [x + 180, y]],
+            stroke: "#1e293b",
+            sw: 1.2,
+            h1: "crow",
+            h2: "crow",
+            label: "M : N",
+            mid: 0.5
+          })
+        },
+        {
+          id: "er-composite-attr",
+          name: "Composite Attribute",
+          group: "Attributes",
+          preview: `<ellipse cx="30" cy="19" rx="22" ry="11" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5"/><line x1="22" y1="23" x2="16" y2="29" stroke="#7c3aed" stroke-width="1.2"/><line x1="38" y1="23" x2="44" y2="29" stroke="#7c3aed" stroke-width="1.2"/>`,
+          create: (x, y) => createBox(x, y, 120, 48, "Address\n(street, city, zip)", "ellipse", {
+            stroke: "#7c3aed",
+            fill: "rgba(124, 58, 237, 0.05)",
+            fs: 11
+          })
+        },
+        {
+          id: "er-cardinality-01",
+          name: "Zero-or-One Relationship",
+          group: "Crow's Foot Notation",
+          preview: `<line x1="12" y1="19" x2="48" y2="19" stroke="#1e293b" stroke-width="1.5"/><circle cx="20" cy="19" r="4" fill="#ffffff" stroke="#1e293b" stroke-width="1.2"/><line x1="42" y1="13" x2="42" y2="25" stroke="#1e293b" stroke-width="1.5"/>`,
+          create: (x, y) => ({
+            t: "line",
+            id: nid(),
+            route: "elbow",
+            p: [[x, y], [x + 180, y]],
+            stroke: "#1e293b",
+            sw: 1.2,
+            h1: "circle",
+            h2: "bar",
+            label: "0..1",
+            mid: 0.5
+          })
+        },
+        {
+          id: "er-cardinality-0m",
+          name: "Zero-or-Many Relationship",
+          group: "Crow's Foot Notation",
+          preview: `<line x1="12" y1="19" x2="48" y2="19" stroke="#1e293b" stroke-width="1.5"/><circle cx="20" cy="19" r="4" fill="#ffffff" stroke="#1e293b" stroke-width="1.2"/><path d="M40 13l8 6-8 6M40 19l8 0" stroke="#1e293b" stroke-width="1.5" fill="none"/>`,
+          create: (x, y) => ({
+            t: "line",
+            id: nid(),
+            route: "elbow",
+            p: [[x, y], [x + 180, y]],
+            stroke: "#1e293b",
+            sw: 1.2,
+            h1: "circle",
+            h2: "crow",
+            label: "0..N",
+            mid: 0.5
+          })
+        },
+        {
+          id: "er-isa",
+          name: "Generalization (IS-A)",
+          group: "Chen Notation",
+          preview: `<polygon points="30,9 48,29 12,29" fill="#ffffff" stroke="#059669" stroke-width="1.5"/><text x="30" y="25" font-size="7" font-weight="700" text-anchor="middle" fill="#059669">IS-A</text>`,
+          create: (x, y) => createBox(x, y, 70, 60, "IS-A", "isa-tri", {
+            stroke: "#059669",
+            fill: "rgba(5, 150, 105, 0.08)",
+            fs: 11
+          })
+        }
+      ]
+    },
+    // 5. Timeline
+    timeline: {
+      id: "timeline",
+      name: "Timeline",
+      description: "Roadmaps, release schedules, phase bars, and milestone tracking",
+      templateKey: "Timeline",
+      components: [
+        {
+          id: "time-milestone",
+          name: "Milestone Checkpoint",
+          group: "Milestones & Events",
+          preview: `<polygon points="30,8 48,19 30,30 12,19" fill="#ffffff" stroke="#ef4444" stroke-width="1.5"/><circle cx="30" cy="19" r="4" fill="#ef4444"/>`,
+          create: (x, y) => createBox(x, y, 140, 70, "Milestone M1\nBeta Release\n2026-Q1", "milestone", {
+            stroke: "#ef4444",
+            fill: "rgba(239, 68, 68, 0.08)"
+          })
+        },
+        {
+          id: "time-phase",
+          name: "Phase / Interval Bar",
+          group: "Phases & Duration",
+          preview: `<rect x="6" y="10" width="48" height="18" rx="9" fill="rgba(37,99,235,0.15)" stroke="#2563eb" stroke-width="1.5"/><text x="14" y="22" font-size="7" fill="#2563eb">Phase</text>`,
+          create: (x, y) => createBox(x, y, 220, 50, "Phase 1: Architecture & Design\nDuration: 3 Weeks", "phase", {
+            stroke: "#2563eb",
+            fill: "rgba(37, 99, 235, 0.08)"
+          })
+        },
+        {
+          id: "time-event-pin",
+          name: "Event Pin Marker",
+          group: "Milestones & Events",
+          preview: `<circle cx="30" cy="14" r="6" fill="#10b981"/><line x1="30" y1="20" x2="30" y2="30" stroke="#10b981" stroke-width="2"/>`,
+          create: (x, y) => createBox(x, y, 120, 60, "Security Audit\nApproved", "event-pin", {
+            stroke: "#10b981",
+            fill: "rgba(16, 185, 129, 0.08)"
+          })
+        },
+        {
+          id: "time-date-marker",
+          name: "Date Line (Today)",
+          group: "Markers",
+          preview: `<line x1="30" y1="6" x2="30" y2="32" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="3 2"/><rect x="18" y="6" width="24" height="10" rx="3" fill="#dc2626"/><text x="30" y="13" font-size="6" fill="#fff" text-anchor="middle">TODAY</text>`,
+          create: (x, y) => createBox(x, y, 80, 200, "TODAY", "date-line", {
+            stroke: "#dc2626",
+            fill: "#dc2626"
+          })
+        },
+        {
+          id: "time-track",
+          name: "Timeline Swimlane Track",
+          group: "Tracks & Organization",
+          preview: `<rect x="6" y="8" width="48" height="22" rx="3" fill="none" stroke="#64748b" stroke-width="1.2" stroke-dasharray="3 3"/><rect x="6" y="8" width="16" height="22" fill="#64748b" fill-opacity="0.1"/>`,
+          create: (x, y) => createZone(x, y, 640, 100, "Backend Stream \xB7 API & Services")
+        },
+        {
+          id: "time-callout",
+          name: "Callout Note",
+          group: "Annotations",
+          preview: `<rect x="8" y="8" width="44" height="20" rx="2" fill="#fffbeb" stroke="#d97706" stroke-width="1.2"/><path d="M22 28l4 4 2-4" fill="#fffbeb" stroke="#d97706"/>`,
+          create: (x, y) => createBox(x, y, 150, 60, "Note / Dependency\nRequires approval", "callout", {
+            stroke: "#d97706",
+            fill: "#fffbeb",
+            tc: "#78350f"
+          })
+        },
+        {
+          id: "time-progress",
+          name: "Progress Status Bar",
+          group: "Phases & Duration",
+          preview: `<rect x="6" y="11" width="48" height="16" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/><rect x="8" y="13" width="32" height="12" rx="6" fill="#2563eb" fill-opacity="0.25"/>`,
+          create: (x, y) => createBox(x, y, 220, 44, "API Integration (75%)\nIn QA Testing", "progress-bar", {
+            stroke: "#2563eb",
+            fill: "#ffffff"
+          })
+        },
+        {
+          id: "time-version-pill",
+          name: "Version Release Pill",
+          group: "Milestones & Events",
+          preview: `<rect x="8" y="12" width="44" height="14" rx="7" fill="rgba(16,185,129,0.15)" stroke="#10b981" stroke-width="1.2"/><text x="30" y="22" font-size="7" font-weight="700" text-anchor="middle" fill="#047857">v2.4.0</text>`,
+          create: (x, y) => createBox(x, y, 130, 36, "v2.4.0 RELEASE", "round", {
+            stroke: "#10b981",
+            fill: "rgba(16, 185, 129, 0.12)",
+            tc: "#047857",
+            fs: 11
+          })
+        },
+        {
+          id: "time-blocker",
+          name: "Blocker / Risk Flag",
+          group: "Annotations",
+          preview: `<rect x="8" y="8" width="44" height="20" rx="3" fill="#fef2f2" stroke="#dc2626" stroke-width="1.2"/><path d="M14 13h10l-2 4 2 4h-10v5" fill="none" stroke="#dc2626" stroke-width="1.2"/>`,
+          create: (x, y) => createBox(x, y, 140, 56, "BLOCKER: API Quota\nAwaiting approval", "callout", {
+            stroke: "#dc2626",
+            fill: "#fef2f2",
+            tc: "#991b1b",
+            fs: 10
+          })
+        },
+        {
+          id: "time-quarter",
+          name: "Quarter Container Zone",
+          group: "Tracks & Organization",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="rgba(37,99,235,0.06)" stroke="#2563eb" stroke-width="1.2" stroke-dasharray="3 2"/><text x="12" y="16" font-size="7" font-weight="700" fill="#2563eb">Q1 2026</text>`,
+          create: (x, y) => createZone(x, y, 380, 240, "Q1 2026 \xB7 Foundation & Alpha")
+        },
+        {
+          id: "time-sprint",
+          name: "Agile Sprint Bar",
+          group: "Phases & Duration",
+          preview: `<rect x="6" y="10" width="48" height="18" rx="4" fill="rgba(5,150,105,0.15)" stroke="#059669" stroke-width="1.2"/><text x="12" y="22" font-size="7" font-weight="600" fill="#059669">Sprint 24</text>`,
+          create: (x, y) => createBox(x, y, 180, 48, "Sprint 42 (2 Weeks)\nAuth & Onboarding", "round", {
+            stroke: "#059669",
+            fill: "rgba(5, 150, 105, 0.08)",
+            tc: "#065f46"
+          })
+        },
+        {
+          id: "time-release-gate",
+          name: "Go / No-Go Decision Gate",
+          group: "Milestones & Events",
+          preview: `<polygon points="30,8 50,19 30,30 10,19" fill="#ffffff" stroke="#d97706" stroke-width="1.5"/><circle cx="30" cy="19" r="4" fill="#d97706"/>`,
+          create: (x, y) => createBox(x, y, 150, 80, "Release Gate G2\nGo / No-Go Decision", "diamond", {
+            stroke: "#d97706",
+            fill: "rgba(217, 119, 6, 0.08)"
+          })
+        }
+      ]
+    },
+    // 6. High-Level
+    "high-level": {
+      id: "high-level",
+      name: "High-Level",
+      description: "C4 model System Context, high-level structural overviews, and executive architecture",
+      templateKey: "High-Level",
+      components: [
+        {
+          id: "c4-person",
+          name: "Person / User",
+          group: "Actors & Users",
+          preview: `<circle cx="30" cy="14" r="5" fill="#0284c7"/><path d="M20 28c0-5 5-7 10-7s10 2 10 7" fill="#0284c7"/><rect x="10" y="7" width="40" height="24" rx="3" fill="none" stroke="#0284c7" stroke-width="1.2"/>`,
+          create: (x, y) => createBox(x, y, 170, 80, "Banking Customer\n[Person]\nA customer with bank accounts", "c4-person", {
+            fill: "#0284c7",
+            stroke: "#0369a1",
+            tc: "#ffffff"
+          })
+        },
+        {
+          id: "c4-system",
+          name: "Core Software System",
+          group: "Systems & Containers",
+          preview: `<rect x="6" y="7" width="48" height="24" rx="4" fill="#1e40af" stroke="#1d4ed8" stroke-width="1.5"/><text x="14" y="21" font-size="7" fill="#ffffff" font-weight="600">System</text>`,
+          create: (x, y) => createBox(x, y, 200, 90, "Internet Banking System\n[Software System]\nAllows customers to view accounts & make payments", "c4-system", {
+            fill: "#1e40af",
+            stroke: "#1d4ed8",
+            tc: "#ffffff"
+          })
+        },
+        {
+          id: "c4-external",
+          name: "External Software System",
+          group: "Systems & Containers",
+          preview: `<rect x="6" y="7" width="48" height="24" rx="4" fill="#64748b" stroke="#475569" stroke-width="1.5"/><text x="12" y="21" font-size="7" fill="#ffffff">External</text>`,
+          create: (x, y) => createBox(x, y, 190, 85, "Mainframe Banking\n[External System]\nStores core accounts and transactions", "c4-external", {
+            fill: "#64748b",
+            stroke: "#475569",
+            tc: "#ffffff"
+          })
+        },
+        {
+          id: "c4-container-web",
+          name: "Web Application Container",
+          group: "Systems & Containers",
+          preview: `<rect x="6" y="7" width="48" height="24" rx="4" fill="#2563eb" stroke="#1d4ed8" stroke-width="1.5"/><text x="14" y="21" font-size="7" fill="#ffffff">Web App</text>`,
+          create: (x, y) => createBox(x, y, 180, 85, "Single-Page Application\n[Container: React]\nDelivers banking features in browser", "c4-container", {
+            fill: "#2563eb",
+            stroke: "#1d4ed8",
+            tc: "#ffffff"
+          })
+        },
+        {
+          id: "c4-container-db",
+          name: "Database Container",
+          group: "Systems & Containers",
+          preview: `<path d="M14 10a16 4 0 0 1 32 0v16a16 4 0 0 1 -32 0z" fill="#1e3a8a" stroke="#172554" stroke-width="1.2"/><path d="M14 10a16 4 0 0 0 32 0" fill="none" stroke="#93c5fd"/>`,
+          create: (x, y) => createBox(x, y, 170, 85, "Relational Database\n[Container: PostgreSQL]\nStores user credentials and audit logs", "cyl", {
+            fill: "#1e3a8a",
+            stroke: "#172554",
+            tc: "#ffffff"
+          })
+        },
+        {
+          id: "c4-boundary",
+          name: "Enterprise / System Boundary",
+          group: "Boundaries",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 2"/><text x="10" y="14" font-size="7" fill="#64748b">Boundary</text>`,
+          create: (x, y) => createZone(x, y, 520, 320, "Internet Banking System Boundary")
+        },
+        {
+          id: "c4-mobile",
+          name: "Mobile App Container",
+          group: "Systems & Containers",
+          preview: `<rect x="8" y="7" width="44" height="24" rx="4" fill="#0891b2" stroke="#0e7490" stroke-width="1.5"/><text x="14" y="21" font-size="7" fill="#ffffff">Mobile</text>`,
+          create: (x, y) => createBox(x, y, 180, 85, "Mobile App\n[Container: React Native]\nDelivers iOS & Android experience", "c4-container", {
+            fill: "#0891b2",
+            stroke: "#0e7490",
+            tc: "#ffffff"
+          })
+        },
+        {
+          id: "c4-container-api",
+          name: "Backend API Service",
+          group: "Systems & Containers",
+          preview: `<rect x="8" y="7" width="44" height="24" rx="4" fill="#4f46e5" stroke="#4338ca" stroke-width="1.5"/><text x="14" y="21" font-size="7" fill="#ffffff">API Svc</text>`,
+          create: (x, y) => createBox(x, y, 190, 85, "Core API Service\n[Container: Go / Gin]\nProvides JSON REST endpoints", "c4-container", {
+            fill: "#4f46e5",
+            stroke: "#4338ca",
+            tc: "#ffffff"
+          })
+        },
+        {
+          id: "c4-broker",
+          name: "Event Streaming System",
+          group: "Systems & Containers",
+          preview: `<rect x="6" y="9" width="48" height="20" rx="10" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5"/><line x1="22" y1="9" x2="22" y2="29" stroke="#7c3aed" stroke-width="1"/><line x1="30" y1="9" x2="30" y2="29" stroke="#7c3aed" stroke-width="1"/>`,
+          create: (x, y) => createBox(x, y, 190, 80, "Event Streaming Platform\n[System: Apache Kafka]\nReal-time event backbone", "queue", {
+            fill: "rgba(124, 58, 237, 0.08)",
+            stroke: "#7c3aed"
+          })
+        },
+        {
+          id: "c4-system-ext",
+          name: "Third-Party SaaS Platform",
+          group: "Systems & Containers",
+          preview: `<rect x="6" y="7" width="48" height="24" rx="4" fill="#475569" stroke="#334155" stroke-width="1.5"/><text x="11" y="21" font-size="7" fill="#ffffff">SaaS API</text>`,
+          create: (x, y) => createBox(x, y, 190, 85, "Stripe Payments API\n[External SaaS Platform]\nPCI-compliant card processing", "c4-external", {
+            fill: "#475569",
+            stroke: "#334155",
+            tc: "#ffffff"
+          })
+        },
+        {
+          id: "c4-component-controller",
+          name: "REST API Controller",
+          group: "C4 Components",
+          preview: `<rect x="8" y="7" width="44" height="24" rx="3" fill="#0284c7" stroke="#0369a1" stroke-width="1.2"/><text x="12" y="21" font-size="6" fill="#ffffff">Controller</text>`,
+          create: (x, y) => createBox(x, y, 180, 80, "AccountsController\n[Component: REST Controller]\nHandles HTTP requests & validation", "c4-container", {
+            fill: "#0284c7",
+            stroke: "#0369a1",
+            tc: "#ffffff"
+          })
+        },
+        {
+          id: "c4-component-service",
+          name: "Business Domain Service",
+          group: "C4 Components",
+          preview: `<rect x="8" y="7" width="44" height="24" rx="3" fill="#6366f1" stroke="#4f46e5" stroke-width="1.2"/><text x="13" y="21" font-size="6" fill="#ffffff">Domain Svc</text>`,
+          create: (x, y) => createBox(x, y, 180, 80, "TransferService\n[Component: Domain Service]\nExecutes account balance rules", "c4-container", {
+            fill: "#6366f1",
+            stroke: "#4f46e5",
+            tc: "#ffffff"
+          })
+        },
+        {
+          id: "c4-component-repo",
+          name: "Data Repository Component",
+          group: "C4 Components",
+          preview: `<rect x="8" y="7" width="44" height="24" rx="3" fill="#0d9488" stroke="#0f766e" stroke-width="1.2"/><text x="14" y="21" font-size="6" fill="#ffffff">Repository</text>`,
+          create: (x, y) => createBox(x, y, 180, 80, "AccountRepository\n[Component: Data Access]\nCRUD operations with ORM", "c4-container", {
+            fill: "#0d9488",
+            stroke: "#0f766e",
+            tc: "#ffffff"
+          })
+        }
+      ]
+    },
+    // 7. Process
+    process: {
+      id: "process",
+      name: "Process",
+      description: "BPMN 2.0 business processes, task workflows, and decision gateways",
+      templateKey: "Process",
+      components: [
+        {
+          id: "bpmn-start",
+          name: "Start Event",
+          group: "Events",
+          preview: `<circle cx="30" cy="19" r="11" fill="#ffffff" stroke="#10b981" stroke-width="1.8"/>`,
+          create: (x, y) => createBox(x, y, 54, 54, "Order\nReceived", "bpmn-start", {
+            stroke: "#10b981",
+            fill: "#ffffff",
+            fs: 10
+          })
+        },
+        {
+          id: "bpmn-intermediate",
+          name: "Intermediate Event",
+          group: "Events",
+          preview: `<circle cx="30" cy="19" r="12" fill="#ffffff" stroke="#f59e0b" stroke-width="1.2"/><circle cx="30" cy="19" r="9" fill="none" stroke="#f59e0b" stroke-width="1.2"/>`,
+          create: (x, y) => createBox(x, y, 54, 54, "Wait 24h\nTimer", "bpmn-intermediate", {
+            stroke: "#f59e0b",
+            fill: "#ffffff",
+            fs: 10
+          })
+        },
+        {
+          id: "bpmn-end",
+          name: "End Event",
+          group: "Events",
+          preview: `<circle cx="30" cy="19" r="11" fill="#ffffff" stroke="#dc2626" stroke-width="3.5"/>`,
+          create: (x, y) => createBox(x, y, 54, 54, "Order\nFulfilled", "bpmn-end", {
+            stroke: "#dc2626",
+            sw: 3.5,
+            fill: "#ffffff",
+            fs: 10
+          })
+        },
+        {
+          id: "bpmn-task",
+          name: "Task / Activity",
+          group: "Activities",
+          preview: `<rect x="8" y="9" width="44" height="20" rx="4" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/>`,
+          create: (x, y) => createBox(x, y, 150, 64, "Process Payment\nAuthorize transaction", "round", {
+            stroke: "#1e293b",
+            fill: "#ffffff"
+          })
+        },
+        {
+          id: "bpmn-user-task",
+          name: "User Task",
+          group: "Activities",
+          preview: `<rect x="8" y="9" width="44" height="20" rx="4" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/><circle cx="15" cy="15" r="2.5" fill="#2563eb"/><path d="M11 22c0-2 2-3 4-3s4 1 4 3" fill="#2563eb"/>`,
+          create: (x, y) => createBox(x, y, 150, 64, "Review Request\nManual Approval", "bpmn-user-task", {
+            stroke: "#2563eb",
+            fill: "#ffffff"
+          })
+        },
+        {
+          id: "bpmn-service-task",
+          name: "Service Task (Automated)",
+          group: "Activities",
+          preview: `<rect x="8" y="9" width="44" height="20" rx="4" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5"/><circle cx="15" cy="16" r="3" fill="none" stroke="#7c3aed" stroke-width="1.5"/>`,
+          create: (x, y) => createBox(x, y, 150, 64, "Notify Customer\nSend email / SMS", "bpmn-service-task", {
+            stroke: "#7c3aed",
+            fill: "#ffffff"
+          })
+        },
+        {
+          id: "bpmn-xor",
+          name: "Exclusive Gateway (XOR)",
+          group: "Gateways",
+          preview: `<polygon points="30,8 50,19 30,30 10,19" fill="#ffffff" stroke="#f59e0b" stroke-width="1.5"/><path d="M26 15l8 8m0-8l-8 8" stroke="#f59e0b" stroke-width="1.8"/>`,
+          create: (x, y) => createBox(x, y, 70, 70, "", "bpmn-gateway-xor", {
+            stroke: "#f59e0b",
+            fill: "rgba(245, 158, 11, 0.08)"
+          })
+        },
+        {
+          id: "bpmn-and",
+          name: "Parallel Gateway (AND)",
+          group: "Gateways",
+          preview: `<polygon points="30,8 50,19 30,30 10,19" fill="#ffffff" stroke="#0284c7" stroke-width="1.5"/><path d="M30 14v10m-5-5h10" stroke="#0284c7" stroke-width="2"/>`,
+          create: (x, y) => createBox(x, y, 70, 70, "", "bpmn-gateway-and", {
+            stroke: "#0284c7",
+            fill: "rgba(2, 132, 199, 0.08)"
+          })
+        },
+        {
+          id: "bpmn-pool",
+          name: "Swimlane Pool",
+          group: "Organization",
+          preview: `<rect x="6" y="8" width="48" height="22" rx="2" fill="none" stroke="#64748b" stroke-width="1.2"/><line x1="16" y1="8" x2="16" y2="30" stroke="#64748b"/>`,
+          create: (x, y) => createZone(x, y, 680, 140, "Finance Department Pool")
+        },
+        {
+          id: "bpmn-timer-start",
+          name: "Timer Start Event",
+          group: "Events",
+          preview: `<circle cx="30" cy="19" r="11" fill="#ffffff" stroke="#10b981" stroke-width="1.8"/><circle cx="30" cy="19" r="8" fill="none" stroke="#10b981" stroke-width="1"/><path d="M30 14v5l3 2" stroke="#10b981" stroke-width="1.2" stroke-linecap="round"/>`,
+          create: (x, y) => createBox(x, y, 54, 54, "Daily 9AM\nCron Schedule", "bpmn-timer", {
+            stroke: "#10b981",
+            fill: "#ffffff",
+            fs: 10
+          })
+        },
+        {
+          id: "bpmn-msg-start",
+          name: "Message Start Event",
+          group: "Events",
+          preview: `<circle cx="30" cy="19" r="11" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/><rect x="23" y="15" width="14" height="8" rx="1" fill="none" stroke="#2563eb" stroke-width="1.2"/>`,
+          create: (x, y) => createBox(x, y, 54, 54, "Webhook\nReceived", "bpmn-msg", {
+            stroke: "#2563eb",
+            fill: "#ffffff",
+            fs: 10
+          })
+        },
+        {
+          id: "bpmn-manual-task",
+          name: "Manual Task (Human)",
+          group: "Activities",
+          preview: `<rect x="8" y="9" width="44" height="20" rx="4" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/><path d="M14 17v-4a1 1 0 0 1 2 0v4m0-3a1 1 0 0 1 2 0v3" stroke="#1e293b" stroke-width="1.2"/>`,
+          create: (x, y) => createBox(x, y, 150, 64, "Package Parcel\nManual Warehouse Step", "bpmn-manual-task", {
+            stroke: "#1e293b",
+            fill: "#ffffff"
+          })
+        },
+        {
+          id: "bpmn-event-gateway",
+          name: "Event-Based Gateway",
+          group: "Gateways",
+          preview: `<polygon points="30,8 50,19 30,30 10,19" fill="#ffffff" stroke="#f59e0b" stroke-width="1.5"/><circle cx="30" cy="19" r="7" fill="none" stroke="#f59e0b" stroke-width="1.2"/>`,
+          create: (x, y) => createBox(x, y, 70, 70, "", "bpmn-gateway-event", {
+            stroke: "#f59e0b",
+            fill: "rgba(245, 158, 11, 0.08)"
+          })
+        },
+        {
+          id: "bpmn-terminate",
+          name: "Terminate End Event",
+          group: "Events",
+          preview: `<circle cx="30" cy="19" r="11" fill="#ffffff" stroke="#dc2626" stroke-width="2.5"/><circle cx="30" cy="19" r="5" fill="#dc2626"/>`,
+          create: (x, y) => createBox(x, y, 54, 54, "Terminate\nProcess", "bpmn-terminate", {
+            stroke: "#dc2626",
+            fill: "#ffffff",
+            fs: 10
+          })
+        },
+        {
+          id: "bpmn-error-end",
+          name: "Error End Event",
+          group: "Events",
+          preview: `<circle cx="30" cy="19" r="11" fill="#ffffff" stroke="#dc2626" stroke-width="2.5"/><polygon points="28,14 34,14 30,19 33,19 28,24 30,20 27,20" fill="#dc2626"/>`,
+          create: (x, y) => createBox(x, y, 54, 54, "Payment\nFailed", "bpmn-error-end", {
+            stroke: "#dc2626",
+            fill: "#ffffff",
+            fs: 10
+          })
+        },
+        {
+          id: "bpmn-sub-process",
+          name: "Collapsed Sub-Process",
+          group: "Activities",
+          preview: `<rect x="8" y="8" width="44" height="22" rx="4" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/><rect x="25" y="24" width="10" height="6" rx="1" fill="none" stroke="#1e293b"/><line x1="30" y1="25" x2="30" y2="29" stroke="#1e293b"/><line x1="28" y1="27" x2="32" y2="27" stroke="#1e293b"/>`,
+          create: (x, y) => createBox(x, y, 170, 75, "Fulfill Order\n[Sub-Process]", "bpmn-sub-process", {
+            stroke: "#1e293b",
+            fill: "#ffffff"
+          })
+        },
+        {
+          id: "bpmn-data-object",
+          name: "Data Object (Artifact)",
+          group: "Data & Artifacts",
+          preview: `<path d="M14 8h24l8 8v16H14z" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/><path d="M38 8v8h8" fill="none" stroke="#64748b"/>`,
+          create: (x, y) => createBox(x, y, 120, 60, "Invoice [Data Object]\nPDF payload", "document", {
+            stroke: "#64748b",
+            fill: "#ffffff",
+            fs: 11
+          })
+        }
+      ]
+    },
+    // 8. UML class
+    "uml-class": {
+      id: "uml-class",
+      name: "UML class",
+      description: "Object-oriented class structures, attributes, methods, and relationships",
+      templateKey: "UML class",
+      components: [
+        {
+          id: "uml-class-node",
+          name: "UML Class",
+          group: "Class Types",
+          preview: `<rect x="8" y="7" width="44" height="24" rx="2" fill="#ffffff" stroke="#1e293b" stroke-width="1.2"/><rect x="8" y="7" width="44" height="7" fill="rgba(30,41,59,0.08)"/><line x1="8" y1="14" x2="52" y2="14" stroke="#1e293b"/><line x1="8" y1="23" x2="52" y2="23" stroke="#1e293b"/>`,
+          create: (x, y) => createTable(x, y, 200, "Customer\n+id: string\n+name: string\n+email: string\n---\n+register(): bool\n+updateProfile(): void", {
+            stroke: "#1e293b",
+            fill: "rgba(30, 41, 59, 0.08)"
+          })
+        },
+        {
+          id: "uml-interface",
+          name: "Interface",
+          group: "Class Types",
+          preview: `<rect x="8" y="7" width="44" height="24" rx="2" fill="#ffffff" stroke="#2563eb" stroke-width="1.2"/><text x="12" y="13" font-size="5" fill="#2563eb">&lt;&lt;interface&gt;&gt;</text><line x1="8" y1="16" x2="52" y2="16" stroke="#2563eb"/>`,
+          create: (x, y) => createTable(x, y, 210, "<<interface>>\nIPaymentProcessor\n---\n+charge(amount: float): bool\n+refund(txId: string): bool", {
+            stroke: "#2563eb",
+            fill: "rgba(37, 99, 235, 0.08)"
+          })
+        },
+        {
+          id: "uml-abstract",
+          name: "Abstract Class",
+          group: "Class Types",
+          preview: `<rect x="8" y="7" width="44" height="24" rx="2" fill="#ffffff" stroke="#7c3aed" stroke-width="1.2"/><text x="12" y="13" font-size="5" fill="#7c3aed">&lt;&lt;abstract&gt;&gt;</text><line x1="8" y1="16" x2="52" y2="16" stroke="#7c3aed"/>`,
+          create: (x, y) => createTable(x, y, 200, "<<abstract>>\nVehicle\n#speed: int\n#fuel: float\n---\n+accelerate(): void\n+brake(): void", {
+            stroke: "#7c3aed",
+            fill: "rgba(124, 58, 237, 0.08)"
+          })
+        },
+        {
+          id: "uml-enum",
+          name: "Enumeration",
+          group: "Class Types",
+          preview: `<rect x="8" y="7" width="44" height="24" rx="2" fill="#ffffff" stroke="#059669" stroke-width="1.2"/><text x="12" y="13" font-size="5" fill="#059669">&lt;&lt;enum&gt;&gt;</text><line x1="8" y1="16" x2="52" y2="16" stroke="#059669"/>`,
+          create: (x, y) => createTable(x, y, 170, "<<enumeration>>\nOrderStatus\n---\nPENDING\nPROCESSING\nCOMPLETED\nCANCELLED", {
+            stroke: "#059669",
+            fill: "rgba(5, 150, 105, 0.08)"
+          })
+        },
+        {
+          id: "uml-package",
+          name: "Package",
+          group: "Grouping",
+          preview: `<path d="M8 9h14l4 4h26v16H8z" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>`,
+          create: (x, y) => createBox(x, y, 320, 220, "com.app.billing", "package", {
+            stroke: "#64748b",
+            fill: "rgba(100, 116, 139, 0.04)"
+          })
+        },
+        {
+          id: "uml-inheritance",
+          name: "Inheritance (Extends)",
+          group: "Relationships",
+          preview: `<line x1="10" y1="19" x2="48" y2="19" stroke="#1e293b" stroke-width="1.5"/><polygon points="48,19 38,14 38,24" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/>`,
+          create: (x, y) => ({
+            t: "line",
+            id: nid(),
+            route: "straight",
+            p: [[x, y], [x + 160, y]],
+            stroke: "#1e293b",
+            sw: 1.2,
+            h1: "none",
+            h2: "tri",
+            label: "extends"
+          })
+        },
+        {
+          id: "uml-realization",
+          name: "Realization (Implements)",
+          group: "Relationships",
+          preview: `<line x1="10" y1="19" x2="48" y2="19" stroke="#1e293b" stroke-width="1.5" stroke-dasharray="3 3"/><polygon points="48,19 38,14 38,24" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/>`,
+          create: (x, y) => ({
+            t: "line",
+            id: nid(),
+            route: "straight",
+            p: [[x, y], [x + 160, y]],
+            stroke: "#1e293b",
+            sw: 1.2,
+            dash: "dashed",
+            h1: "none",
+            h2: "tri",
+            label: "implements"
+          })
+        },
+        {
+          id: "uml-composition",
+          name: "Composition",
+          group: "Relationships",
+          preview: `<line x1="10" y1="19" x2="48" y2="19" stroke="#1e293b" stroke-width="1.5"/><polygon points="10,19 16,14 22,19 16,24" fill="#1e293b" stroke="#1e293b"/>`,
+          create: (x, y) => ({
+            t: "line",
+            id: nid(),
+            route: "straight",
+            p: [[x, y], [x + 160, y]],
+            stroke: "#1e293b",
+            sw: 1.2,
+            h1: "dia",
+            h2: "none",
+            label: "consists of"
+          })
+        },
+        {
+          id: "uml-aggregation",
+          name: "Aggregation",
+          group: "Relationships",
+          preview: `<line x1="10" y1="19" x2="48" y2="19" stroke="#1e293b" stroke-width="1.5"/><polygon points="10,19 16,14 22,19 16,24" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/>`,
+          create: (x, y) => ({
+            t: "line",
+            id: nid(),
+            route: "straight",
+            p: [[x, y], [x + 160, y]],
+            stroke: "#1e293b",
+            sw: 1.2,
+            h1: "dia-open",
+            h2: "none",
+            label: "has a"
+          })
+        },
+        {
+          id: "uml-association",
+          name: "Direct Association",
+          group: "Relationships",
+          preview: `<line x1="10" y1="19" x2="48" y2="19" stroke="#1e293b" stroke-width="1.5"/><path d="M42 15l6 4-6 4" fill="none" stroke="#1e293b" stroke-width="1.5"/>`,
+          create: (x, y) => ({
+            t: "line",
+            id: nid(),
+            route: "straight",
+            p: [[x, y], [x + 160, y]],
+            stroke: "#1e293b",
+            sw: 1.2,
+            h1: "none",
+            h2: "open",
+            label: "uses"
+          })
+        },
+        {
+          id: "uml-dependency",
+          name: "Dependency (..>)",
+          group: "Relationships",
+          preview: `<line x1="10" y1="19" x2="48" y2="19" stroke="#64748b" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M42 15l6 4-6 4" fill="none" stroke="#64748b" stroke-width="1.5"/>`,
+          create: (x, y) => ({
+            t: "line",
+            id: nid(),
+            route: "straight",
+            p: [[x, y], [x + 160, y]],
+            stroke: "#64748b",
+            sw: 1.2,
+            dash: "dashed",
+            h1: "none",
+            h2: "open",
+            label: "depends on"
+          })
+        },
+        {
+          id: "uml-assoc-class",
+          name: "Association Class",
+          group: "Class Types",
+          preview: `<rect x="8" y="7" width="44" height="24" rx="2" fill="#ffffff" stroke="#2563eb" stroke-width="1.2"/><rect x="8" y="7" width="44" height="7" fill="rgba(37,99,235,0.12)"/><line x1="8" y1="14" x2="52" y2="14" stroke="#2563eb"/>`,
+          create: (x, y) => createTable(x, y, 200, "Enrollment\n[Association Class]\n---\n+enrolledDate: Date\n+grade: string", {
+            stroke: "#2563eb",
+            fill: "rgba(37, 99, 235, 0.08)"
+          })
+        },
+        {
+          id: "uml-record",
+          name: "Value Object / Record",
+          group: "Class Types",
+          preview: `<rect x="8" y="7" width="44" height="24" rx="2" fill="#ffffff" stroke="#0891b2" stroke-width="1.2"/><text x="11" y="13" font-size="5" fill="#0891b2">&lt;&lt;record&gt;&gt;</text><line x1="8" y1="16" x2="52" y2="16" stroke="#0891b2"/>`,
+          create: (x, y) => createTable(x, y, 190, "<<record>>\nMoney\n---\n+amount: Decimal\n+currency: Currency", {
+            stroke: "#0891b2",
+            fill: "rgba(8, 145, 178, 0.08)"
+          })
+        },
+        {
+          id: "uml-utility",
+          name: "Utility Class (Static)",
+          group: "Class Types",
+          preview: `<rect x="8" y="7" width="44" height="24" rx="2" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/><text x="11" y="13" font-size="5" fill="#64748b">&lt;&lt;utility&gt;&gt;</text><line x1="8" y1="16" x2="52" y2="16" stroke="#64748b"/>`,
+          create: (x, y) => createTable(x, y, 190, "<<utility>>\nHashUtils\n---\n+sha256(data: string): string\n+hmac(key: string): string", {
+            stroke: "#64748b",
+            fill: "rgba(100, 116, 139, 0.06)"
+          })
+        },
+        {
+          id: "uml-note",
+          name: "UML Note / Constraint",
+          group: "Grouping",
+          preview: `<path d="M10 8h32l8 8v16H10z" fill="#fffbeb" stroke="#d97706" stroke-width="1.2"/><path d="M42 8v8h8" fill="none" stroke="#d97706"/>`,
+          create: (x, y) => createBox(x, y, 160, 60, "{ total > 0 }\nInvariant constraint\nvalidated on construct", "callout", {
+            stroke: "#d97706",
+            fill: "#fffbeb",
+            tc: "#78350f",
+            fs: 11
+          })
+        }
+      ]
+    },
+    // 9. Database schema (matching user prompt: 'atabase schema')
+    "database-schema": {
+      id: "database-schema",
+      name: "Database schema",
+      description: "Relational database schemas, tables, primary/foreign keys, and data types",
+      templateKey: "Database schema",
+      components: [
+        {
+          id: "db-table",
+          name: "Database Table",
+          group: "Tables",
+          preview: `<rect x="8" y="7" width="44" height="24" rx="2" fill="#ffffff" stroke="#1e293b" stroke-width="1.2"/><rect x="8" y="7" width="44" height="8" fill="rgba(37,99,235,0.18)"/><line x1="8" y1="15" x2="52" y2="15" stroke="#1e293b"/>`,
+          create: (x, y) => createTable(x, y, 230, "users\nid | uuid | PK\nusername | varchar(50) | UNIQUE\nemail | varchar(255)\npassword_hash | text\ncreated_at | timestamp", {
+            stroke: "#1e293b",
+            fill: "rgba(37, 99, 235, 0.12)"
+          })
+        },
+        {
+          id: "db-fk-table",
+          name: "Table with Foreign Keys",
+          group: "Tables",
+          preview: `<rect x="8" y="7" width="44" height="24" rx="2" fill="#ffffff" stroke="#1e293b" stroke-width="1.2"/><rect x="8" y="7" width="44" height="8" fill="rgba(16,185,129,0.18)"/><line x1="8" y1="15" x2="52" y2="15" stroke="#1e293b"/>`,
+          create: (x, y) => createTable(x, y, 230, "orders\nid | uuid | PK\nuser_id | uuid | FK\ntotal_amount | numeric(10,2)\nstatus | varchar(20)\ncreated_at | timestamp", {
+            stroke: "#1e293b",
+            fill: "rgba(16, 185, 129, 0.12)"
+          })
+        },
+        {
+          id: "db-join-table",
+          name: "Join / Bridge Table",
+          group: "Tables",
+          preview: `<rect x="8" y="7" width="44" height="24" rx="2" fill="#ffffff" stroke="#1e293b" stroke-width="1.2"/><rect x="8" y="7" width="44" height="8" fill="rgba(124,58,237,0.18)"/><line x1="8" y1="15" x2="52" y2="15" stroke="#1e293b"/>`,
+          create: (x, y) => createTable(x, y, 230, "order_items\nid | uuid | PK\norder_id | uuid | FK\nproduct_id | uuid | FK\nquantity | integer\nunit_price | numeric(10,2)", {
+            stroke: "#1e293b",
+            fill: "rgba(124, 58, 237, 0.12)"
+          })
+        },
+        {
+          id: "db-view",
+          name: "SQL View",
+          group: "Tables",
+          preview: `<rect x="8" y="7" width="44" height="24" rx="2" fill="#ffffff" stroke="#64748b" stroke-width="1.2" stroke-dasharray="3 2"/><rect x="8" y="7" width="44" height="8" fill="rgba(100,116,139,0.12)"/>`,
+          create: (x, y) => createTable(x, y, 220, "v_active_user_orders [VIEW]\norder_id | uuid\nusername | varchar\ntotal | numeric", {
+            stroke: "#64748b",
+            fill: "rgba(100, 116, 139, 0.08)",
+            dash: "dashed"
+          })
+        },
+        {
+          id: "db-rel-fk",
+          name: "Foreign Key (1 to N)",
+          group: "Relationships",
+          preview: `<line x1="10" y1="19" x2="48" y2="19" stroke="#1e293b" stroke-width="1.5"/><line x1="16" y1="13" x2="16" y2="25" stroke="#1e293b" stroke-width="1.5"/><path d="M40 13l8 6-8 6M40 19l8 0" stroke="#1e293b" stroke-width="1.5" fill="none"/>`,
+          create: (x, y) => ({
+            t: "line",
+            id: nid(),
+            route: "elbow",
+            p: [[x, y], [x + 180, y]],
+            stroke: "#1e293b",
+            sw: 1.2,
+            h1: "bar",
+            h2: "crow",
+            label: "FK: user_id",
+            mid: 0.5
+          })
+        },
+        {
+          id: "db-schema-zone",
+          name: "Schema / Namespace Zone",
+          group: "Boundaries",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 2"/><text x="10" y="14" font-size="7" fill="#64748b">Schema</text>`,
+          create: (x, y) => createZone(x, y, 540, 360, "public schema")
+        },
+        {
+          id: "db-index-note",
+          name: "Index / Constraint Note",
+          group: "Annotations",
+          preview: `<rect x="8" y="8" width="44" height="20" rx="2" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/><text x="12" y="20" font-size="7" fill="#64748b">INDEX</text>`,
+          create: (x, y) => createBox(x, y, 180, 60, "INDEX idx_users_email\nCREATE UNIQUE INDEX ON users(email)", "callout", {
+            stroke: "#64748b",
+            fill: "#f8fafc",
+            fs: 11
+          })
+        },
+        {
+          id: "db-mat-view",
+          name: "Materialized View",
+          group: "Tables",
+          preview: `<rect x="8" y="7" width="44" height="24" rx="2" fill="#ffffff" stroke="#0284c7" stroke-width="1.2"/><rect x="8" y="7" width="44" height="8" fill="rgba(2,132,199,0.18)"/><line x1="8" y1="15" x2="52" y2="15" stroke="#0284c7"/>`,
+          create: (x, y) => createTable(x, y, 230, "mv_monthly_sales [MAT VIEW]\nyear_month | varchar(7)\ntotal_sales | numeric(12,2)\nrefreshed_at | timestamp", {
+            stroke: "#0284c7",
+            fill: "rgba(2, 132, 199, 0.10)"
+          })
+        },
+        {
+          id: "db-audit-table",
+          name: "Audit Log Table",
+          group: "Tables",
+          preview: `<rect x="8" y="7" width="44" height="24" rx="2" fill="#ffffff" stroke="#475569" stroke-width="1.2"/><rect x="8" y="7" width="44" height="8" fill="rgba(71,85,105,0.18)"/><line x1="8" y1="15" x2="52" y2="15" stroke="#475569"/>`,
+          create: (x, y) => createTable(x, y, 230, "audit_logs [APPEND ONLY]\nid | bigint | PK\nevent_type | varchar(50)\nactor_id | uuid\npayload | jsonb\nrecorded_at | timestamp", {
+            stroke: "#475569",
+            fill: "rgba(71, 85, 105, 0.10)"
+          })
+        },
+        {
+          id: "db-rel-11",
+          name: "1-to-1 Unique FK",
+          group: "Relationships",
+          preview: `<line x1="10" y1="19" x2="48" y2="19" stroke="#1e293b" stroke-width="1.5"/><line x1="16" y1="13" x2="16" y2="25" stroke="#1e293b" stroke-width="1.5"/><line x1="42" y1="13" x2="42" y2="25" stroke="#1e293b" stroke-width="1.5"/>`,
+          create: (x, y) => ({
+            t: "line",
+            id: nid(),
+            route: "elbow",
+            p: [[x, y], [x + 180, y]],
+            stroke: "#1e293b",
+            sw: 1.2,
+            h1: "bar",
+            h2: "bar",
+            label: "1 : 1 UNIQUE FK",
+            mid: 0.5
+          })
+        },
+        {
+          id: "db-enum-table",
+          name: "Enum / Reference Lookup",
+          group: "Tables",
+          preview: `<rect x="8" y="7" width="44" height="24" rx="2" fill="#ffffff" stroke="#059669" stroke-width="1.2"/><rect x="8" y="7" width="44" height="8" fill="rgba(5,150,105,0.18)"/><line x1="8" y1="15" x2="52" y2="15" stroke="#059669"/>`,
+          create: (x, y) => createTable(x, y, 210, "enum_order_status\ncode | varchar(20) | PK\nlabel | varchar(50)\nis_active | boolean", {
+            stroke: "#059669",
+            fill: "rgba(5, 150, 105, 0.12)"
+          })
+        },
+        {
+          id: "db-partitioned-table",
+          name: "Partitioned Parent Table",
+          group: "Tables",
+          preview: `<rect x="8" y="7" width="44" height="24" rx="2" fill="#ffffff" stroke="#ea580c" stroke-width="1.2"/><rect x="8" y="7" width="44" height="8" fill="rgba(234,88,12,0.18)"/><line x1="8" y1="15" x2="52" y2="15" stroke="#ea580c"/>`,
+          create: (x, y) => createTable(x, y, 240, "events [PARTITION BY RANGE]\nevent_id | uuid | PK\ncreated_at | timestamp | PK\npayload | jsonb", {
+            stroke: "#ea580c",
+            fill: "rgba(234, 88, 12, 0.12)"
+          })
+        },
+        {
+          id: "db-rel-01",
+          name: "Zero-to-One Optional FK",
+          group: "Relationships",
+          preview: `<line x1="10" y1="19" x2="48" y2="19" stroke="#1e293b" stroke-width="1.5"/><circle cx="16" cy="19" r="4" fill="#ffffff" stroke="#1e293b" stroke-width="1.2"/><line x1="42" y1="13" x2="42" y2="25" stroke="#1e293b" stroke-width="1.5"/>`,
+          create: (x, y) => ({
+            t: "line",
+            id: nid(),
+            route: "elbow",
+            p: [[x, y], [x + 180, y]],
+            stroke: "#1e293b",
+            sw: 1.2,
+            h1: "circle",
+            h2: "bar",
+            label: "0..1 optional FK",
+            mid: 0.5
+          })
+        },
+        {
+          id: "db-trigger-note",
+          name: "Trigger / Stored Proc",
+          group: "Annotations",
+          preview: `<rect x="8" y="8" width="44" height="20" rx="2" fill="#faf5ff" stroke="#7c3aed" stroke-width="1.2"/><text x="11" y="20" font-size="6" fill="#7c3aed">TRIGGER</text>`,
+          create: (x, y) => createBox(x, y, 200, 60, "TRIGGER trg_update_timestamp\nBEFORE UPDATE ON users\nEXECUTE FUNCTION update_ts()", "callout", {
+            stroke: "#7c3aed",
+            fill: "#faf5ff",
+            tc: "#581c87",
+            fs: 11
+          })
+        }
+      ]
+    }
+  };
+
+  // js/templates.js
+  var B = (x, y, w, h, text, shape = "rect", o = {}) => ({
+    t: "box",
+    id: nid(),
+    shape,
+    x,
+    y,
+    w,
+    h,
+    text,
+    fill: K.white,
+    stroke: K.ink,
+    sw: 1.2,
+    fs: 12,
+    tc: K.ink,
+    dash: "",
+    ...o
+  });
+  var getCenter = (obj) => {
+    if (!obj) return [0, 0];
+    if (Array.isArray(obj)) return obj;
+    const w = obj.w || (obj.t === "table" ? 220 : 140);
+    const h = obj.h || (obj.t === "table" ? 120 : 60);
+    return [obj.x + w / 2, obj.y + h / 2];
+  };
+  var L = (a, b, o = {}) => {
+    const isObjA = a && typeof a === "object" && a.id;
+    const isObjB = b && typeof b === "object" && b.id;
+    const pA = getCenter(a);
+    const pB = getCenter(b);
+    return {
+      t: "line",
+      id: nid(),
+      route: o.route || "elbow",
+      a: isObjA ? a.id : null,
+      b: isObjB ? b.id : null,
+      p: o.p || [pA, pB],
+      stroke: o.stroke || "#1f3a5f",
+      sw: o.sw || 1.2,
+      dash: o.dash || "",
+      h1: o.h1 || "none",
+      h2: o.h2 || "arrow",
+      label: o.label || "",
+      mid: o.mid == null ? 0.5 : o.mid,
+      ...o
+    };
+  };
+  var TB = (x, y, w, text, o = {}) => ({
+    t: "table",
+    id: nid(),
+    x,
+    y,
+    w,
+    text,
+    fill: "rgba(26,26,26,0.03)",
+    stroke: K.ink,
+    sw: 1.2,
+    fs: 12,
+    tc: K.ink,
+    dash: "",
+    ...o
+  });
+  var LIFE = (x, y, name, h = 300, o = {}) => ({
+    t: "life",
+    id: nid(),
+    x,
+    y,
+    w: 140,
+    h,
+    text: name,
+    fill: K.white,
+    stroke: K.ink,
+    sw: 1.2,
+    fs: 12,
+    tc: K.ink,
+    ...o
+  });
+  var ZN = (x, y, w, h, text, o = {}) => ({
+    t: "box",
+    id: nid(),
+    shape: "zone",
+    x,
+    y,
+    w,
+    h,
+    text,
+    fill: "rgba(26,26,26,0.02)",
+    stroke: "rgba(26,26,26,0.12)",
+    sw: 0.8,
+    fs: 10,
+    tc: "rgba(26,26,26,0.45)",
+    dash: "dashed",
+    ...o
+  });
+  var HEADER = (eyebrow, title) => [
+    {
+      t: "text",
+      id: nid(),
+      x: 30,
+      y: 35,
+      text: eyebrow,
+      mono: true,
+      fs: 10,
+      bold: true,
+      tc: "#5a5a5a"
+    },
+    {
+      t: "text",
+      id: nid(),
+      x: 30,
+      y: 65,
+      text: title,
+      serif: true,
+      fs: 24,
+      bold: false,
+      tc: "#1a1a1a"
+    }
+  ];
+  var LEG = (x, y, items) => ({
+    t: "legend",
+    id: nid(),
+    x,
+    y,
+    items
+  });
+  var TEMPLATES = {
+    // 1. Architecture: React Frontend + 4-Lambda AI Chatbot (Okta auth, single VPC)
+    Architecture() {
+      const hdr = HEADER("ARCHITECTURE \xB7 DIAGRAM DESIGN", "React Frontend + 4-Lambda AI Chatbot (Okta auth, single VPC)");
+      const vpc = ZN(700, 140, 480, 430, "VPC \xB7 PRIVATE SUBNET");
+      const user = B(30, 330, 110, 64, "User\n(Browser)", "client", {
+        stroke: "#5a5a5a",
+        fill: "rgba(90,90,90,0.08)"
+      });
+      const okta = B(380, 30, 160, 64, "Okta\nIdentity provider (OIDC)", "rect", {
+        stroke: "#5a5a5a",
+        fill: "rgba(26,26,26,0.03)"
+      });
+      const cloudfront = B(220, 330, 160, 64, "Amazon CloudFront\nCDN", "round", {
+        stroke: "#1a1a1a",
+        fill: "#ffffff"
+      });
+      const s3 = B(220, 470, 160, 64, "Amazon S3\nReact build (static)", "storage", {
+        stroke: "#5a5a5a",
+        fill: "rgba(26,26,26,0.04)"
+      });
+      const apiGateway = B(460, 330, 160, 64, "API Gateway\nREST / WebSocket", "gateway-box", {
+        stroke: "#1a1a1a",
+        fill: "#ffffff"
+      });
+      const authorizer = B(730, 330, 170, 64, "Lambda Authorizer\nValidates Okta JWT", "lambda-box", {
+        stroke: "#c8102e",
+        fill: "rgba(200,16,46,0.08)",
+        tc: "#c8102e",
+        sw: 1.4
+      });
+      const chatLambda = B(980, 180, 170, 64, "Chat Handler\nAWS Lambda", "lambda-box", {
+        stroke: "#1a1a1a",
+        fill: "#ffffff"
+      });
+      const sessionLambda = B(980, 270, 170, 64, "Session Manager\nAWS Lambda", "lambda-box", {
+        stroke: "#1a1a1a",
+        fill: "#ffffff"
+      });
+      const historyLambda = B(980, 390, 170, 64, "History Retrieval\nAWS Lambda", "lambda-box", {
+        stroke: "#1a1a1a",
+        fill: "#ffffff"
+      });
+      const feedbackLambda = B(980, 480, 170, 64, "Feedback / Analytics\nAWS Lambda", "lambda-box", {
+        stroke: "#1a1a1a",
+        fill: "#ffffff"
+      });
+      const bedrock = B(1230, 180, 160, 64, "Bedrock AgentCore\nOrchestration & LLM", "agentcore-box", {
+        stroke: "#eb6c36",
+        fill: "rgba(235,108,54,0.06)"
+      });
+      const dynamodb = B(1230, 340, 160, 70, "DynamoDB\nSessions & history", "cyl", {
+        stroke: "#5a5a5a",
+        fill: "rgba(26,26,26,0.04)"
+      });
+      const leg = LEG(30, 600, [
+        ["#c8102e", "Focal \u2014 Lambda Authorizer"],
+        ["#1f3a5f", "HTTP / OIDC / API call"],
+        ["#5a5a5a", "Internal AWS call"]
+      ]);
+      return [
+        ...hdr,
+        vpc,
+        user,
+        okta,
+        cloudfront,
+        s3,
+        apiGateway,
+        authorizer,
+        chatLambda,
+        sessionLambda,
+        historyLambda,
+        feedbackLambda,
+        bedrock,
+        dynamodb,
+        leg,
+        // User & CloudFront & S3
+        L(user, cloudfront, { p: [[140, 362], [220, 362]], stroke: "#1f3a5f", label: "loads app" }),
+        L(cloudfront, s3, { p: [[300, 394], [300, 470]], stroke: "#5a5a5a", dash: "4 3", label: "serves build" }),
+        // Auth flow: User to Okta (routes along bottom under CloudFront and turns up into Okta)
+        L(user, okta, { p: [[140, 362], [460, 362], [460, 94]], aPort: "right", bPort: "bottom", stroke: "#1f3a5f", label: "OIDC login", route: "elbow" }),
+        // Okta to Authorizer (routes horizontally along top to x=815 and turns down into Authorizer)
+        L(okta, authorizer, { p: [[540, 62], [815, 62], [815, 330]], aPort: "right", bPort: "top", stroke: "#1f3a5f", label: "validate JWT (JWKS)", route: "elbow" }),
+        // API call & authorize
+        L(cloudfront, apiGateway, { p: [[380, 362], [460, 362]], stroke: "#1f3a5f", label: "fetch /chat" }),
+        L(apiGateway, authorizer, { p: [[620, 362], [730, 362]], stroke: "#1f3a5f", label: "authorize request", sw: 1.4 }),
+        // Authorizer fan-out to 4 Lambdas with distinct non-overlapping corridors
+        L(authorizer, chatLambda, { p: [[900, 344], [940, 344], [940, 212], [980, 212]], stroke: "#5a5a5a", dash: "4 3", label: "authorized route \xD74", route: "elbow" }),
+        L(authorizer, sessionLambda, { p: [[900, 356], [952, 356], [952, 302], [980, 302]], stroke: "#5a5a5a", dash: "4 3", route: "elbow" }),
+        L(authorizer, historyLambda, { p: [[900, 368], [964, 368], [964, 422], [980, 422]], stroke: "#5a5a5a", dash: "4 3", route: "elbow" }),
+        L(authorizer, feedbackLambda, { p: [[900, 380], [968, 380], [968, 512], [980, 512]], stroke: "#5a5a5a", dash: "4 3", route: "elbow" }),
+        // Lambdas to Backends
+        L(chatLambda, bedrock, { p: [[1150, 212], [1230, 212]], stroke: "#1f3a5f", label: "invoke model", sw: 1.4 }),
+        L(sessionLambda, dynamodb, { p: [[1150, 302], [1190, 302], [1190, 355], [1230, 355]], stroke: "#5a5a5a", label: "read / write history", route: "elbow" }),
+        L(historyLambda, dynamodb, { p: [[1150, 422], [1202, 422], [1202, 375], [1230, 375]], stroke: "#5a5a5a", route: "elbow" }),
+        L(feedbackLambda, dynamodb, { p: [[1150, 512], [1214, 512], [1214, 398], [1230, 398]], stroke: "#5a5a5a", route: "elbow" })
+      ];
+    },
+    // 2. Flowchart: Should you write this as a skill?
+    Flowchart() {
+      const hdr = HEADER("FLOWCHART \xB7 DIAGRAM DESIGN", "Should you write this as a skill?");
+      const start = B(50, 140, 140, 54, "New workflow\nTask identified", "round", {
+        stroke: "#10b981",
+        fill: "rgba(16,185,129,0.06)"
+      });
+      const step1 = B(240, 137, 160, 60, "Do it manually once\nValidate the steps", "rect", {
+        stroke: "#2d3142"
+      });
+      const dec1 = B(450, 122, 160, 90, "Will you repeat\nit >3 times?", "diamond", {
+        stroke: "#f59e0b",
+        fill: "rgba(245,158,11,0.06)"
+      });
+      const branch1 = B(450, 260, 160, 54, "One-off\nKeep manual", "round", {
+        stroke: "#64748b",
+        fill: "#f8fafc"
+      });
+      const dec2 = B(670, 122, 160, 90, "Reusable across\nprojects?", "diamond", {
+        stroke: "#f59e0b",
+        fill: "rgba(245,158,11,0.06)"
+      });
+      const branch2 = B(670, 260, 160, 54, "Project note\nProject-scoped", "round", {
+        stroke: "#64748b",
+        fill: "#f8fafc"
+      });
+      const focalTerminal = B(890, 137, 160, 60, "Write a skill\nReusable + assets", "round", {
+        stroke: "#eb6c36",
+        fill: "rgba(235,108,54,0.08)",
+        tc: "#c2410c"
+      });
+      const leg = LEG(50, 360, [
+        ["#10b981", "Trigger"],
+        ["#2d3142", "Step"],
+        ["#f59e0b", "Decision"],
+        ["#eb6c36", "Target skill"]
+      ]);
+      return [
+        ...hdr,
+        start,
+        step1,
+        dec1,
+        branch1,
+        dec2,
+        branch2,
+        focalTerminal,
+        leg,
+        L(start, step1, { stroke: "#2d3142" }),
+        L(step1, dec1, { stroke: "#2d3142" }),
+        L(dec1, branch1, { stroke: "#64748b", label: "NO" }),
+        L(dec1, dec2, { stroke: "#2d3142", label: "YES" }),
+        L(dec2, branch2, { stroke: "#64748b", label: "NO" }),
+        L(dec2, focalTerminal, { stroke: "#eb6c36", label: "YES", sw: 1.5 })
+      ];
+    },
+    // 3. Sequence: Article request, cold cache
+    Sequence() {
+      const hdr = HEADER("SEQUENCE \xB7 DIAGRAM DESIGN", "Article request, cold cache");
+      const reader = LIFE(70, 120, "Reader\n(Browser)", 280, { stroke: "#2d3142" });
+      const cloudflare = LIFE(310, 120, "Cloudflare\n(Pages \xB7 cache)", 280, { stroke: "#4f5d75" });
+      const astro = LIFE(550, 120, "Astro Origin\n(SSR + MDX)", 280, {
+        stroke: "#eb6c36",
+        fill: "rgba(235,108,54,0.08)"
+      });
+      const analytics = LIFE(790, 120, "Analytics\n(Beacon \xB7 async)", 280, { stroke: "#64748b" });
+      const leg = LEG(70, 440, [
+        ["#eb6c36", "Focal origin"],
+        ["#2d3142", "Synchronous message"],
+        ["#64748b", "Return / Beacon"]
+      ]);
+      return [
+        ...hdr,
+        reader,
+        cloudflare,
+        astro,
+        analytics,
+        leg,
+        L([140, 180], [380, 180], { stroke: "#2d3142", route: "straight", label: "GET /articles/slug" }),
+        L([380, 220], [620, 220], { stroke: "#eb6c36", route: "straight", label: "Cache miss \xB7 forward origin", sw: 1.5 }),
+        L([620, 260], [380, 260], { stroke: "#4f5d75", route: "straight", label: "200 \xB7 HTML + max-age", dash: "dashed", h2: "open" }),
+        L([380, 300], [140, 300], { stroke: "#4f5d75", route: "straight", label: "200 \xB7 Edge-cached HTML", dash: "dashed", h2: "open" }),
+        L([140, 340], [860, 340], { stroke: "#64748b", route: "straight", label: "POST /beacon (pageview)", h2: "open" })
+      ];
+    },
+    // 4. ER / data model: Content platform · data model
+    "ER / data model"() {
+      const hdr = HEADER("ER / DATA MODEL \xB7 DIAGRAM DESIGN", "Content platform \xB7 data model");
+      const author = TB(50, 140, 220, "Author\n# id | uuid | PK\nhandle | text | UQ\nname | text\nbio | text\nsite_url | text", {
+        stroke: "#2d3142"
+      });
+      const article = TB(340, 110, 250, "Article [AGGREGATE ROOT]\n# id | uuid | PK\ntitle | text\nslug | text | UQ\nbody_mdx | text\npublished_at | timestamptz\n-> author_id | uuid | FK\nstatus | text", {
+        stroke: "#eb6c36",
+        fill: "rgba(235,108,54,0.08)"
+      });
+      const tag = TB(670, 140, 210, "Tag\n# id | uuid | PK\nslug | text | UQ\nname | text\ndescription | text", {
+        stroke: "#2d3142"
+      });
+      const articleTag = TB(500, 340, 220, "ArticleTag [JOIN]\n-> article_id | uuid | FK\n-> tag_id | uuid | FK", {
+        stroke: "#4f5d75",
+        fill: "rgba(79,93,117,0.06)"
+      });
+      const leg = LEG(50, 450, [
+        ["#eb6c36", "Aggregate root"],
+        ["#2d3142", "Entity table"],
+        ["#4f5d75", "Join relation"]
+      ]);
+      return [
+        ...hdr,
+        author,
+        article,
+        tag,
+        articleTag,
+        leg,
+        L(author, article, { stroke: "#2d3142", h1: "bar", h2: "crow", label: "WRITES (1:N)" }),
+        L(article, articleTag, { stroke: "#eb6c36", h1: "bar", h2: "crow", label: "TAGGED (1:N)" }),
+        L(tag, articleTag, { stroke: "#2d3142", h1: "bar", h2: "crow", label: "1:N" })
+      ];
+    },
+    // 5. Timeline: Product launch · fourteen months
+    Timeline() {
+      const hdr = HEADER("TIMELINE \xB7 DIAGRAM DESIGN", "Product launch \xB7 fourteen months");
+      const feb = B(80, 135, 140, 54, "FEB 2025\nFirst post", "milestone", {
+        stroke: "#4f5d75"
+      });
+      const apr = B(260, 255, 140, 54, "APR 2025\nDesign v1", "round", {
+        stroke: "#4f5d75"
+      });
+      const sep = B(440, 130, 150, 60, "SEP 2025\nDesign v2\nTypography pass", "round", {
+        stroke: "#2d3142"
+      });
+      const jan = B(630, 255, 150, 60, "JAN 2026\nDesign v3\nComplexity budget", "round", {
+        stroke: "#2d3142"
+      });
+      const now = B(810, 125, 170, 65, "APR 2026 \xB7 NOW\nSchematic skill\n42 diagram types", "round", {
+        stroke: "#eb6c36",
+        fill: "rgba(235,108,54,0.08)",
+        tc: "#c2410c"
+      });
+      const leg = LEG(80, 360, [
+        ["#eb6c36", "Current launch \xB7 NOW"],
+        ["#2d3142", "Major release"],
+        ["#4f5d75", "Iterative milestone"]
+      ]);
+      return [
+        ...hdr,
+        feb,
+        apr,
+        sep,
+        jan,
+        now,
+        leg,
+        // Main chronological backbone axis
+        L([60, 215], [990, 215], { stroke: "#2d3142", route: "straight", h2: "none", sw: 1.5 }),
+        // Connector pins from milestones to axis
+        L([150, 189], [150, 215], { stroke: "#4f5d75", route: "straight", h2: "none" }),
+        L([330, 255], [330, 215], { stroke: "#4f5d75", route: "straight", h2: "none" }),
+        L([515, 190], [515, 215], { stroke: "#2d3142", route: "straight", h2: "none" }),
+        L([705, 255], [705, 215], { stroke: "#2d3142", route: "straight", h2: "none" }),
+        L([895, 190], [895, 215], { stroke: "#eb6c36", route: "straight", h2: "none", sw: 1.5 })
+      ];
+    },
+    // 6. High-Level: End-to-end stack
+    "High-Level"() {
+      const hdr = HEADER("ARCHITECTURE \xB7 DIAGRAM DESIGN", "High-level architecture \xB7 End-to-end stack");
+      const z1 = ZN(40, 110, 220, 230, "DATA SOURCES & INGESTION");
+      const z2 = ZN(290, 110, 260, 230, "STORAGE & PLATFORM");
+      const z3 = ZN(580, 110, 340, 230, "TRANSFORMATION & ANALYSIS");
+      const zBottom = ZN(40, 360, 880, 46, "ORCHESTRATION & METADATA \xB7 APACHE AIRFLOW");
+      const sources = B(60, 140, 180, 56, "Data Sources\nCensus \xB7 Survey \xB7 APIs", "rect", {
+        stroke: "#4f5d75"
+      });
+      const nifi = B(60, 230, 180, 56, "Apache NiFi\nIngestion pipeline", "service-box", {
+        stroke: "#2d3142"
+      });
+      const minio = B(315, 140, 210, 58, "MinIO Object Lake\nRaw storage bucket", "storage", {
+        stroke: "#4f5d75"
+      });
+      const trino = B(315, 230, 210, 58, "Trino Query Engine\nDistributed SQL cluster", "rect", {
+        stroke: "#eb6c36",
+        fill: "rgba(235,108,54,0.06)",
+        tc: "#c2410c"
+      });
+      const dbt = B(610, 140, 180, 56, "dbt Core\nModels & transformations", "rect", {
+        stroke: "#2d3142"
+      });
+      const superset = B(610, 230, 180, 56, "Apache Superset\nDashboards & reporting", "round", {
+        stroke: "#2d3142"
+      });
+      const leg = LEG(40, 435, [
+        ["#eb6c36", "Trino core engine"],
+        ["#2d3142", "Processing & models"],
+        ["#4f5d75", "Storage & sources"]
+      ]);
+      return [
+        ...hdr,
+        z1,
+        z2,
+        z3,
+        zBottom,
+        sources,
+        nifi,
+        minio,
+        trino,
+        dbt,
+        superset,
+        leg,
+        L(sources, nifi, { stroke: "#4f5d75" }),
+        L(nifi, minio, { stroke: "#4f5d75" }),
+        L(minio, trino, { stroke: "#4f5d75" }),
+        L(trino, dbt, { stroke: "#eb6c36", sw: 1.5 }),
+        L(dbt, superset, { stroke: "#2d3142" })
+      ];
+    },
+    // 7. Process: Order fulfillment across four teams
+    Process() {
+      const hdr = HEADER("PROCESS \xB7 DIAGRAM DESIGN", "Order fulfillment across four teams");
+      const customerLane = ZN(40, 115, 920, 64, "CUSTOMER");
+      const supportLane = ZN(40, 187, 920, 64, "SUPPORT");
+      const warehouseLane = ZN(40, 259, 920, 64, "WAREHOUSE");
+      const financeLane = ZN(40, 331, 920, 64, "FINANCE");
+      const s1 = B(140, 123, 130, 48, "1. Place Order\nCheckout flow", "round", {
+        stroke: "#2d3142"
+      });
+      const s2 = B(300, 195, 130, 48, "2. Verify Order\nFraud & address", "round", {
+        stroke: "#4f5d75"
+      });
+      const s3 = B(460, 267, 140, 48, "3. Allocate & Pick\nStock reserved", "round", {
+        stroke: "#eb6c36",
+        fill: "rgba(235,108,54,0.08)",
+        tc: "#c2410c"
+      });
+      const s4 = B(630, 267, 130, 48, "4. Pack & Ship\nTracking issued", "round", {
+        stroke: "#2d3142"
+      });
+      const s5 = B(790, 339, 130, 48, "5. Close Invoice\nLedger booked", "round", {
+        stroke: "#10b981",
+        fill: "rgba(16,185,129,0.06)"
+      });
+      const leg = LEG(40, 425, [
+        ["#eb6c36", "Warehouse allocation (Focal)"],
+        ["#10b981", "Closed / complete"],
+        ["#2d3142", "Standard handoff"]
+      ]);
+      return [
+        ...hdr,
+        customerLane,
+        supportLane,
+        warehouseLane,
+        financeLane,
+        s1,
+        s2,
+        s3,
+        s4,
+        s5,
+        leg,
+        L(s1, s2, { stroke: "#2d3142" }),
+        L(s2, s3, { stroke: "#eb6c36", sw: 1.5 }),
+        L(s3, s4, { stroke: "#eb6c36", sw: 1.5 }),
+        L(s4, s5, { stroke: "#2d3142" })
+      ];
+    },
+    // 8. UML class: Payments domain · class diagram
+    "UML class"() {
+      const hdr = HEADER("UML CLASS \xB7 DIAGRAM DESIGN", "Payments domain \xB7 class diagram");
+      const paymentSvc = TB(50, 120, 220, "PaymentService\n---\n+ charge(order: Order): Receipt", {
+        stroke: "#2d3142"
+      });
+      const paymentMethod = TB(340, 110, 290, "<<interface>>\nPaymentMethod\n---\n+ authorize(amount: Money): AuthResult\n+ capture(ref: String): void", {
+        stroke: "#eb6c36",
+        fill: "rgba(235,108,54,0.06)"
+      });
+      const card = TB(310, 250, 180, "Card\n- number: String\n- expiry: Date\n- cvv: String", {
+        stroke: "#2d3142"
+      });
+      const bankTransfer = TB(530, 250, 180, "BankTransfer\n- iban: String\n- accountHolder: String", {
+        stroke: "#2d3142"
+      });
+      const order = TB(50, 360, 200, "Order\n- id: String\n- placedAt: Date\n- total: Money", {
+        stroke: "#2d3142"
+      });
+      const orderLine = TB(310, 370, 180, "OrderLine\n- sku: String\n- qty: Int\n- price: Money", {
+        stroke: "#2d3142"
+      });
+      const customer = TB(560, 370, 180, "Customer\n- id: String\n- name: String\n- email: String", {
+        stroke: "#2d3142"
+      });
+      const leg = LEG(50, 500, [
+        ["#eb6c36", "Interface definition"],
+        ["#2d3142", "Domain class / entity"]
+      ]);
+      return [
+        ...hdr,
+        paymentSvc,
+        paymentMethod,
+        card,
+        bankTransfer,
+        order,
+        orderLine,
+        customer,
+        leg,
+        L(paymentSvc, paymentMethod, { stroke: "#4f5d75", dash: "dashed", h2: "open", label: "uses" }),
+        L(card, paymentMethod, { stroke: "#eb6c36", dash: "dashed", h2: "tri", label: "realizes" }),
+        L(bankTransfer, paymentMethod, { stroke: "#eb6c36", dash: "dashed", h2: "tri", label: "realizes" }),
+        L(order, orderLine, { stroke: "#2d3142", h1: "dia", h2: "none", label: "owns (1..*)" }),
+        L(order, customer, { stroke: "#4f5d75", h2: "open", label: "placed by (1)" })
+      ];
+    },
+    // 9. Database schema: Commerce schema · public + billing
+    "Database schema"() {
+      const hdr = HEADER("DATABASE SCHEMA \xB7 DIAGRAM DESIGN", "Commerce schema \xB7 public + billing");
+      const billingZone = ZN(690, 245, 260, 175, "BILLING SCHEMA");
+      const customers = TB(40, 110, 220, "public.customers [TABLE]\nid | uuid | PK\nemail | text | UQ\ncreated_at | timestamptz", {
+        stroke: "#2d3142"
+      });
+      const orders = TB(350, 110, 240, "public.orders [TABLE]\nid | uuid | PK\ncustomer_id | uuid | FK\nstatus | text\ntotal | numeric(12,2)\nplaced_at | timestamptz", {
+        stroke: "#2d3142"
+      });
+      const products = TB(700, 110, 240, "public.products [TABLE]\nid | uuid | PK\nsku | text | UQ\nname | text\nprice | numeric(12,2)", {
+        stroke: "#2d3142"
+      });
+      const orderItems = TB(350, 275, 240, "public.order_items [TABLE]\nid | uuid | PK\norder_id | uuid | FK\nproduct_id | uuid | FK\nqty | integer\nunit_price | numeric(12,2)", {
+        stroke: "#eb6c36",
+        fill: "rgba(235,108,54,0.08)"
+      });
+      const invoices = TB(710, 275, 220, "billing.invoices [TABLE]\nid | uuid | PK\norder_id | uuid | FK\nissued_at | timestamptz", {
+        stroke: "#4f5d75"
+      });
+      const leg = LEG(40, 460, [
+        ["#eb6c36", "Focal table (CASCADE delete)"],
+        ["#2d3142", "Public commerce table"],
+        ["#4f5d75", "Billing domain table"]
+      ]);
+      return [
+        ...hdr,
+        billingZone,
+        customers,
+        orders,
+        products,
+        orderItems,
+        invoices,
+        leg,
+        L(orders, customers, { stroke: "#4f5d75", h1: "bar", h2: "crow", label: "FK (RESTRICT)" }),
+        L(orderItems, orders, { stroke: "#eb6c36", h1: "bar", h2: "crow", label: "FK (CASCADE)", sw: 1.5 }),
+        L(orderItems, products, { stroke: "#4f5d75", h1: "bar", h2: "crow", label: "FK (RESTRICT)" }),
+        L(invoices, orders, { stroke: "#4f5d75", h1: "bar", h2: "crow", label: "FK (RESTRICT)" })
+      ];
+    }
+  };
+
+  // js/palette.js
+  var searchQuery = "";
+  function initPalette() {
+    const typeSelect = document.getElementById("diagram-type-select");
+    const searchInput = document.getElementById("palette-search-input");
+    if (typeSelect) {
+      typeSelect.innerHTML = "";
+      Object.values(DIAGRAM_TYPES).forEach((dtype) => {
+        const opt = document.createElement("option");
+        opt.value = dtype.id;
+        opt.textContent = dtype.name;
+        if (dtype.id === state.currentDiagramType) {
+          opt.selected = true;
+        }
+        typeSelect.appendChild(opt);
+      });
+      typeSelect.addEventListener("change", (e) => {
+        switchDiagramType(e.target.value);
+      });
+    }
+    if (searchInput) {
+      searchInput.addEventListener("input", (e) => {
+        searchQuery = e.target.value.toLowerCase().trim();
+        renderPaletteItems();
+      });
+    }
+    renderCommonTools();
+    renderPaletteItems();
+    on("palette", () => {
+      renderCommonTools();
+    });
+    on("drop-component", ({ id, x, y }) => {
+      addComponentToCanvas(id, x, y);
+    });
+  }
+  function switchDiagramType(typeId) {
+    if (!DIAGRAM_TYPES[typeId]) return;
+    state.currentDiagramType = typeId;
+    const typeSelect = document.getElementById("diagram-type-select");
+    if (typeSelect && typeSelect.value !== typeId) {
+      typeSelect.value = typeId;
+    }
+    renderPaletteItems();
+    showToast(`Switched to ${DIAGRAM_TYPES[typeId].name}`);
+  }
+  function renderCommonTools() {
+    const container = document.getElementById("palette-common-tools");
+    if (!container) return;
+    container.innerHTML = "";
+    COMMON_TOOLS.forEach((toolDef) => {
+      const btn = document.createElement("button");
+      btn.className = `tool-chip-btn ${state.currentTool === toolDef.tool ? "active" : ""}`;
+      btn.title = `${toolDef.name} (${toolDef.shortcut})`;
+      btn.innerHTML = `${toolDef.icon}<span>${toolDef.name}</span>`;
+      btn.addEventListener("click", () => {
+        setTool(toolDef.tool);
+        renderCommonTools();
+      });
+      container.appendChild(btn);
+    });
+  }
+  function renderPaletteItems() {
+    const container = document.getElementById("palette-content");
+    const typeBadge = document.getElementById("palette-category-badge");
+    const currentDef = DIAGRAM_TYPES[state.currentDiagramType];
+    if (!container || !currentDef) return;
+    if (typeBadge) {
+      typeBadge.textContent = currentDef.name;
+    }
+    container.innerHTML = "";
+    const banner = document.createElement("div");
+    banner.className = "palette-template-banner";
+    banner.innerHTML = `
+    <div class="palette-template-banner-header">
+      <span>${currentDef.name} Template</span>
+      <button class="btn btn-sm btn-primary" id="btn-load-type-template">Load</button>
+    </div>
+    <div class="palette-template-banner-text">
+      ${currentDef.description}
+    </div>
+  `;
+    banner.querySelector("#btn-load-type-template").addEventListener("click", () => {
+      if (TEMPLATES[currentDef.templateKey]) {
+        loadScene({
+          bg: "#fafbfc",
+          els: TEMPLATES[currentDef.templateKey]()
+        });
+        showToast(`${currentDef.name} template loaded`);
+      }
+    });
+    container.appendChild(banner);
+    let components = currentDef.components;
+    if (searchQuery) {
+      components = components.filter(
+        (c) => c.name.toLowerCase().includes(searchQuery) || c.group.toLowerCase().includes(searchQuery)
+      );
+    }
+    if (!components.length) {
+      const emptyMsg = document.createElement("p");
+      emptyMsg.className = "inspector-help-text";
+      emptyMsg.style.textAlign = "center";
+      emptyMsg.style.padding = "20px 0";
+      emptyMsg.textContent = "No matching shapes found.";
+      container.appendChild(emptyMsg);
+      return;
+    }
+    const groups = {};
+    components.forEach((c) => {
+      if (!groups[c.group]) groups[c.group] = [];
+      groups[c.group].push(c);
+    });
+    Object.entries(groups).forEach(([groupName, items]) => {
+      const groupEl = document.createElement("div");
+      groupEl.className = "palette-group";
+      const titleEl = document.createElement("div");
+      titleEl.className = "palette-group-title";
+      titleEl.textContent = groupName;
+      groupEl.appendChild(titleEl);
+      const gridEl = document.createElement("div");
+      gridEl.className = "palette-items-grid";
+      items.forEach((comp) => {
+        const card = document.createElement("div");
+        card.className = "component-card";
+        card.draggable = true;
+        card.title = `Click to add or drag onto canvas`;
+        card.innerHTML = `
+        <div class="component-preview-svg">
+          <svg viewBox="0 0 60 38" fill="none">
+            ${comp.preview}
+          </svg>
+        </div>
+        <div class="component-label">${comp.name}</div>
+      `;
+        card.addEventListener("dragstart", (e) => {
+          e.dataTransfer.setData("application/diagram-component", comp.id);
+          e.dataTransfer.effectAllowed = "copy";
+        });
+        card.addEventListener("click", () => {
+          const svg = document.getElementById("svg-canvas");
+          const W = svg ? svg.clientWidth : 1e3;
+          const H = svg ? svg.clientHeight : 700;
+          const V = state.viewport;
+          const centerX = sn(V.x + W / V.z / 2 - 80);
+          const centerY = sn(V.y + H / V.z / 2 - 35);
+          addComponentToCanvas(comp.id, centerX, centerY);
+        });
+        gridEl.appendChild(card);
+      });
+      groupEl.appendChild(gridEl);
+      container.appendChild(groupEl);
+    });
+  }
+  function addComponentToCanvas(componentId, x, y) {
+    const currentDef = DIAGRAM_TYPES[state.currentDiagramType];
+    if (!currentDef) return;
+    const comp = currentDef.components.find((c) => c.id === componentId);
+    if (!comp) return;
+    const newEl = comp.create(x, y);
+    if (newEl.shape === "zone") {
+      state.scene.els.unshift(newEl);
+    } else {
+      state.scene.els.push(newEl);
+    }
+    state.selectedIds = /* @__PURE__ */ new Set([newEl.id]);
+    setTool("sel");
+    commit();
+    renderCanvas();
+    emit("panel");
+    showToast(`Added ${comp.name}`);
+  }
+
+  // js/properties.js
+  function getActiveTheme() {
+    const themeId = state.scene.theme || "red-focus";
+    return COLOR_THEMES.find((t) => t.id === themeId || t.name.toLowerCase() === themeId.toLowerCase()) || COLOR_THEMES[0];
+  }
+  function applyColorTheme(theme) {
+    state.scene.theme = theme.id || theme.name.toLowerCase().replace(/\s+/g, "-");
+    state.scene.bg = theme.bg;
+    state.scene.els.forEach((el) => {
+      if (el.t === "box") {
+        if (el.shape === "zone") {
+          el.stroke = theme.primary;
+          el.tc = theme.primary;
+        } else {
+          el.stroke = theme.ink;
+          if (el.fill && el.fill !== "none" && el.fill !== "#ffffff" && el.fill !== "white") {
+            el.fill = theme.fill || css(theme.primary, 0.08);
+          }
+        }
+      } else if (el.t === "line") {
+        if (el.dash) {
+          el.stroke = theme.mu;
+        } else {
+          el.stroke = theme.secondary || theme.primary;
+        }
+      } else if (el.t === "table") {
+        el.stroke = theme.ink;
+        el.fill = theme.fill || css(theme.primary, 0.08);
+      } else if (el.t === "text") {
+        if (el.bold) el.tc = theme.ink;
+        else el.tc = theme.mu;
+      }
+    });
+    commit();
+    renderCanvas();
+    renderPropertiesPanel();
+    emit2("theme-change", theme);
+  }
+  function alignSelected(direction) {
+    const selected = getSelectedElements();
+    if (selected.length < 2) return;
+    const b = bounds(selected);
+    if (!b) return;
+    selected.forEach((e) => {
+      if (e.t === "line") {
+        const lb = bounds([e]);
+        if (!lb) return;
+        let dx = 0, dy = 0;
+        if (direction === "left") dx = b.x - lb.x;
+        else if (direction === "center") dx = b.x + (b.w - lb.w) / 2 - lb.x;
+        else if (direction === "right") dx = b.x + b.w - (lb.x + lb.w);
+        else if (direction === "top") dy = b.y - lb.y;
+        else if (direction === "middle") dy = b.y + (b.h - lb.h) / 2 - lb.y;
+        else if (direction === "bottom") dy = b.y + b.h - (lb.y + lb.h);
+        e.p = e.p.map(([px, py]) => [px + dx, py + dy]);
+      } else if (e.x != null) {
+        const w = e.w || 0;
+        const h = e.h || 0;
+        if (direction === "left") e.x = b.x;
+        else if (direction === "center") e.x = b.x + (b.w - w) / 2;
+        else if (direction === "right") e.x = b.x + b.w - w;
+        else if (direction === "top") e.y = b.y;
+        else if (direction === "middle") e.y = b.y + (b.h - h) / 2;
+        else if (direction === "bottom") e.y = b.y + b.h - h;
+      }
+    });
+    commit();
+    renderCanvas();
+    renderPropertiesPanel();
+  }
+  function distributeSelected(axis) {
+    const selected = getSelectedElements().filter((e) => e.t !== "line" && e.x != null);
+    if (selected.length < 3) return;
+    if (axis === "horizontal") {
+      selected.sort((a, b) => a.x - b.x);
+      const first = selected[0];
+      const last = selected[selected.length - 1];
+      const totalSpan = last.x + (last.w || 0) - first.x;
+      const totalItemWidth = selected.reduce((sum, e) => sum + (e.w || 0), 0);
+      const gap = (totalSpan - totalItemWidth) / (selected.length - 1);
+      let curX = first.x;
+      selected.forEach((e) => {
+        e.x = curX;
+        curX += (e.w || 0) + gap;
+      });
+    } else {
+      selected.sort((a, b) => a.y - b.y);
+      const first = selected[0];
+      const last = selected[selected.length - 1];
+      const totalSpan = last.y + (last.h || 0) - first.y;
+      const totalItemHeight = selected.reduce((sum, e) => sum + (e.h || 0), 0);
+      const gap = (totalSpan - totalItemHeight) / (selected.length - 1);
+      let curY = first.y;
+      selected.forEach((e) => {
+        e.y = curY;
+        curY += (e.h || 0) + gap;
+      });
+    }
+    commit();
+    renderCanvas();
+    renderPropertiesPanel();
+  }
+  function getDiagramPalette() {
+    const colors = /* @__PURE__ */ new Set();
+    state.scene.els.forEach((e) => {
+      ["fill", "stroke", "tc"].forEach((k) => {
+        if (e[k] && e[k] !== "none") colors.add(e[k]);
+      });
+      if (e.items) {
+        e.items.forEach((i) => colors.add(i[0]));
+      }
+    });
+    if (state.scene.bg) colors.add(state.scene.bg);
+    return [...colors];
+  }
+  function recolorDiagram(oldColor, newColor) {
+    state.scene.els.forEach((e) => {
+      ["fill", "stroke", "tc"].forEach((k) => {
+        if (e[k] === oldColor) e[k] = newColor;
+      });
+      if (e.items) {
+        e.items.forEach((item) => {
+          if (item[0] === oldColor) item[0] = newColor;
+        });
+      }
+    });
+    if (state.scene.bg === oldColor) {
+      state.scene.bg = newColor;
+    }
+  }
+  function setProp(prop, val, commitAction = false) {
+    getSelectedElements().forEach((e) => {
+      e[prop] = val;
+    });
+    renderCanvas();
+    if (commitAction) commit();
+  }
+  function buildRow(label, ...controls) {
+    const row = document.createElement("div");
+    row.className = "prop-row";
+    const lbl = document.createElement("span");
+    lbl.className = "prop-label";
+    lbl.textContent = label;
+    row.appendChild(lbl);
+    const ctrlWrap = document.createElement("div");
+    ctrlWrap.className = "prop-control";
+    controls.forEach((c) => ctrlWrap.appendChild(c));
+    row.appendChild(ctrlWrap);
+    return row;
+  }
+  function buildColorControl(label, prop, withOpacity = false) {
+    const selected = getSelectedElements()[0];
+    const val = selected ? selected[prop] || "none" : "none";
+    const n = norm(val === "none" ? "#ffffff" : val);
+    let alpha = val === "none" ? 1 : n.a;
+    const colorInput = document.createElement("input");
+    colorInput.type = "color";
+    colorInput.className = "prop-color-input";
+    colorInput.value = n.h;
+    colorInput.addEventListener("input", () => {
+      setProp(prop, css(colorInput.value, alpha));
+    });
+    colorInput.addEventListener("change", () => commit());
+    const chipsContainer = document.createElement("div");
+    chipsContainer.className = "color-chips-row";
+    const activeTheme = getActiveTheme();
+    const themeColors = [
+      { c: activeTheme.primary, name: `${activeTheme.name} Primary (${activeTheme.primary})` },
+      { c: activeTheme.secondary, name: `${activeTheme.name} Secondary (${activeTheme.secondary})` },
+      { c: activeTheme.ink, name: `Ink (${activeTheme.ink})` },
+      { c: activeTheme.mu, name: `Muted (${activeTheme.mu})` },
+      { c: activeTheme.fill || css(activeTheme.primary, 0.08), name: `Theme Tint` },
+      { c: activeTheme.bg, name: `Canvas BG (${activeTheme.bg})` }
+    ];
+    themeColors.forEach((item) => {
+      const chip = document.createElement("button");
+      chip.className = "color-chip";
+      chip.style.backgroundColor = item.c;
+      chip.title = item.name;
+      chip.addEventListener("click", () => {
+        setProp(prop, item.c, true);
+        renderPropertiesPanel();
+      });
+      chipsContainer.appendChild(chip);
+    });
+    const controls = [colorInput, chipsContainer];
+    if (prop === "fill") {
+      const noneBtn = document.createElement("button");
+      noneBtn.className = "btn-none-color";
+      noneBtn.textContent = "None";
+      noneBtn.addEventListener("click", () => {
+        setProp("fill", "none", true);
+        renderPropertiesPanel();
+      });
+      controls.push(noneBtn);
+    }
+    if (withOpacity) {
+      const range = document.createElement("input");
+      range.type = "range";
+      range.className = "prop-range";
+      range.min = "0";
+      range.max = "1";
+      range.step = "0.02";
+      range.value = String(alpha);
+      range.title = "Opacity";
+      range.addEventListener("input", (e) => {
+        alpha = +e.target.value;
+        setProp(prop, css(colorInput.value, alpha));
+      });
+      range.addEventListener("change", () => commit());
+      controls.push(range);
+    }
+    return buildRow(label, ...controls);
+  }
+  function renderPropertiesPanel() {
+    if (typeof document === "undefined") return;
+    const panel = document.getElementById("sidebar-properties");
+    if (!panel) return;
+    panel.innerHTML = "";
+    const selected = getSelectedElements();
+    const container = document.createElement("div");
+    container.className = "inspector-panel";
+    if (!selected.length) {
+      const title2 = document.createElement("h3");
+      title2.className = "inspector-title";
+      title2.textContent = "Diagram Settings";
+      container.appendChild(title2);
+      const bgInput = document.createElement("input");
+      bgInput.type = "color";
+      bgInput.className = "prop-color-input";
+      bgInput.value = norm(state.scene.bg).h;
+      bgInput.addEventListener("input", (e) => {
+        state.scene.bg = e.target.value;
+        renderCanvas();
+      });
+      bgInput.addEventListener("change", () => commit());
+      container.appendChild(buildRow("Canvas BG", bgInput));
+      const secThemes = document.createElement("div");
+      secThemes.className = "inspector-section";
+      const secThemesTitle = document.createElement("h4");
+      secThemesTitle.className = "inspector-section-heading";
+      secThemesTitle.textContent = "Curated Themes";
+      secThemes.appendChild(secThemesTitle);
+      const themeGrid = document.createElement("div");
+      themeGrid.className = "theme-presets-grid";
+      const activeTheme = getActiveTheme();
+      COLOR_THEMES.forEach((t) => {
+        const card = document.createElement("div");
+        const isActive = t.id === activeTheme.id || t.name === activeTheme.name;
+        card.className = "theme-card" + (isActive ? " active-theme" : "");
+        card.title = `Apply ${t.name} Theme`;
+        card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="theme-card-title">${t.name}</span>
+          ${isActive ? '<span style="font-size:10px;color:var(--accent-primary);font-weight:700;">\u2713 Active</span>' : ""}
+        </div>
+        <div class="theme-card-dots">
+          <span class="theme-dot" style="background: ${t.primary};" title="Primary: ${t.primary}"></span>
+          <span class="theme-dot" style="background: ${t.secondary};" title="Secondary: ${t.secondary}"></span>
+          <span class="theme-dot" style="background: ${t.ink};" title="Ink: ${t.ink}"></span>
+          <span class="theme-dot" style="background: ${t.bg};" title="Background: ${t.bg}"></span>
+        </div>
+      `;
+        card.addEventListener("click", () => applyColorTheme(t));
+        themeGrid.appendChild(card);
+      });
+      secThemes.appendChild(themeGrid);
+      container.appendChild(secThemes);
+      const secPalette = document.createElement("div");
+      secPalette.className = "inspector-section";
+      const secTitle = document.createElement("h4");
+      secTitle.className = "inspector-section-heading";
+      secTitle.textContent = "Diagram Palette";
+      secPalette.appendChild(secTitle);
+      const helpPalette = document.createElement("p");
+      helpPalette.className = "inspector-help-text";
+      helpPalette.textContent = "Click a color swatch to replace it globally across the entire diagram:";
+      secPalette.appendChild(helpPalette);
+      const swatchRow = document.createElement("div");
+      swatchRow.className = "color-chips-row";
+      getDiagramPalette().forEach((col) => {
+        let cur = col;
+        const colInput = document.createElement("input");
+        colInput.type = "color";
+        colInput.className = "prop-color-input";
+        colInput.value = norm(col).h;
+        colInput.title = `Click to change ${col} globally`;
+        colInput.addEventListener("input", () => {
+          const next = css(colInput.value, norm(col).a);
+          recolorDiagram(cur, next);
+          cur = next;
+          renderCanvas();
+        });
+        colInput.addEventListener("change", () => {
+          commit();
+          renderPropertiesPanel();
+        });
+        swatchRow.appendChild(colInput);
+      });
+      secPalette.appendChild(swatchRow);
+      container.appendChild(secPalette);
+      const actionGroup2 = document.createElement("div");
+      actionGroup2.className = "prop-button-group";
+      const btnLegend = document.createElement("button");
+      btnLegend.className = "btn";
+      btnLegend.textContent = "+ Add Legend";
+      btnLegend.addEventListener("click", () => {
+        const b = bounds(state.scene.els) || { x: 40, y: 40, w: 200, h: 100 };
+        const newLegend = {
+          t: "legend",
+          id: "e" + Date.now(),
+          x: b.x,
+          y: b.y + b.h + 40,
+          items: [
+            ["#2563eb", "Primary Flow"],
+            ["#64748b", "Internal Flow"],
+            ["#10b981", "Success / Storage"]
+          ]
+        };
+        state.scene.els.push(newLegend);
+        state.selectedIds = /* @__PURE__ */ new Set([newLegend.id]);
+        commit();
+        renderCanvas();
+        renderPropertiesPanel();
+      });
+      const btnFit = document.createElement("button");
+      btnFit.className = "btn";
+      btnFit.textContent = "Fit to Screen";
+      btnFit.addEventListener("click", fitToScreen);
+      actionGroup2.appendChild(btnLegend);
+      actionGroup2.appendChild(btnFit);
+      container.appendChild(actionGroup2);
+      const shortcutsSection = document.createElement("div");
+      shortcutsSection.className = "inspector-section";
+      const scHeading = document.createElement("h4");
+      scHeading.className = "inspector-section-heading";
+      scHeading.textContent = "Shortcuts";
+      shortcutsSection.appendChild(scHeading);
+      const scList = document.createElement("div");
+      scList.className = "keyboard-shortcuts-list";
+      [
+        ["Select tool", "V"],
+        ["Connector tool", "L"],
+        ["Text note", "T"],
+        ["Zone boundary", "Z"],
+        ["Pan canvas", "Space + Drag"],
+        ["Zoom", "Ctrl + Wheel"],
+        ["Undo / Redo", "Ctrl+Z / Y"],
+        ["Duplicate", "Ctrl + D"],
+        ["Delete", "Del / Backspace"],
+        ["Layer up / down", "] / ["]
+      ].forEach(([name, key]) => {
+        const item = document.createElement("div");
+        item.className = "shortcut-item";
+        item.innerHTML = `<span>${name}</span><span class="kbd">${key}</span>`;
+        scList.appendChild(item);
+      });
+      shortcutsSection.appendChild(scList);
+      container.appendChild(shortcutsSection);
+      panel.appendChild(container);
+      return;
+    }
+    const el = selected[0];
+    const isLine = el.t === "line";
+    const title = document.createElement("h3");
+    title.className = "inspector-title";
+    title.textContent = selected.length > 1 ? `${selected.length} items selected` : {
+      box: "Shape Properties",
+      table: "Table / Entity",
+      life: "Sequence Lifeline",
+      text: "Text Label",
+      line: "Connector Line",
+      legend: "Legend Key"
+    }[el.t] || "Properties";
+    container.appendChild(title);
+    if (selected.length === 2 && selected.every((e) => e.t !== "line")) {
+      const connBtn = document.createElement("button");
+      connBtn.className = "btn btn-primary";
+      connBtn.style.width = "100%";
+      connBtn.style.marginBottom = "12px";
+      connBtn.textContent = "\u26A1 Connect Selected (L)";
+      connBtn.title = "Automatically connect these two components with a connector line";
+      connBtn.addEventListener("click", () => {
+        connectElements(selected[0].id, selected[1].id);
+      });
+      container.appendChild(connBtn);
+    }
+    if (selected.length > 1) {
+      const alignSec = document.createElement("div");
+      alignSec.className = "inspector-section";
+      const alignHeading = document.createElement("h4");
+      alignHeading.className = "inspector-section-heading";
+      alignHeading.textContent = "Align & Distribute";
+      alignSec.appendChild(alignHeading);
+      const alignToolbar = document.createElement("div");
+      alignToolbar.className = "align-toolbar";
+      const alignBtns = [
+        { id: "left", title: "Align Left", svg: '<line x1="4" y1="4" x2="4" y2="20" stroke="currentColor" stroke-width="2"/><rect x="8" y="6" width="10" height="4" fill="currentColor"/><rect x="8" y="14" width="6" height="4" fill="currentColor"/>' },
+        { id: "center", title: "Align Center", svg: '<line x1="12" y1="4" x2="12" y2="20" stroke="currentColor" stroke-width="2"/><rect x="7" y="6" width="10" height="4" fill="currentColor"/><rect x="9" y="14" width="6" height="4" fill="currentColor"/>' },
+        { id: "right", title: "Align Right", svg: '<line x1="20" y1="4" x2="20" y2="20" stroke="currentColor" stroke-width="2"/><rect x="6" y="6" width="10" height="4" fill="currentColor"/><rect x="10" y="14" width="6" height="4" fill="currentColor"/>' },
+        { id: "top", title: "Align Top", svg: '<line x1="4" y1="4" x2="20" y2="4" stroke="currentColor" stroke-width="2"/><rect x="6" y="8" width="4" height="10" fill="currentColor"/><rect x="14" y="8" width="4" height="6" fill="currentColor"/>' },
+        { id: "middle", title: "Align Middle", svg: '<line x1="4" y1="12" x2="20" y2="12" stroke="currentColor" stroke-width="2"/><rect x="6" y="7" width="4" height="10" fill="currentColor"/><rect x="14" y="9" width="4" height="6" fill="currentColor"/>' },
+        { id: "bottom", title: "Align Bottom", svg: '<line x1="4" y1="20" x2="20" y2="20" stroke="currentColor" stroke-width="2"/><rect x="6" y="6" width="4" height="10" fill="currentColor"/><rect x="14" y="10" width="4" height="6" fill="currentColor"/>' },
+        { id: "dist-h", title: "Distribute Horizontally", svg: '<line x1="4" y1="4" x2="4" y2="20" stroke="currentColor" stroke-width="2"/><line x1="20" y1="4" x2="20" y2="20" stroke="currentColor" stroke-width="2"/><rect x="10" y="8" width="4" height="8" fill="currentColor"/>' },
+        { id: "dist-v", title: "Distribute Vertically", svg: '<line x1="4" y1="4" x2="20" y2="4" stroke="currentColor" stroke-width="2"/><line x1="4" y1="20" x2="20" y2="20" stroke="currentColor" stroke-width="2"/><rect x="8" y="10" width="8" height="4" fill="currentColor"/>' }
+      ];
+      alignBtns.forEach((b) => {
+        const btn = document.createElement("button");
+        btn.className = "align-btn";
+        btn.title = b.title;
+        btn.innerHTML = `<svg viewBox="0 0 24 24">${b.svg}</svg>`;
+        btn.addEventListener("click", () => {
+          if (b.id === "dist-h") distributeSelected("horizontal");
+          else if (b.id === "dist-v") distributeSelected("vertical");
+          else alignSelected(b.id);
+        });
+        alignToolbar.appendChild(btn);
+      });
+      alignSec.appendChild(alignToolbar);
+      container.appendChild(alignSec);
+    }
+    container.appendChild(buildColorControl("Stroke", "stroke"));
+    if (!isLine && el.t !== "text") {
+      container.appendChild(buildColorControl("Fill", "fill", true));
+    }
+    if (el.t !== "line") {
+      container.appendChild(buildColorControl("Text Color", "tc"));
+      const fsInput = document.createElement("input");
+      fsInput.type = "number";
+      fsInput.className = "prop-input";
+      fsInput.min = "6";
+      fsInput.max = "72";
+      fsInput.value = String(el.fs || 12);
+      fsInput.addEventListener("input", (e) => setProp("fs", +e.target.value));
+      fsInput.addEventListener("change", () => commit());
+      container.appendChild(buildRow("Font Size", fsInput));
+    }
+    const swRange = document.createElement("input");
+    swRange.type = "range";
+    swRange.className = "prop-range";
+    swRange.min = "0.5";
+    swRange.max = "6";
+    swRange.step = "0.2";
+    swRange.value = String(el.sw || 1.2);
+    swRange.addEventListener("input", (e) => setProp("sw", +e.target.value));
+    swRange.addEventListener("change", () => commit());
+    container.appendChild(buildRow("Line Width", swRange));
+    const dashSelect = document.createElement("select");
+    dashSelect.className = "prop-select";
+    [
+      ["", "Solid"],
+      ["4 3", "Dashed (4 3 - Architectural)"],
+      ["dashed", "Dashed (6 4)"],
+      ["dotted", "Dotted (2 4)"],
+      ["12 6", "Long-dashed (12 6)"]
+    ].forEach(([val, label]) => {
+      const opt = document.createElement("option");
+      opt.value = val;
+      opt.textContent = label;
+      if (el.dash === val) opt.selected = true;
+      dashSelect.appendChild(opt);
+    });
+    dashSelect.addEventListener("change", (e) => setProp("dash", e.target.value, true));
+    container.appendChild(buildRow("Line Style", dashSelect));
+    if (el.t === "box") {
+      const shapeSelect = document.createElement("select");
+      shapeSelect.className = "prop-select";
+      [
+        // AWS & Architecture Specific Shapes (with dedicated icon badges)
+        ["lambda-box", "AWS Lambda (\u03BB)"],
+        ["agentcore-box", "Bedrock AgentCore"],
+        ["ai-box", "Amazon Bedrock (LLM)"],
+        ["gateway-box", "Amazon API Gateway"],
+        ["cloudfront-box", "CloudFront (CDN)"],
+        ["ecs-box", "Amazon ECS Container"],
+        ["eks-box", "Amazon EKS (K8s)"],
+        ["stepfunc-box", "AWS Step Functions"],
+        ["ec2-box", "Amazon EC2 Instance"],
+        ["alb-box", "Application Load Balancer"],
+        ["nat-box", "NAT Gateway"],
+        ["dns-box", "Amazon Route 53 (DNS)"],
+        ["dynamo-box", "DynamoDB Table"],
+        ["rds-box", "Aurora / RDS Database"],
+        ["cache-box", "ElastiCache Redis"],
+        ["warehouse-box", "Amazon Redshift / Athena"],
+        ["search-box", "OpenSearch Service"],
+        ["sns-box", "Amazon SNS Topic"],
+        ["eventbridge-box", "EventBridge Bus / SNS"],
+        ["stream-box", "Kinesis / MSK Stream"],
+        ["appsync-box", "AWS AppSync (GraphQL)"],
+        ["sagemaker-box", "Amazon SageMaker (ML)"],
+        ["etl-box", "AWS Glue ETL Pipeline"],
+        ["kms-box", "AWS KMS Encryption"],
+        ["waf-box", "AWS WAF Shield"],
+        ["auth-box", "Cognito / IAM Auth"],
+        ["ssm-box", "Systems Manager / Secrets"],
+        ["cicd-box", "CodePipeline / CI/CD"],
+        ["cloudwatch-box", "Amazon CloudWatch"],
+        ["external-box", "External 3rd-Party API"],
+        // Geometric Silhouettes
+        ["rect", "Rectangle"],
+        ["round", "Rounded Pill / Capsule"],
+        ["ellipse", "Oval / Ellipse"],
+        ["diamond", "Diamond"],
+        ["parallelogram", "Parallelogram (I/O)"],
+        ["document", "Document"],
+        ["subroutine", "Subroutine"],
+        ["cyl", "Database Cylinder"],
+        ["queue", "Queue / FIFO slots"],
+        ["storage", "Object Storage Bucket"],
+        ["client", "Client / Browser Display"],
+        ["zone", "Zone / VPC Boundary"],
+        // Modeling standards
+        ["weak-entity", "Weak Entity (Double)"],
+        ["weak-rel", "Weak Relationship (Double)"],
+        ["multivalued-attr", "Multivalued Attribute"],
+        ["milestone", "Milestone Checkpoint"],
+        ["phase", "Phase Bar"],
+        ["event-pin", "Event Pin"],
+        ["service-box", "Microservice Card"],
+        ["c4-person", "C4 Person"],
+        ["c4-system", "C4 Software System"],
+        ["c4-external", "C4 External System"],
+        ["c4-container", "C4 Container"],
+        ["bpmn-start", "BPMN Start Event"],
+        ["bpmn-intermediate", "BPMN Intermediate Event"],
+        ["bpmn-end", "BPMN End Event"],
+        ["bpmn-user-task", "BPMN User Task"],
+        ["bpmn-service-task", "BPMN Service Task"],
+        ["bpmn-gateway-xor", "BPMN Gateway (XOR)"],
+        ["bpmn-gateway-and", "BPMN Gateway (AND)"],
+        ["package", "UML Package"],
+        ["callout", "Note / Callout"]
+      ].forEach(([val, label]) => {
+        const opt = document.createElement("option");
+        opt.value = val;
+        opt.textContent = label;
+        if (el.shape === val) opt.selected = true;
+        shapeSelect.appendChild(opt);
+      });
+      shapeSelect.addEventListener("change", (e) => {
+        setProp("shape", e.target.value, true);
+        renderPropertiesPanel();
+      });
+      container.appendChild(buildRow("Shape", shapeSelect));
+    }
+    if (isLine) {
+      const presetsSec = document.createElement("div");
+      presetsSec.className = "line-presets-container";
+      presetsSec.style.marginBottom = "12px";
+      presetsSec.style.padding = "8px";
+      presetsSec.style.borderRadius = "6px";
+      presetsSec.style.background = "rgba(0, 0, 0, 0.02)";
+      presetsSec.style.border = "1px solid rgba(0, 0, 0, 0.06)";
+      const presetsHeading = document.createElement("div");
+      presetsHeading.style.fontSize = "11px";
+      presetsHeading.style.fontWeight = "600";
+      presetsHeading.style.marginBottom = "6px";
+      presetsHeading.style.color = "var(--text-muted, #5a5a5a)";
+      presetsHeading.textContent = "\u26A1 1-Click Line Presets";
+      presetsSec.appendChild(presetsHeading);
+      const presetsGrid = document.createElement("div");
+      presetsGrid.style.display = "grid";
+      presetsGrid.style.gridTemplateColumns = "1fr 1fr";
+      presetsGrid.style.gap = "6px";
+      LINE_PRESETS.forEach((p) => {
+        const btn = document.createElement("button");
+        btn.className = "btn";
+        btn.style.fontSize = "11px";
+        btn.style.padding = "4px 6px";
+        btn.style.textAlign = "left";
+        btn.style.whiteSpace = "nowrap";
+        btn.style.overflow = "hidden";
+        btn.style.textOverflow = "ellipsis";
+        btn.textContent = p.name;
+        btn.title = `Apply ${p.name} preset (${p.stroke}, ${p.dash || "solid"}, ${p.route})`;
+        btn.addEventListener("click", () => {
+          el.stroke = p.stroke;
+          el.sw = p.sw;
+          el.dash = p.dash;
+          el.h1 = p.h1;
+          el.h2 = p.h2;
+          el.route = p.route;
+          commit();
+          renderCanvas();
+          renderPropertiesPanel();
+        });
+        presetsGrid.appendChild(btn);
+      });
+      presetsSec.appendChild(presetsGrid);
+      container.appendChild(presetsSec);
+      const routeSelect = document.createElement("select");
+      routeSelect.className = "prop-select";
+      [
+        ["elbow", "Orthogonal (Filleted) \u2014 Canonical"],
+        ["step", "Orthogonal (Sharp 90\xB0)"],
+        ["curve", "Curved B\xE9zier Spline"],
+        ["straight", "Straight Line / Polyline"]
+      ].forEach(([val, label]) => {
+        const opt = document.createElement("option");
+        opt.value = val;
+        opt.textContent = label;
+        if (el.route === val || val === "straight" && el.route === "poly" || val === "curve" && el.route === "arc") {
+          opt.selected = true;
+        }
+        routeSelect.appendChild(opt);
+      });
+      routeSelect.addEventListener("change", (e) => {
+        el.route = e.target.value;
+        commit();
+        renderCanvas();
+      });
+      container.appendChild(buildRow("Routing", routeSelect));
+      const wpSec = document.createElement("div");
+      wpSec.className = "line-waypoints-container";
+      wpSec.style.margin = "10px 0";
+      wpSec.style.padding = "8px";
+      wpSec.style.borderRadius = "6px";
+      wpSec.style.background = "rgba(0, 0, 0, 0.02)";
+      wpSec.style.border = "1px solid rgba(0, 0, 0, 0.06)";
+      const wpTitle = document.createElement("div");
+      wpTitle.style.display = "flex";
+      wpTitle.style.justifyContent = "space-between";
+      wpTitle.style.alignItems = "center";
+      wpTitle.style.marginBottom = "6px";
+      const wpLabel = document.createElement("span");
+      wpLabel.style.fontSize = "11px";
+      wpLabel.style.fontWeight = "600";
+      wpLabel.style.color = "var(--text-muted, #5a5a5a)";
+      const customCount = el.p && el.p.length > 2 ? el.p.length - 2 : 0;
+      wpLabel.textContent = `Waypoints: ${customCount ? `${customCount} custom point(s)` : "Automatic route"}`;
+      wpTitle.appendChild(wpLabel);
+      wpSec.appendChild(wpTitle);
+      const wpBtnRow = document.createElement("div");
+      wpBtnRow.style.display = "flex";
+      wpBtnRow.style.gap = "6px";
+      const btnAddWp = document.createElement("button");
+      btnAddWp.className = "btn";
+      btnAddWp.style.flex = "1";
+      btnAddWp.style.fontSize = "11px";
+      btnAddWp.style.padding = "5px 8px";
+      btnAddWp.textContent = "+ Add Waypoint";
+      btnAddWp.title = "Add an adjustable point to bend or shape this line";
+      btnAddWp.addEventListener("click", () => {
+        const R = route(el, getElement);
+        const q = R.pts;
+        if (!el.p || el.p.length <= 2) {
+          el.p = q.map((pt) => [Math.round(pt[0]), Math.round(pt[1])]);
+        }
+        const midIdx = Math.floor(el.p.length / 2);
+        const p1 = el.p[midIdx - 1];
+        const p2 = el.p[midIdx];
+        const newPt = [Math.round((p1[0] + p2[0]) / 2), Math.round((p1[1] + p2[1]) / 2)];
+        el.p.splice(midIdx, 0, newPt);
+        commit();
+        renderCanvas();
+        renderPropertiesPanel();
+        showToast("Waypoint added at center. Drag it to adjust!");
+      });
+      wpBtnRow.appendChild(btnAddWp);
+      if (customCount > 0) {
+        const btnResetWp = document.createElement("button");
+        btnResetWp.className = "btn";
+        btnResetWp.style.fontSize = "11px";
+        btnResetWp.style.padding = "5px 8px";
+        btnResetWp.textContent = "Reset to Auto";
+        btnResetWp.title = "Clear custom points and reset to clean automatic routing";
+        btnResetWp.addEventListener("click", () => {
+          const R = route(el, getElement);
+          const q = R.pts;
+          el.p = [q[0], q[q.length - 1]];
+          commit();
+          renderCanvas();
+          renderPropertiesPanel();
+          showToast("Reset to automatic routing");
+        });
+        wpBtnRow.appendChild(btnResetWp);
+      }
+      wpSec.appendChild(wpBtnRow);
+      container.appendChild(wpSec);
+      const portOptions = [
+        ["auto", "Auto (Optimal Middle)"],
+        ["top", "Top Middle Point"],
+        ["right", "Right Middle Point"],
+        ["bottom", "Bottom Middle Point"],
+        ["left", "Left Middle Point"]
+      ];
+      const aPortSelect = document.createElement("select");
+      aPortSelect.className = "prop-select";
+      portOptions.forEach(([val, label]) => {
+        const opt = document.createElement("option");
+        opt.value = val;
+        opt.textContent = label;
+        if ((el.aPort || "auto") === val) opt.selected = true;
+        aPortSelect.appendChild(opt);
+      });
+      aPortSelect.addEventListener("change", (e) => {
+        el.aPort = e.target.value;
+        commit();
+        renderCanvas();
+      });
+      container.appendChild(buildRow("Start Port", aPortSelect));
+      const bPortSelect = document.createElement("select");
+      bPortSelect.className = "prop-select";
+      portOptions.forEach(([val, label]) => {
+        const opt = document.createElement("option");
+        opt.value = val;
+        opt.textContent = label;
+        if ((el.bPort || "auto") === val) opt.selected = true;
+        bPortSelect.appendChild(opt);
+      });
+      bPortSelect.addEventListener("change", (e) => {
+        el.bPort = e.target.value;
+        commit();
+        renderCanvas();
+      });
+      container.appendChild(buildRow("End Port", bPortSelect));
+      const h1Select = document.createElement("select");
+      h1Select.className = "prop-select";
+      MARKER_OPTIONS.forEach(([val, label]) => {
+        const opt = document.createElement("option");
+        opt.value = val;
+        opt.textContent = label;
+        if (el.h1 === val) opt.selected = true;
+        h1Select.appendChild(opt);
+      });
+      h1Select.addEventListener("change", (e) => setProp("h1", e.target.value, true));
+      container.appendChild(buildRow("Start Arrow", h1Select));
+      const h2Select = document.createElement("select");
+      h2Select.className = "prop-select";
+      MARKER_OPTIONS.forEach(([val, label]) => {
+        const opt = document.createElement("option");
+        opt.value = val;
+        opt.textContent = label;
+        if (el.h2 === val) opt.selected = true;
+        h2Select.appendChild(opt);
+      });
+      h2Select.addEventListener("change", (e) => setProp("h2", e.target.value, true));
+      container.appendChild(buildRow("End Arrow", h2Select));
+      const labelSec = document.createElement("div");
+      labelSec.className = "line-label-section";
+      labelSec.style.margin = "10px 0";
+      labelSec.style.padding = "8px";
+      labelSec.style.borderRadius = "6px";
+      labelSec.style.background = "rgba(0, 0, 0, 0.02)";
+      labelSec.style.border = "1px solid rgba(0, 0, 0, 0.06)";
+      const labelSecHeading = document.createElement("div");
+      labelSecHeading.style.fontSize = "11px";
+      labelSecHeading.style.fontWeight = "600";
+      labelSecHeading.style.color = "var(--text-muted, #5a5a5a)";
+      labelSecHeading.style.marginBottom = "6px";
+      labelSecHeading.textContent = "Line Label & Position";
+      labelSec.appendChild(labelSecHeading);
+      const labelInput = document.createElement("input");
+      labelInput.className = "prop-input";
+      labelInput.placeholder = "e.g. POST /order, OIDC login...";
+      labelInput.value = el.label || "";
+      labelInput.addEventListener("input", (e) => {
+        el.label = e.target.value;
+        renderCanvas();
+      });
+      labelInput.addEventListener("change", () => commit());
+      labelSec.appendChild(buildRow("Label Text", labelInput));
+      const fsInput = document.createElement("input");
+      fsInput.type = "number";
+      fsInput.className = "prop-input";
+      fsInput.min = "7";
+      fsInput.max = "36";
+      fsInput.value = String(el.fs || el.labelFs || 10);
+      fsInput.addEventListener("input", (e) => {
+        el.fs = +e.target.value;
+        el.labelFs = +e.target.value;
+        renderCanvas();
+      });
+      fsInput.addEventListener("change", () => commit());
+      labelSec.appendChild(buildRow("Font Size", fsInput));
+      const posWrapper = document.createElement("div");
+      posWrapper.style.display = "flex";
+      posWrapper.style.alignItems = "center";
+      posWrapper.style.gap = "6px";
+      posWrapper.style.width = "100%";
+      const posRange = document.createElement("input");
+      posRange.type = "range";
+      posRange.className = "prop-range";
+      posRange.style.flex = "1";
+      posRange.min = "5";
+      posRange.max = "95";
+      posRange.step = "1";
+      const curRatio = el.lpRatio != null ? Math.round(el.lpRatio * 100) : 50;
+      posRange.value = String(curRatio);
+      const posVal = document.createElement("span");
+      posVal.style.fontSize = "10px";
+      posVal.style.minWidth = "30px";
+      posVal.textContent = `${curRatio}%`;
+      const btnResetPos = document.createElement("button");
+      btnResetPos.className = "btn btn-sm";
+      btnResetPos.textContent = "Center";
+      btnResetPos.title = "Reset text position to center";
+      btnResetPos.addEventListener("click", () => {
+        el.lpRatio = 0.5;
+        posRange.value = "50";
+        posVal.textContent = "50%";
+        commit();
+        renderCanvas();
+      });
+      posRange.addEventListener("input", (e) => {
+        el.lpRatio = +e.target.value / 100;
+        posVal.textContent = `${e.target.value}%`;
+        renderCanvas();
+      });
+      posRange.addEventListener("change", () => commit());
+      posWrapper.appendChild(posRange);
+      posWrapper.appendChild(posVal);
+      posWrapper.appendChild(btnResetPos);
+      labelSec.appendChild(buildRow("Along Line", posWrapper));
+      const offsetWrapper = document.createElement("div");
+      offsetWrapper.style.display = "flex";
+      offsetWrapper.style.gap = "6px";
+      offsetWrapper.style.alignItems = "center";
+      offsetWrapper.style.width = "100%";
+      const lxInput = document.createElement("input");
+      lxInput.type = "number";
+      lxInput.className = "prop-input";
+      lxInput.style.flex = "1";
+      lxInput.placeholder = "dX";
+      lxInput.title = "Horizontal offset";
+      lxInput.value = String(el.lx || 0);
+      lxInput.addEventListener("input", (e) => {
+        el.lx = +e.target.value;
+        renderCanvas();
+      });
+      lxInput.addEventListener("change", () => commit());
+      const lyInput = document.createElement("input");
+      lyInput.type = "number";
+      lyInput.className = "prop-input";
+      lyInput.style.flex = "1";
+      lyInput.placeholder = "dY";
+      lyInput.title = "Vertical offset";
+      lyInput.value = String(el.ly || 0);
+      lyInput.addEventListener("input", (e) => {
+        el.ly = +e.target.value;
+        renderCanvas();
+      });
+      lyInput.addEventListener("change", () => commit());
+      const btnResetOffset = document.createElement("button");
+      btnResetOffset.className = "btn btn-sm";
+      btnResetOffset.textContent = "Reset";
+      btnResetOffset.title = "Reset offset to (0, 0)";
+      btnResetOffset.addEventListener("click", () => {
+        el.lx = 0;
+        el.ly = 0;
+        lxInput.value = "0";
+        lyInput.value = "0";
+        commit();
+        renderCanvas();
+      });
+      offsetWrapper.appendChild(lxInput);
+      offsetWrapper.appendChild(lyInput);
+      offsetWrapper.appendChild(btnResetOffset);
+      labelSec.appendChild(buildRow("Offset (X, Y)", offsetWrapper));
+      container.appendChild(labelSec);
+    }
+    if (el.t === "text") {
+      const alignSelect = document.createElement("select");
+      alignSelect.className = "prop-select";
+      [
+        ["start", "Left"],
+        ["middle", "Center"],
+        ["end", "Right"]
+      ].forEach(([val, label]) => {
+        const opt = document.createElement("option");
+        opt.value = val;
+        opt.textContent = label;
+        if (el.anchor === val) opt.selected = true;
+        alignSelect.appendChild(opt);
+      });
+      alignSelect.addEventListener("change", (e) => setProp("anchor", e.target.value, true));
+      container.appendChild(buildRow("Align", alignSelect));
+    }
+    if (el.t === "legend") {
+      const legendSec = document.createElement("div");
+      legendSec.className = "inspector-section";
+      const legTitle = document.createElement("h4");
+      legTitle.className = "inspector-section-heading";
+      legTitle.textContent = "Legend Items";
+      legendSec.appendChild(legTitle);
+      (el.items || []).forEach((it, idx) => {
+        const legRow = document.createElement("div");
+        legRow.className = "legend-row";
+        const colInp = document.createElement("input");
+        colInp.type = "color";
+        colInp.className = "prop-color-input";
+        colInp.value = norm(it[0]).h;
+        colInp.addEventListener("input", (x) => {
+          it[0] = x.target.value;
+          renderCanvas();
+        });
+        colInp.addEventListener("change", () => commit());
+        const lblInp = document.createElement("input");
+        lblInp.className = "prop-input";
+        lblInp.value = it[1];
+        lblInp.addEventListener("input", (x) => {
+          it[1] = x.target.value;
+          renderCanvas();
+        });
+        lblInp.addEventListener("change", () => commit());
+        const delBtn2 = document.createElement("button");
+        delBtn2.className = "legend-delete-btn";
+        delBtn2.textContent = "\xD7";
+        delBtn2.title = "Remove item";
+        delBtn2.addEventListener("click", () => {
+          el.items.splice(idx, 1);
+          commit();
+          renderCanvas();
+          renderPropertiesPanel();
+        });
+        legRow.appendChild(colInp);
+        legRow.appendChild(lblInp);
+        legRow.appendChild(delBtn2);
+        legendSec.appendChild(legRow);
+      });
+      const addLegBtn = document.createElement("button");
+      addLegBtn.className = "btn btn-sm";
+      addLegBtn.textContent = "+ Add Item";
+      addLegBtn.addEventListener("click", () => {
+        el.items = el.items || [];
+        el.items.push([K.mu, "New Legend Item"]);
+        commit();
+        renderCanvas();
+        renderPropertiesPanel();
+      });
+      legendSec.appendChild(addLegBtn);
+      container.appendChild(legendSec);
+    }
+    const actionGroup = document.createElement("div");
+    actionGroup.className = "prop-button-group";
+    if (!isLine || el.label) {
+      const editBtn = document.createElement("button");
+      editBtn.className = "btn";
+      editBtn.textContent = "Edit Text";
+      editBtn.addEventListener("click", () => openInlineEditor(el));
+      actionGroup.appendChild(editBtn);
+    }
+    if (!isLine) {
+      const connBtn = document.createElement("button");
+      connBtn.className = "btn";
+      connBtn.textContent = "\u{1F517} Connect";
+      connBtn.title = "Click to connect to another component";
+      connBtn.addEventListener("click", () => {
+        state.connectSourceId = el.id;
+        state.connectHoverShape = null;
+        setTool("line");
+        showToast("Click target component to connect");
+        renderCanvas();
+      });
+      actionGroup.appendChild(connBtn);
+    }
+    if (isLine) {
+      const revBtn = document.createElement("button");
+      revBtn.className = "btn";
+      revBtn.textContent = "Reverse";
+      revBtn.addEventListener("click", () => {
+        [el.a, el.b] = [el.b, el.a];
+        [el.h1, el.h2] = [el.h2, el.h1];
+        el.p.reverse();
+        if (el.mid != null) el.mid = 1 - el.mid;
+        commit();
+        renderCanvas();
+      });
+      actionGroup.appendChild(revBtn);
+    }
+    const dupBtn = document.createElement("button");
+    dupBtn.className = "btn";
+    dupBtn.textContent = "Duplicate";
+    dupBtn.addEventListener("click", duplicateSelected);
+    actionGroup.appendChild(dupBtn);
+    const frontBtn = document.createElement("button");
+    frontBtn.className = "btn";
+    frontBtn.textContent = "Front";
+    frontBtn.addEventListener("click", () => changeZOrder(true));
+    actionGroup.appendChild(frontBtn);
+    const backBtn = document.createElement("button");
+    backBtn.className = "btn";
+    backBtn.textContent = "Back";
+    backBtn.addEventListener("click", () => changeZOrder(false));
+    actionGroup.appendChild(backBtn);
+    const delBtn = document.createElement("button");
+    delBtn.className = "btn btn-danger-soft";
+    delBtn.textContent = "Delete";
+    delBtn.addEventListener("click", deleteSelected);
+    actionGroup.appendChild(delBtn);
+    container.appendChild(actionGroup);
+    panel.appendChild(container);
+  }
+  function initPropertiesPanel() {
+    on("panel", renderPropertiesPanel);
+    renderPropertiesPanel();
+  }
+
+  // js/export.js
+  function getExportFilename(extension) {
+    const title = (state.diagramTitle || "diagram").trim();
+    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "diagram";
+    return `${slug}.${extension}`;
+  }
+  async function downloadFile(filename, content, mimeType = "text/plain") {
+    if (window.claude && typeof window.claude.use === "function") {
+      try {
+        const d = await window.claude.use("downloads");
+        if (d) {
+          await d.save({ filename, data: content });
+          showToast(`Saved ${filename}`);
+          return;
+        }
+      } catch (e) {
+        console.warn("Claude download failed, falling back to browser download", e);
+      }
+    }
+    const blob = content instanceof Blob ? content : new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 200);
+    showToast(`Exported ${filename}`);
+  }
+  function generateSVGString(scale = 1) {
+    const b = bounds(state.scene.els) || { x: 0, y: 0, w: 400, h: 300 };
+    const padding = 40;
+    const w = b.w + 2 * padding;
+    const h = b.h + 2 * padding;
+    markerDefs.clear();
+    const getEl = (id) => state.scene.els.find((x) => x.id === id);
+    const elementsBody = state.scene.els.map((el) => drawElement(el, state.scene.bg, getEl)).join("\n");
+    const defsContent = [...markerDefs.values()].join("\n");
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="${b.x - padding} ${b.y - padding} ${w} ${h}"
+     width="${w * scale}"
+     height="${h * scale}">
+  <defs>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap');
+      text { font-family: 'Geist', system-ui, -apple-system, sans-serif; }
+    </style>
+    ${defsContent}
+  </defs>
+  <rect x="${b.x - padding}" y="${b.y - padding}" width="${w}" height="${h}" fill="${state.scene.bg}"/>
+  ${elementsBody}
+</svg>`;
+  }
+  function exportJSON() {
+    const payload = {
+      title: state.diagramTitle || "Diagram",
+      bg: state.scene.bg,
+      els: state.scene.els
+    };
+    const jsonStr = JSON.stringify(payload, null, 2);
+    downloadFile(getExportFilename("json"), jsonStr, "application/json");
+  }
+  function exportSVG() {
+    const svgStr = generateSVGString(1);
+    downloadFile(getExportFilename("svg"), svgStr, "image/svg+xml");
+  }
+  function exportPNG(scale = 2) {
+    const svgStr = generateSVGString(scale);
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0);
+      canvas.toBlob((blob) => {
+        if (blob) {
+          downloadFile(getExportFilename("png"), blob, "image/png");
+        } else {
+          showToast("PNG generation failed");
+        }
+      }, "image/png");
+    };
+    img.onerror = () => {
+      showToast("Failed to render PNG image");
+    };
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr);
+  }
+  function exportHTML() {
+    const svgStr = generateSVGString(1);
+    const htmlContent = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${esc(state.diagramTitle || "Exported Diagram")}</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap">
+  <style>
+    body {
+      margin: 0;
+      padding: 2rem;
+      background: ${state.scene.bg};
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      box-sizing: border-box;
+      font-family: 'Geist', system-ui, sans-serif;
+    }
+    .diagram-container {
+      max-width: 1400px;
+      width: 100%;
+      background: #ffffff;
+      padding: 1.5rem;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    }
+    svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="diagram-container">
+    ${svgStr}
+  </div>
+</body>
+</html>`;
+    downloadFile("diagram.html", htmlContent, "text/html");
+  }
+  function parseSvgPath(d) {
+    if (!d) return [];
+    const cmdRegex = /([a-df-z])([^a-df-z]*)/gi;
+    const rawPoints = [];
+    let cx2 = 0, cy = 0;
+    let match;
+    while ((match = cmdRegex.exec(d)) !== null) {
+      const type = match[1];
+      const rawArgs = match[2].trim();
+      const args = rawArgs.length ? rawArgs.split(/[\s,]+/).filter(Boolean).map(Number) : [];
+      switch (type) {
+        case "M":
+          for (let i = 0; i < args.length; i += 2) {
+            cx2 = args[i];
+            cy = args[i + 1];
+            rawPoints.push([cx2, cy]);
+          }
+          break;
+        case "m":
+          for (let i = 0; i < args.length; i += 2) {
+            cx2 += args[i];
+            cy += args[i + 1];
+            rawPoints.push([cx2, cy]);
+          }
+          break;
+        case "L":
+          for (let i = 0; i < args.length; i += 2) {
+            cx2 = args[i];
+            cy = args[i + 1];
+            rawPoints.push([cx2, cy]);
+          }
+          break;
+        case "l":
+          for (let i = 0; i < args.length; i += 2) {
+            cx2 += args[i];
+            cy += args[i + 1];
+            rawPoints.push([cx2, cy]);
+          }
+          break;
+        case "H":
+          for (const x of args) {
+            cx2 = x;
+            rawPoints.push([cx2, cy]);
+          }
+          break;
+        case "h":
+          for (const dx of args) {
+            cx2 += dx;
+            rawPoints.push([cx2, cy]);
+          }
+          break;
+        case "V":
+          for (const y of args) {
+            cy = y;
+            rawPoints.push([cx2, cy]);
+          }
+          break;
+        case "v":
+          for (const dy of args) {
+            cy += dy;
+            rawPoints.push([cx2, cy]);
+          }
+          break;
+        case "Q":
+          for (let i = 0; i < args.length; i += 4) {
+            const cpx = args[i];
+            const cpy = args[i + 1];
+            cx2 = args[i + 2];
+            cy = args[i + 3];
+            rawPoints.push([cpx, cpy]);
+            rawPoints.push([cx2, cy]);
+          }
+          break;
+        case "q":
+          for (let i = 0; i < args.length; i += 4) {
+            const cpx = cx2 + args[i];
+            const cpy = cy + args[i + 1];
+            cx2 += args[i + 2];
+            cy += args[i + 3];
+            rawPoints.push([cpx, cpy]);
+            rawPoints.push([cx2, cy]);
+          }
+          break;
+        case "C":
+          for (let i = 0; i < args.length; i += 6) {
+            cx2 = args[i + 4];
+            cy = args[i + 5];
+            rawPoints.push([cx2, cy]);
+          }
+          break;
+        case "c":
+          for (let i = 0; i < args.length; i += 6) {
+            cx2 += args[i + 4];
+            cy += args[i + 5];
+            rawPoints.push([cx2, cy]);
+          }
+          break;
+        case "Z":
+        case "z":
+          if (rawPoints.length > 0) {
+            rawPoints.push([rawPoints[0][0], rawPoints[0][1]]);
+          }
+          break;
+      }
+    }
+    return cleanPolyPoints(rawPoints);
+  }
+  function cleanPolyPoints(p) {
+    if (p.length <= 2) return p;
+    const out = [p[0]];
+    for (let i = 1; i < p.length - 1; i++) {
+      const prev = out[out.length - 1];
+      const curr = p[i];
+      const next = p[i + 1];
+      const isSmallSegment = Math.hypot(curr[0] - prev[0], curr[1] - prev[1]) <= 12;
+      const isOrthogonalTurn = prev[1] === curr[1] && curr[0] === next[0] || prev[0] === curr[0] && curr[1] === next[1];
+      if (isSmallSegment && isOrthogonalTurn) {
+        out.pop();
+        out.push([curr[0], curr[1]]);
+        continue;
+      }
+      const cross = (curr[0] - prev[0]) * (next[1] - curr[1]) - (curr[1] - prev[1]) * (next[0] - curr[0]);
+      if (Math.abs(cross) < 1e-3) {
+        continue;
+      }
+      out.push(curr);
+    }
+    out.push(p[p.length - 1]);
+    return out;
+  }
+  function distToBox2(p, b) {
+    const dx = Math.max(b.x - p[0], 0, p[0] - (b.x + b.w));
+    const dy = Math.max(b.y - p[1], 0, p[1] - (b.y + b.h));
+    return Math.hypot(dx, dy);
+  }
+  function parseSvgElements(svgDoc, htmlDoc = null) {
+    const allNodes = [...svgDoc.querySelectorAll("*")].filter(
+      (n) => !n.closest("defs,marker,style,script,title,desc,foreignObject")
+    );
+    const getAttr = (n, a, d = "") => n.getAttribute(a) || d;
+    const getNum = (n, a, d = 0) => {
+      const v = parseFloat(n.getAttribute(a));
+      return isNaN(v) ? d : v;
+    };
+    const normHex = (c) => (c || "").toLowerCase().trim();
+    let bg = "#fafbfc";
+    const bgRect = allNodes.find(
+      (n) => n.localName === "rect" && (/%/.test(getAttr(n, "width")) || getNum(n, "width") >= 1e3 && getNum(n, "height") >= 500)
+    );
+    if (bgRect) {
+      const f = getAttr(bgRect, "fill");
+      if (f && f !== "none") bg = f;
+      bgRect._consumed = true;
+    }
+    const legendItems = [];
+    let legendX = 1e9, legendY = 1e9;
+    allNodes.forEach((n, idx) => {
+      if (n._consumed || n.localName !== "rect") return;
+      const w = getNum(n, "width");
+      const h = getNum(n, "height");
+      const x = getNum(n, "x");
+      const y = getNum(n, "y");
+      const fill = getAttr(n, "fill");
+      if (w > 0 && w <= 22 && h > 0 && h <= 22 && fill && fill !== "none" && normHex(fill) !== normHex(bg)) {
+        for (let j = idx + 1; j < Math.min(allNodes.length, idx + 4); j++) {
+          const next = allNodes[j];
+          if (next.localName === "text" && !next._consumed) {
+            const tx = getNum(next, "x");
+            const ty = getNum(next, "y");
+            if (tx >= x + w && tx <= x + 350 && Math.abs(ty - (y + h / 2)) < 22) {
+              legendItems.push([fill, next.textContent.trim()]);
+              n._consumed = true;
+              next._consumed = true;
+              legendX = Math.min(legendX, x);
+              legendY = Math.min(legendY, y);
+              break;
+            }
+          }
+        }
+      }
+    });
+    const out = [];
+    if (legendItems.length >= 2) {
+      out.push({
+        t: "legend",
+        id: nid(),
+        x: legendX,
+        y: legendY,
+        items: legendItems
+      });
+    }
+    allNodes.forEach((n, idx) => {
+      if (n._consumed) return;
+      if (n.localName === "line" || n.localName === "path") {
+        for (let j = idx + 1; j < Math.min(allNodes.length, idx + 4); j++) {
+          const next = allNodes[j];
+          if (next._consumed) continue;
+          if (next.localName === "rect") {
+            const h = getNum(next, "height");
+            if (h <= 20) {
+              next._consumed = true;
+            }
+          } else if (next.localName === "text") {
+            const textVal = next.textContent.trim();
+            if (textVal) {
+              n._label = textVal;
+              next._consumed = true;
+              break;
+            }
+          } else {
+            break;
+          }
+        }
+      }
+    });
+    const boxes = [];
+    allNodes.forEach((n, idx) => {
+      if (n._consumed || n.localName !== "rect") return;
+      const w = getNum(n, "width");
+      const h = getNum(n, "height");
+      const x = getNum(n, "x");
+      const y = getNum(n, "y");
+      if (h <= 18 && (normHex(getAttr(n, "fill")) === normHex(bg) || !getAttr(n, "fill") || getAttr(n, "fill") === "none")) {
+        n._consumed = true;
+        return;
+      }
+      const isZone = w * h >= 4e4;
+      const rx = getNum(n, "rx");
+      const shape = isZone ? "zone" : rx >= h / 2 - 2 && h < 80 ? "round" : "rect";
+      const boxObj = {
+        t: "box",
+        id: nid(),
+        _order: idx,
+        shape,
+        x,
+        y,
+        w,
+        h,
+        text: "",
+        fill: getAttr(n, "fill", "none"),
+        stroke: getAttr(n, "stroke", "#1e293b"),
+        sw: getNum(n, "stroke-width", 1.2),
+        fs: 12,
+        tc: "#1e293b",
+        dash: getAttr(n, "stroke-dasharray") ? "dashed" : "",
+        _isZone: isZone,
+        _childTexts: []
+      };
+      if (isZone) {
+        for (let j = idx + 1; j < Math.min(allNodes.length, idx + 4); j++) {
+          const next = allNodes[j];
+          if (next._consumed) continue;
+          if (next.localName === "rect") {
+            const nh = getNum(next, "height");
+            if (nh <= 22) next._consumed = true;
+          } else if (next.localName === "text") {
+            const tx = getNum(next, "x");
+            const ty = getNum(next, "y");
+            if (tx >= x && tx <= x + w && ty >= y && ty <= y + 60) {
+              boxObj.text = next.textContent.trim();
+              next._consumed = true;
+              break;
+            }
+          }
+        }
+      }
+      n._consumed = true;
+      boxes.push(boxObj);
+    });
+    allNodes.forEach((t) => {
+      if (t._consumed || t.localName !== "text") return;
+      const tx = getNum(t, "x");
+      const ty = getNum(t, "y");
+      let bestBox = null;
+      let minArea = 1e12;
+      boxes.filter((b) => !b._isZone).forEach((b) => {
+        if (tx >= b.x - 6 && tx <= b.x + b.w + 6 && ty >= b.y - 6 && ty <= b.y + b.h + 12) {
+          const area = b.w * b.h;
+          if (area < minArea) {
+            minArea = area;
+            bestBox = b;
+          }
+        }
+      });
+      if (bestBox) {
+        bestBox._childTexts.push(t);
+        t._consumed = true;
+      }
+    });
+    boxes.forEach((b) => {
+      if (!b._isZone) {
+        b._childTexts.sort((a, b2) => getNum(a, "y") - getNum(b2, "y"));
+        b.text = b._childTexts.map((ct) => ct.textContent.trim()).join("\n");
+        if (b._childTexts[0]) {
+          b.fs = getNum(b._childTexts[0], "font-size", 12);
+          b.tc = getAttr(b._childTexts[0], "fill", "#1e293b");
+        }
+      }
+      delete b._childTexts;
+      delete b._isZone;
+      out.push(b);
+    });
+    const regularBoxes = out.filter((e) => e.t === "box" && e.shape !== "zone");
+    allNodes.forEach((n, idx) => {
+      if (n._consumed || n.localName !== "line" && n.localName !== "path") return;
+      let pts = [];
+      if (n.localName === "line") {
+        pts = [
+          [getNum(n, "x1"), getNum(n, "y1")],
+          [getNum(n, "x2"), getNum(n, "y2")]
+        ];
+      } else {
+        pts = parseSvgPath(getAttr(n, "d"));
+      }
+      if (pts.length < 2) return;
+      let startBox = null, endBox = null;
+      let minStartDist = 26, minEndDist = 26;
+      const startPt = pts[0];
+      const endPt = pts[pts.length - 1];
+      regularBoxes.forEach((b) => {
+        const d1 = distToBox2(startPt, b);
+        if (d1 < minStartDist) {
+          minStartDist = d1;
+          startBox = b;
+        }
+        const d2 = distToBox2(endPt, b);
+        if (d2 < minEndDist) {
+          minEndDist = d2;
+          endBox = b;
+        }
+      });
+      const isOrthogonal = pts.every((pt, i) => {
+        if (i === 0) return true;
+        const prev = pts[i - 1];
+        return Math.abs(pt[0] - prev[0]) < 1.5 || Math.abs(pt[1] - prev[1]) < 1.5;
+      });
+      const routeType = pts.length === 2 ? "straight" : isOrthogonal ? "elbow" : "straight";
+      out.push({
+        t: "line",
+        id: nid(),
+        _order: idx,
+        route: routeType,
+        p: pts,
+        a: startBox ? startBox.id : null,
+        b: endBox ? endBox.id : null,
+        stroke: getAttr(n, "stroke", "#64748b"),
+        sw: getNum(n, "stroke-width", 1.2),
+        dash: getAttr(n, "stroke-dasharray") ? "dashed" : "",
+        h1: n.hasAttribute("marker-start") ? "arrow" : "none",
+        h2: n.hasAttribute("marker-end") ? "arrow" : "none",
+        label: n._label || "",
+        mid: 0.5
+      });
+    });
+    allNodes.forEach((t, idx) => {
+      if (t._consumed || t.localName !== "text") return;
+      const txt = t.textContent.trim();
+      if (!txt) return;
+      out.push({
+        t: "text",
+        id: nid(),
+        _order: idx,
+        x: getNum(t, "x"),
+        y: getNum(t, "y"),
+        text: txt,
+        fs: getNum(t, "font-size", 12),
+        tc: getAttr(t, "fill", "#1e293b"),
+        anchor: getAttr(t, "text-anchor", "start"),
+        mono: /mono/i.test(getAttr(t, "font-family")) ? 1 : 0,
+        bold: getNum(t, "font-weight", 400) >= 600 ? 1 : 0
+      });
+    });
+    let eyebrowText = "";
+    let titleText = "";
+    if (htmlDoc) {
+      const eyebrowEl = htmlDoc.querySelector('.eyebrow, [class*="eyebrow"], p.eyebrow, span.eyebrow');
+      if (eyebrowEl) eyebrowText = eyebrowEl.textContent.trim();
+      const h1El = htmlDoc.querySelector('h1, h2, [class*="title"]:not(svg *), header h1');
+      if (h1El) {
+        titleText = h1El.textContent.trim();
+      } else if (htmlDoc.title && !/^(Untitled|Diagram|Exported)/i.test(htmlDoc.title)) {
+        titleText = htmlDoc.title.split("\u2014")[0].split("-")[0].trim();
+      }
+    }
+    if (!titleText) {
+      const svgTitle = svgDoc.querySelector("title");
+      if (svgTitle && svgTitle.textContent.trim()) {
+        titleText = svgTitle.textContent.trim();
+      }
+    }
+    if (titleText) {
+      setDiagramTitle(titleText);
+    }
+    if (eyebrowText || titleText) {
+      const minX = boxes.length ? Math.min(...boxes.map((b) => b.x)) : 30;
+      const minY = boxes.length ? Math.min(...boxes.map((b) => b.y)) : 100;
+      const startX = Math.max(30, minX);
+      const occupiedTopLeft = boxes.some((b) => b.x < startX + 380 && b.y < 120);
+      let eyebrowY = 45;
+      let titleY = 76;
+      if (occupiedTopLeft) {
+        if (minY >= 100) {
+          eyebrowY = Math.max(20, minY - 60);
+          titleY = eyebrowY + 28;
+        } else {
+          eyebrowY = minY - 55;
+          titleY = minY - 25;
+        }
+      }
+      if (eyebrowText) {
+        out.push({
+          t: "text",
+          id: nid(),
+          _order: -20,
+          x: startX,
+          y: eyebrowY,
+          text: eyebrowText,
+          fs: 11,
+          tc: "#5a5a5a",
+          anchor: "start",
+          mono: 1,
+          bold: 1
+        });
+      }
+      if (titleText) {
+        out.push({
+          t: "text",
+          id: nid(),
+          _order: -19,
+          x: startX,
+          y: titleY,
+          text: titleText,
+          fs: 18,
+          tc: "#1a1a1a",
+          anchor: "start",
+          mono: 0,
+          bold: 1
+        });
+      }
+    }
+    out.sort((a, b) => (a._order || 0) - (b._order || 0));
+    out.forEach((e) => delete e._order);
+    return { bg, els: out };
+  }
+  function importDiagramFromText(rawText) {
+    const trimmed = rawText.trim();
+    try {
+      if (trimmed.startsWith("{")) {
+        const parsed = JSON.parse(trimmed);
+        if (parsed.els && Array.isArray(parsed.els)) {
+          if (parsed.title) setDiagramTitle(parsed.title);
+          loadScene(parsed);
+          showToast(`Imported ${parsed.els.length} elements from JSON`);
+          return;
+        }
+      }
+      const doc = new DOMParser().parseFromString(trimmed, "text/html");
+      const svgEl = doc.querySelector("svg");
+      if (!svgEl) {
+        showToast("No valid diagram SVG or JSON found");
+        return;
+      }
+      const scene = parseSvgElements(svgEl, doc);
+      loadScene(scene);
+      const hasHtmlContent = doc.querySelector("body p, body h1, body div");
+      showToast(`Imported ${scene.els.length} elements from ${hasHtmlContent ? "HTML" : "SVG"}`);
+    } catch (err) {
+      console.error("Import failed", err);
+      showToast("Could not parse diagram file");
+    }
+  }
+
+  // js/app.js
+  function initApp() {
+    initCanvasEvents();
+    on("render", renderCanvas);
+    initPalette();
+    initPropertiesPanel();
+    bindTopbarControls();
+    bindKeyboardShortcuts();
+    bindFloatingControls();
+    bindCollapsibleSidebar();
+    loadScene({
+      bg: "#faf9f7",
+      theme: "red-focus",
+      els: TEMPLATES.Architecture()
+    });
+    const savedTheme = localStorage.getItem("diagram_editor_theme") || "light";
+    document.documentElement.setAttribute("data-theme", savedTheme);
+    updateThemeToggleIcon(savedTheme);
+    window.__diagramStudioLoaded = true;
+  }
+  function bindTopbarControls() {
+    const titleInput = document.getElementById("diagram-title-input");
+    if (titleInput) {
+      titleInput.addEventListener("input", (e) => {
+        state.diagramTitle = e.target.value || "Untitled Diagram";
+      });
+      titleInput.addEventListener("blur", () => {
+        if (!titleInput.value.trim()) {
+          titleInput.value = "Untitled Diagram";
+          state.diagramTitle = "Untitled Diagram";
+        }
+      });
+      titleInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          titleInput.blur();
+        }
+      });
+    }
+    const btnNew = document.getElementById("btn-new-diagram");
+    if (btnNew) {
+      btnNew.addEventListener("click", () => {
+        loadScene({ bg: "#faf9f7", els: [] });
+        showToast("Created new empty canvas");
+      });
+    }
+    const btnOpen = document.getElementById("btn-open-file");
+    const fileInput = document.getElementById("file-input-hidden");
+    if (btnOpen && fileInput) {
+      btnOpen.addEventListener("click", () => fileInput.click());
+      fileInput.addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (file) {
+          file.text().then(importDiagramFromText);
+        }
+        fileInput.value = "";
+      });
+    }
+    window.addEventListener("dragover", (e) => e.preventDefault());
+    window.addEventListener("drop", (e) => {
+      e.preventDefault();
+      const file = e.dataTransfer.files[0];
+      if (file) {
+        file.text().then(importDiagramFromText);
+      }
+    });
+    const exportDropdown = document.getElementById("export-dropdown-wrapper");
+    const btnExportToggle = document.getElementById("btn-export-toggle");
+    if (exportDropdown && btnExportToggle) {
+      btnExportToggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        exportDropdown.classList.toggle("open");
+      });
+      document.addEventListener("click", () => {
+        exportDropdown.classList.remove("open");
+      });
+    }
+    const btnExportJSON = document.getElementById("btn-export-json");
+    const btnExportSVG = document.getElementById("btn-export-svg");
+    const btnExportPNG = document.getElementById("btn-export-png");
+    const btnExportHTML = document.getElementById("btn-export-html");
+    if (btnExportJSON) btnExportJSON.addEventListener("click", exportJSON);
+    if (btnExportSVG) btnExportSVG.addEventListener("click", exportSVG);
+    if (btnExportPNG) btnExportPNG.addEventListener("click", () => exportPNG(2));
+    if (btnExportHTML) btnExportHTML.addEventListener("click", exportHTML);
+    const btnChangeTheme = document.getElementById("btn-change-theme");
+    const themeDropdownWrapper = document.getElementById("theme-dropdown-wrapper");
+    const themeDropdownMenu = document.getElementById("theme-dropdown-menu");
+    const themeBtnSwatch = document.getElementById("theme-btn-swatch");
+    const themeBtnLabel = document.getElementById("theme-btn-label");
+    function updateThemeButtonUI(theme) {
+      if (!theme) return;
+      if (themeBtnSwatch) themeBtnSwatch.style.background = theme.primary;
+      if (themeBtnLabel) themeBtnLabel.textContent = `Theme: ${theme.name}`;
+      if (themeDropdownMenu) {
+        themeDropdownMenu.querySelectorAll(".theme-menu-item").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.themeId === theme.id);
+        });
+      }
+    }
+    if (themeDropdownMenu) {
+      themeDropdownMenu.innerHTML = "";
+      const active = getActiveTheme();
+      COLOR_THEMES.forEach((t) => {
+        const item = document.createElement("button");
+        item.className = "theme-menu-item" + (t.id === active.id ? " active" : "");
+        item.dataset.themeId = t.id;
+        item.innerHTML = `
+        <span style="font-weight:600;">${t.name}</span>
+        <div class="theme-menu-dots">
+          <span class="theme-menu-dot" style="background:${t.primary}" title="Primary: ${t.primary}"></span>
+          <span class="theme-menu-dot" style="background:${t.secondary}" title="Secondary: ${t.secondary}"></span>
+          <span class="theme-menu-dot" style="background:${t.ink}" title="Ink: ${t.ink}"></span>
+          <span class="theme-menu-dot" style="background:${t.bg}" title="BG: ${t.bg}"></span>
+        </div>
+      `;
+        item.addEventListener("click", () => {
+          applyColorTheme(t);
+          updateThemeButtonUI(t);
+          if (themeDropdownWrapper) themeDropdownWrapper.classList.remove("open");
+          showToast(`Theme changed to "${t.name}"`);
+        });
+        themeDropdownMenu.appendChild(item);
+      });
+    }
+    if (btnChangeTheme && themeDropdownWrapper) {
+      btnChangeTheme.addEventListener("click", (e) => {
+        e.stopPropagation();
+        themeDropdownWrapper.classList.toggle("open");
+        if (exportDropdown) exportDropdown.classList.remove("open");
+      });
+      document.addEventListener("click", (e) => {
+        if (!themeDropdownWrapper.contains(e.target)) {
+          themeDropdownWrapper.classList.remove("open");
+        }
+      });
+    }
+    on("theme-change", updateThemeButtonUI);
+    updateThemeButtonUI(getActiveTheme());
+    const btnThemeToggle = document.getElementById("btn-theme-toggle");
+    if (btnThemeToggle) {
+      btnThemeToggle.addEventListener("click", () => {
+        const currentTheme = document.documentElement.getAttribute("data-theme") || "light";
+        const newTheme = currentTheme === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", newTheme);
+        localStorage.setItem("diagram_editor_theme", newTheme);
+        updateThemeToggleIcon(newTheme);
+        renderCanvas();
+      });
+    }
+  }
+  function bindCollapsibleSidebar() {
+    const sidebar = document.getElementById("sidebar-palette");
+    const btnCollapse = document.getElementById("btn-collapse-sidebar");
+    const btnExpand = document.getElementById("btn-expand-sidebar");
+    function setSidebarCollapsed(collapse) {
+      if (!sidebar) return;
+      sidebar.classList.toggle("collapsed", collapse);
+      localStorage.setItem("diagram_sidebar_collapsed", collapse ? "1" : "0");
+      setTimeout(() => {
+        renderCanvas();
+      }, 240);
+    }
+    if (btnCollapse) {
+      btnCollapse.addEventListener("click", () => setSidebarCollapsed(true));
+    }
+    if (btnExpand) {
+      btnExpand.addEventListener("click", () => setSidebarCollapsed(false));
+    }
+    if (localStorage.getItem("diagram_sidebar_collapsed") === "1") {
+      setSidebarCollapsed(true);
+    }
+  }
+  function updateThemeToggleIcon(theme) {
+    const btn = document.getElementById("btn-theme-toggle");
+    if (!btn) return;
+    if (theme === "dark") {
+      btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
+      btn.title = "Switch to Light Mode";
+    } else {
+      btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+      btn.title = "Switch to Dark Mode";
+    }
+  }
+  function bindFloatingControls() {
+    const btnUndo = document.getElementById("btn-undo");
+    const btnRedo = document.getElementById("btn-redo");
+    const btnZoomIn = document.getElementById("btn-zoom-in");
+    const btnZoomOut = document.getElementById("btn-zoom-out");
+    const btnFit = document.getElementById("btn-zoom-fit");
+    if (btnUndo) btnUndo.addEventListener("click", undo);
+    if (btnRedo) btnRedo.addEventListener("click", redo);
+    if (btnZoomIn) btnZoomIn.addEventListener("click", () => zoomCanvas(1.2));
+    if (btnZoomOut) btnZoomOut.addEventListener("click", () => zoomCanvas(1 / 1.2));
+    if (btnFit) btnFit.addEventListener("click", fitToScreen);
+  }
+  function bindKeyboardShortcuts() {
+    window.addEventListener("keydown", (e) => {
+      if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+      const isCtrlOrMeta = e.ctrlKey || e.metaKey;
+      const key = e.key.toLowerCase();
+      if (key === " ") {
+        state.spacePressed = true;
+        e.preventDefault();
+        return;
+      }
+      if (isCtrlOrMeta && key === "z") {
+        e.preventDefault();
+        if (e.shiftKey) {
+          redo();
+        } else {
+          undo();
+        }
+        return;
+      }
+      if (isCtrlOrMeta && key === "y") {
+        e.preventDefault();
+        redo();
+        return;
+      }
+      if (isCtrlOrMeta && key === "d") {
+        e.preventDefault();
+        duplicateSelected();
+        return;
+      }
+      if (isCtrlOrMeta && key === "a") {
+        e.preventDefault();
+        state.selectedIds = new Set(state.scene.els.map((el) => el.id));
+        renderCanvas();
+        emit("panel");
+        return;
+      }
+      if (key === "delete" || key === "backspace") {
+        e.preventDefault();
+        deleteSelected();
+        return;
+      }
+      if (key === "escape") {
+        state.selectedIds = /* @__PURE__ */ new Set();
+        setTool("sel");
+        renderCanvas();
+        emit("panel");
+        return;
+      }
+      if (isCtrlOrMeta && key === "b" || key === "\\") {
+        e.preventDefault();
+        const sidebar = document.getElementById("sidebar-palette");
+        if (sidebar) {
+          const isCollapsed = sidebar.classList.contains("collapsed");
+          sidebar.classList.toggle("collapsed", !isCollapsed);
+          localStorage.setItem("diagram_sidebar_collapsed", !isCollapsed ? "1" : "0");
+          setTimeout(() => renderCanvas(), 240);
+          showToast(!isCollapsed ? "Sidebar collapsed" : "Sidebar expanded");
+        }
+        return;
+      }
+      if (key === "[" || key === "]") {
+        changeZOrder(key === "]");
+        return;
+      }
+      if (!isCtrlOrMeta) {
+        if (key === "v") setTool("sel");
+        else if (key === "l") {
+          const selected = getSelectedElements().filter((e2) => e2.t !== "line");
+          if (selected.length === 2) {
+            connectElements(selected[0].id, selected[1].id);
+          } else if (selected.length === 1) {
+            state.connectSourceId = selected[0].id;
+            state.connectHoverShape = null;
+            setTool("line");
+            showToast("Selected component. Click target component to connect.");
+            renderCanvas();
+          } else {
+            setTool("line");
+          }
+        } else if (key === "t") setTool("text");
+        else if (key === "z") setTool("zone");
+      }
+      if (key.startsWith("arrow") && state.selectedIds.size > 0) {
+        e.preventDefault();
+        const step = e.shiftKey ? 20 : 4;
+        const dx = key === "arrowleft" ? -step : key === "arrowright" ? step : 0;
+        const dy = key === "arrowup" ? -step : key === "arrowdown" ? step : 0;
+        state.scene.els.forEach((el) => {
+          if (state.selectedIds.has(el.id)) {
+            if (el.p) {
+              el.p = el.p.map((pt) => [pt[0] + dx, pt[1] + dy]);
+            } else {
+              el.x += dx;
+              el.y += dy;
+            }
+          }
+        });
+        commit();
+        renderCanvas();
+      }
+    });
+    window.addEventListener("keyup", (e) => {
+      if (e.key === " ") {
+        state.spacePressed = false;
+      }
+    });
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initApp);
+  } else {
+    initApp();
+  }
+})();

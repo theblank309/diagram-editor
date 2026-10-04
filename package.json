@@ -1,0 +1,28 @@
+{
+  "name": "diagram-editor",
+  "version": "2.0.0",
+  "type": "module",
+  "description": "Professional diagram editor for Architecture, Flowchart, Sequence, ER, Timeline, High-Level, Process, UML Class, and Database Schema",
+  "scripts": {
+    "start": "npx serve .",
+    "dev": "npx serve .",
+    "build": "npx esbuild js/app.js --bundle --outfile=dist/bundle.js"
+  },
+  "keywords": [
+    "diagram",
+    "architecture",
+    "flowchart",
+    "sequence",
+    "er-diagram",
+    "timeline",
+    "c4-model",
+    "bpmn",
+    "uml-class",
+    "database-schema"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "jsdom": "^24.1.3"
+  }
+}
