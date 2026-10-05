@@ -11,7 +11,7 @@ export const markerDefs = new Map();
 /**
  * Generate marker ID and store <marker> element in defs cache
  */
-export function getMarkerId(type, color, canvasBg = '#fafbfc') {
+export function getMarkerId(type, color, canvasBg = '#faf9f7') {
   if (!type || type === 'none' || !MKD[type]) return null;
   const safeColor = color.replace(/[^\w]/g, '');
   const id = `marker_${type}_${safeColor}`;
@@ -920,7 +920,7 @@ export function renderOverlayUI(elements, selectedSet, viewport, state) {
 
       portItems.forEach(p => {
         const pr = p.isMid ? prMid : prSide;
-        out += `<circle data-hd="port" data-id="${el.id}" data-port="${p.id}" cx="${p.x}" cy="${p.y}" r="${pr}" fill="#ffffff" stroke="#eb6c36" stroke-width="${psw}" style="cursor:crosshair" title="Connect from ${p.label}"/>`;
+        out += `<circle data-hd="port" data-id="${el.id}" data-port="${p.id}" cx="${p.x}" cy="${p.y}" r="${pr}" fill="#ffffff" stroke="${K.ac}" stroke-width="${psw}" style="cursor:crosshair" title="Connect from ${p.label}"/>`;
       });
     }
 
@@ -945,14 +945,14 @@ export function renderOverlayUI(elements, selectedSet, viewport, state) {
         const my = (q[i][1] + q[i + 1][1]) / 2;
         out += `<g data-hd="ins" data-i="${i}" style="cursor:copy" title="Click or drag to add waypoint">
           <circle cx="${mx}" cy="${my}" r="${12 * invZoom}" fill="transparent"/>
-          <circle cx="${mx}" cy="${my}" r="${5.5 * invZoom}" fill="#ffffff" stroke="#eb6c36" stroke-width="${1.5 * invZoom}"/>
-          <path d="M${mx - 2.5 * invZoom},${my} h${5 * invZoom} M${mx},${my - 2.5 * invZoom} v${5 * invZoom}" stroke="#eb6c36" stroke-width="${1.5 * invZoom}" stroke-linecap="round" pointer-events="none"/>
+          <circle cx="${mx}" cy="${my}" r="${5.5 * invZoom}" fill="#ffffff" stroke="${K.ac}" stroke-width="${1.5 * invZoom}"/>
+          <path d="M${mx - 2.5 * invZoom},${my} h${5 * invZoom} M${mx},${my - 2.5 * invZoom} v${5 * invZoom}" stroke="${K.ac}" stroke-width="${1.5 * invZoom}" stroke-linecap="round" pointer-events="none"/>
         </g>`;
       }
 
       // 4. Default Orthogonal Midpoint Shift (when in auto 2-point mode)
       if (q.length === 4 && R.mh && (!el.p || el.p.length <= 2)) {
-        out += `<circle data-hd="m" cx="${R.mh[0]}" cy="${R.mh[1]}" r="${4.5 * invZoom}" fill="#eb6c36" stroke="#ffffff" stroke-width="${1.2 * invZoom}" style="cursor:move" title="Drag to adjust elbow trunk position"/>`;
+        out += `<circle data-hd="m" cx="${R.mh[0]}" cy="${R.mh[1]}" r="${4.5 * invZoom}" fill="${K.ac}" stroke="#ffffff" stroke-width="${1.2 * invZoom}" style="cursor:move" title="Drag to adjust elbow trunk position"/>`;
       }
 
       // 5. Line Label Position & Move Handle
@@ -960,8 +960,8 @@ export function renderOverlayUI(elements, selectedSet, viewport, state) {
         const lx = R.lp[0] + (el.lx || 0);
         const ly = R.lp[1] + (el.ly || 0);
         out += `<g data-hd="label" data-id="${el.id}" style="cursor:move" title="Drag to reposition text along/off line">
-          <circle cx="${lx}" cy="${ly}" r="${7 * invZoom}" fill="#ffffff" stroke="#c8102e" stroke-width="${1.6 * invZoom}"/>
-          <text x="${lx}" y="${ly + 3 * invZoom}" text-anchor="middle" font-family="${F2}" font-size="${8 * invZoom}" font-weight="700" fill="#c8102e" pointer-events="none">T</text>
+          <circle cx="${lx}" cy="${ly}" r="${7 * invZoom}" fill="#ffffff" stroke="${K.ac}" stroke-width="${1.6 * invZoom}"/>
+          <text x="${lx}" y="${ly + 3 * invZoom}" text-anchor="middle" font-family="${F2}" font-size="${8 * invZoom}" font-weight="700" fill="${K.ac}" pointer-events="none">T</text>
         </g>`;
       }
     }
@@ -973,8 +973,8 @@ export function renderOverlayUI(elements, selectedSet, viewport, state) {
     if (srcEl) {
       const r = G(srcEl);
       const cx = r.x + r.w / 2;      const cy = r.y + r.h / 2;
-      out += `<rect x="${r.x - 4 * invZoom}" y="${r.y - 4 * invZoom}" width="${r.w + 8 * invZoom}" height="${r.h + 8 * invZoom}" fill="none" stroke="#eb6c36" stroke-width="${2 * invZoom}" stroke-dasharray="${5 * invZoom} ${3 * invZoom}"/>`;
-      out += `<text x="${cx}" y="${r.y - 8 * invZoom}" text-anchor="middle" font-family="${F1}" font-size="${11 * invZoom}" font-weight="600" fill="#eb6c36">Click any port or component to connect</text>`;
+      out += `<rect x="${r.x - 4 * invZoom}" y="${r.y - 4 * invZoom}" width="${r.w + 8 * invZoom}" height="${r.h + 8 * invZoom}" fill="none" stroke="${K.ac}" stroke-width="${2 * invZoom}" stroke-dasharray="${5 * invZoom} ${3 * invZoom}"/>`;
+      out += `<text x="${cx}" y="${r.y - 8 * invZoom}" text-anchor="middle" font-family="${F1}" font-size="${11 * invZoom}" font-weight="600" fill="${K.ac}">Click any port or component to connect</text>`;
 
       const portItems = getPortList(srcEl);
       let startPt = [cx, cy];
@@ -982,13 +982,13 @@ export function renderOverlayUI(elements, selectedSet, viewport, state) {
         const isSrcPort = state.connectSourcePort === p.id;
         if (isSrcPort) startPt = [p.x, p.y];
         const pr = (isSrcPort ? 7 : (p.isMid ? 5 : 3.8)) * invZoom;
-        const pFill = isSrcPort ? '#eb6c36' : '#ffffff';
-        out += `<circle data-hd="port" data-id="${srcEl.id}" data-port="${p.id}" cx="${p.x}" cy="${p.y}" r="${pr}" fill="${pFill}" stroke="#eb6c36" stroke-width="${1.8 * invZoom}" style="cursor:crosshair" title="Connect from ${p.label}"/>`;
+        const pFill = isSrcPort ? K.ac : '#ffffff';
+        out += `<circle data-hd="port" data-id="${srcEl.id}" data-port="${p.id}" cx="${p.x}" cy="${p.y}" r="${pr}" fill="${pFill}" stroke="${K.ac}" stroke-width="${1.8 * invZoom}" style="cursor:crosshair" title="Connect from ${p.label}"/>`;
       });
 
       if (state.connectCurrentPoint) {
         const c2 = state.connectCurrentPoint;
-        out += `<line x1="${startPt[0]}" y1="${startPt[1]}" x2="${c2[0]}" y2="${c2[1]}" stroke="#eb6c36" stroke-width="${1.8 * invZoom}" stroke-dasharray="${6 * invZoom} ${4 * invZoom}" pointer-events="none"/>`;
+        out += `<line x1="${startPt[0]}" y1="${startPt[1]}" x2="${c2[0]}" y2="${c2[1]}" stroke="${K.ac}" stroke-width="${1.8 * invZoom}" stroke-dasharray="${6 * invZoom} ${4 * invZoom}" pointer-events="none"/>`;
       }
     }
   }

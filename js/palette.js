@@ -139,7 +139,8 @@ export function renderPaletteItems() {
   banner.querySelector('#btn-load-type-template').addEventListener('click', () => {
     if (TEMPLATES[currentDef.templateKey]) {
       loadScene({
-        bg: '#fafbfc',
+        bg: '#faf9f7',
+        theme: 'red-focus',
         els: TEMPLATES[currentDef.templateKey]()
       });
       showToast(`${currentDef.name} template loaded`);

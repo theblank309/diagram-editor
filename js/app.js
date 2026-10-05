@@ -103,7 +103,7 @@ function bindTopbarControls() {
   const btnNew = document.getElementById('btn-new-diagram');
   if (btnNew) {
     btnNew.addEventListener('click', () => {
-      loadScene({ bg: '#faf9f7', els: [] });
+      loadScene({ bg: '#faf9f7', theme: 'red-focus', els: [] });
       showToast('Created new empty canvas');
     });
   }

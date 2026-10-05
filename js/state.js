@@ -8,6 +8,7 @@ export const state = {
   // Current diagram document
   scene: {
     bg: '#faf9f7',
+    theme: 'red-focus',
     els: []
   },
 
@@ -137,7 +138,11 @@ export function redo() {
  * Load an entire scene and reset history
  */
 export function loadScene(newScene) {
-  state.scene = newScene;
+  state.scene = {
+    ...newScene,
+    theme: newScene.theme || state.scene?.theme || 'red-focus',
+    bg: newScene.bg || '#faf9f7'
+  };
 
   if (newScene.title) {
     setDiagramTitle(newScene.title);

@@ -2,11 +2,11 @@
  * config.js - Global constants, color palettes, marker definitions, and utilities
  */
 
-// Core color palette - Curated Editorial Default (from react-lambda-chatbot-architecture-v2.html)
+// Core color palette - Red Focus Default (from react-lambda-chatbot-architecture-v2.html)
 export const K = {
   ink: '#1a1a1a',
   mu: '#5a5a5a',
-  ac: '#eb6c36',
+  ac: '#c8102e',
   lk: '#1f3a5f',
   bg: '#faf9f7',
   white: '#ffffff',
@@ -31,7 +31,7 @@ export const ST = {
 export const COLOR_THEMES = [
   {
     id: 'red-focus',
-    name: 'Red Focus',
+    name: 'Red Focus (Default)',
     primary: '#c8102e',     // Lambda Authorizer focal crimson
     secondary: '#1f3a5f',   // HTTP / OIDC API link navy
     ink: '#1a1a1a',         // Canonical body ink
@@ -42,7 +42,7 @@ export const COLOR_THEMES = [
   },
   {
     id: 'editorial',
-    name: 'Curated Editorial (Default)',
+    name: 'Curated Editorial',
     primary: '#eb6c36',
     secondary: '#1f3a5f',
     ink: '#1a1a1a',

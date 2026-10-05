@@ -15,7 +15,7 @@
  * - Minimal components (target density 4/10: 5-8 nodes max)
  * - Zero overlapping elements
  * - Clean editorial styling with Instrument Serif headings, Geist body, and Geist Mono code
- * - Single focal accent (editorial coral #eb6c36)
+ * - Single focal accent (Red Focus crimson #c8102e, link navy #1f3a5f, ink #1a1a1a, paper #faf9f7)
  */
 import { nid, K } from './config.js';
 
@@ -207,8 +207,8 @@ export const TEMPLATES = {
 
     // Target Services
     const bedrock = B(1230, 180, 160, 64, 'Bedrock AgentCore\nOrchestration & LLM', 'agentcore-box', {
-      stroke: '#eb6c36',
-      fill: 'rgba(235,108,54,0.06)'
+      stroke: '#5a5a5a',
+      fill: 'rgba(26,26,26,0.03)'
     });
 
     const dynamodb = B(1230, 340, 160, 70, 'DynamoDB\nSessions & history', 'cyl', {
@@ -283,16 +283,16 @@ export const TEMPLATES = {
     });
 
     const focalTerminal = B(890, 137, 160, 60, 'Write a skill\nReusable + assets', 'round', {
-      stroke: '#eb6c36',
-      fill: 'rgba(235,108,54,0.08)',
-      tc: '#c2410c'
+      stroke: '#c8102e',
+      fill: 'rgba(200,16,46,0.08)',
+      tc: '#c8102e'
     });
 
     const leg = LEG(50, 360, [
       ['#10b981', 'Trigger'],
       ['#2d3142', 'Step'],
       ['#f59e0b', 'Decision'],
-      ['#eb6c36', 'Target skill']
+      ['#c8102e', 'Target skill (Focal)']
     ]);
 
     return [
@@ -302,7 +302,7 @@ export const TEMPLATES = {
       L(dec1, branch1, { stroke: '#64748b', label: 'NO' }),
       L(dec1, dec2, { stroke: '#2d3142', label: 'YES' }),
       L(dec2, branch2, { stroke: '#64748b', label: 'NO' }),
-      L(dec2, focalTerminal, { stroke: '#eb6c36', label: 'YES', sw: 1.5 })
+      L(dec2, focalTerminal, { stroke: '#c8102e', label: 'YES', sw: 1.5 })
     ];
   },
 
@@ -313,13 +313,13 @@ export const TEMPLATES = {
     const reader = LIFE(70, 120, 'Reader\n(Browser)', 280, { stroke: '#2d3142' });
     const cloudflare = LIFE(310, 120, 'Cloudflare\n(Pages · cache)', 280, { stroke: '#4f5d75' });
     const astro = LIFE(550, 120, 'Astro Origin\n(SSR + MDX)', 280, {
-      stroke: '#eb6c36',
-      fill: 'rgba(235,108,54,0.08)'
+      stroke: '#c8102e',
+      fill: 'rgba(200,16,46,0.08)'
     });
     const analytics = LIFE(790, 120, 'Analytics\n(Beacon · async)', 280, { stroke: '#64748b' });
 
     const leg = LEG(70, 440, [
-      ['#eb6c36', 'Focal origin'],
+      ['#c8102e', 'Focal origin'],
       ['#2d3142', 'Synchronous message'],
       ['#64748b', 'Return / Beacon']
     ]);
@@ -327,7 +327,7 @@ export const TEMPLATES = {
     return [
       ...hdr, reader, cloudflare, astro, analytics, leg,
       L([140, 180], [380, 180], { stroke: '#2d3142', route: 'straight', label: 'GET /articles/slug' }),
-      L([380, 220], [620, 220], { stroke: '#eb6c36', route: 'straight', label: 'Cache miss · forward origin', sw: 1.5 }),
+      L([380, 220], [620, 220], { stroke: '#c8102e', route: 'straight', label: 'Cache miss · forward origin', sw: 1.5 }),
       L([620, 260], [380, 260], { stroke: '#4f5d75', route: 'straight', label: '200 · HTML + max-age', dash: 'dashed', h2: 'open' }),
       L([380, 300], [140, 300], { stroke: '#4f5d75', route: 'straight', label: '200 · Edge-cached HTML', dash: 'dashed', h2: 'open' }),
       L([140, 340], [860, 340], { stroke: '#64748b', route: 'straight', label: 'POST /beacon (pageview)', h2: 'open' })
@@ -343,8 +343,8 @@ export const TEMPLATES = {
     });
 
     const article = TB(340, 110, 250, 'Article [AGGREGATE ROOT]\n# id | uuid | PK\ntitle | text\nslug | text | UQ\nbody_mdx | text\npublished_at | timestamptz\n-> author_id | uuid | FK\nstatus | text', {
-      stroke: '#eb6c36',
-      fill: 'rgba(235,108,54,0.08)'
+      stroke: '#c8102e',
+      fill: 'rgba(200,16,46,0.08)'
     });
 
     const tag = TB(670, 140, 210, 'Tag\n# id | uuid | PK\nslug | text | UQ\nname | text\ndescription | text', {
@@ -357,7 +357,7 @@ export const TEMPLATES = {
     });
 
     const leg = LEG(50, 450, [
-      ['#eb6c36', 'Aggregate root'],
+      ['#c8102e', 'Aggregate root (Focal)'],
       ['#2d3142', 'Entity table'],
       ['#4f5d75', 'Join relation']
     ]);
@@ -365,7 +365,7 @@ export const TEMPLATES = {
     return [
       ...hdr, author, article, tag, articleTag, leg,
       L(author, article, { stroke: '#2d3142', h1: 'bar', h2: 'crow', label: 'WRITES (1:N)' }),
-      L(article, articleTag, { stroke: '#eb6c36', h1: 'bar', h2: 'crow', label: 'TAGGED (1:N)' }),
+      L(article, articleTag, { stroke: '#c8102e', h1: 'bar', h2: 'crow', label: 'TAGGED (1:N)' }),
       L(tag, articleTag, { stroke: '#2d3142', h1: 'bar', h2: 'crow', label: '1:N' })
     ];
   },
@@ -392,13 +392,13 @@ export const TEMPLATES = {
     });
 
     const now = B(810, 125, 170, 65, 'APR 2026 · NOW\nSchematic skill\n42 diagram types', 'round', {
-      stroke: '#eb6c36',
-      fill: 'rgba(235,108,54,0.08)',
-      tc: '#c2410c'
+      stroke: '#c8102e',
+      fill: 'rgba(200,16,46,0.08)',
+      tc: '#c8102e'
     });
 
     const leg = LEG(80, 360, [
-      ['#eb6c36', 'Current launch · NOW'],
+      ['#c8102e', 'Current launch · NOW (Focal)'],
       ['#2d3142', 'Major release'],
       ['#4f5d75', 'Iterative milestone']
     ]);
@@ -412,7 +412,7 @@ export const TEMPLATES = {
       L([330, 255], [330, 215], { stroke: '#4f5d75', route: 'straight', h2: 'none' }),
       L([515, 190], [515, 215], { stroke: '#2d3142', route: 'straight', h2: 'none' }),
       L([705, 255], [705, 215], { stroke: '#2d3142', route: 'straight', h2: 'none' }),
-      L([895, 190], [895, 215], { stroke: '#eb6c36', route: 'straight', h2: 'none', sw: 1.5 })
+      L([895, 190], [895, 215], { stroke: '#c8102e', route: 'straight', h2: 'none', sw: 1.5 })
     ];
   },
 
@@ -492,9 +492,9 @@ export const TEMPLATES = {
     });
 
     const s3 = B(460, 267, 140, 48, '3. Allocate & Pick\nStock reserved', 'round', {
-      stroke: '#eb6c36',
-      fill: 'rgba(235,108,54,0.08)',
-      tc: '#c2410c'
+      stroke: '#c8102e',
+      fill: 'rgba(200,16,46,0.08)',
+      tc: '#c8102e'
     });
 
     const s4 = B(630, 267, 130, 48, '4. Pack & Ship\nTracking issued', 'round', {
@@ -510,8 +510,8 @@ export const TEMPLATES = {
     return [
       ...hdr, customerLane, supportLane, warehouseLane, financeLane, s1, s2, s3, s4, s5,
       L(s1, s2, { stroke: '#1a1a1a' }),
-      L(s2, s3, { stroke: '#eb6c36', sw: 1.4 }),
-      L(s3, s4, { stroke: '#eb6c36', sw: 1.4 }),
+      L(s2, s3, { stroke: '#c8102e', sw: 1.4 }),
+      L(s3, s4, { stroke: '#c8102e', sw: 1.4 }),
       L(s4, s5, { stroke: '#1a1a1a' })
     ];
   },
@@ -535,8 +535,8 @@ export const TEMPLATES = {
     });
 
     const orderItems = TB(350, 275, 240, 'public.order_items [TABLE]\nid | uuid | PK\norder_id | uuid | FK\nproduct_id | uuid | FK\nqty | integer\nunit_price | numeric(12,2)', {
-      stroke: '#eb6c36',
-      fill: 'rgba(235,108,54,0.08)'
+      stroke: '#c8102e',
+      fill: 'rgba(200,16,46,0.08)'
     });
 
     const invoices = TB(710, 275, 220, 'billing.invoices [TABLE]\nid | uuid | PK\norder_id | uuid | FK\nissued_at | timestamptz', {
@@ -544,7 +544,7 @@ export const TEMPLATES = {
     });
 
     const leg = LEG(40, 460, [
-      ['#eb6c36', 'Focal table (CASCADE delete)'],
+      ['#c8102e', 'Focal table (CASCADE delete)'],
       ['#2d3142', 'Public commerce table'],
       ['#4f5d75', 'Billing domain table']
     ]);
@@ -552,7 +552,7 @@ export const TEMPLATES = {
     return [
       ...hdr, billingZone, customers, orders, products, orderItems, invoices, leg,
       L(orders, customers, { stroke: '#4f5d75', h1: 'bar', h2: 'crow', label: 'FK (RESTRICT)' }),
-      L(orderItems, orders, { stroke: '#eb6c36', h1: 'bar', h2: 'crow', label: 'FK (CASCADE)', sw: 1.5 }),
+      L(orderItems, orders, { stroke: '#c8102e', h1: 'bar', h2: 'crow', label: 'FK (CASCADE)', sw: 1.5 }),
       L(orderItems, products, { stroke: '#4f5d75', h1: 'bar', h2: 'crow', label: 'FK (RESTRICT)' }),
       L(invoices, orders, { stroke: '#4f5d75', h1: 'bar', h2: 'crow', label: 'FK (RESTRICT)' })
     ];

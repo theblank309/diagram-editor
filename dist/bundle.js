@@ -3,7 +3,7 @@
   var K = {
     ink: "#1a1a1a",
     mu: "#5a5a5a",
-    ac: "#eb6c36",
+    ac: "#c8102e",
     lk: "#1f3a5f",
     bg: "#faf9f7",
     white: "#ffffff",
@@ -15,7 +15,7 @@
   var COLOR_THEMES = [
     {
       id: "red-focus",
-      name: "Red Focus",
+      name: "Red Focus (Default)",
       primary: "#c8102e",
       // Lambda Authorizer focal crimson
       secondary: "#1f3a5f",
@@ -31,7 +31,7 @@
     },
     {
       id: "editorial",
-      name: "Curated Editorial (Default)",
+      name: "Curated Editorial",
       primary: "#eb6c36",
       secondary: "#1f3a5f",
       ink: "#1a1a1a",
@@ -670,6 +670,7 @@
     // Current diagram document
     scene: {
       bg: "#faf9f7",
+      theme: "red-focus",
       els: []
     },
     // Active diagram category in dropdown
@@ -762,7 +763,11 @@
     }
   }
   function loadScene(newScene) {
-    state.scene = newScene;
+    state.scene = {
+      ...newScene,
+      theme: newScene.theme || state.scene?.theme || "red-focus",
+      bg: newScene.bg || "#faf9f7"
+    };
     if (newScene.title) {
       setDiagramTitle(newScene.title);
     }
@@ -826,7 +831,7 @@
 
   // js/renderer.js
   var markerDefs = /* @__PURE__ */ new Map();
-  function getMarkerId(type, color, canvasBg = "#fafbfc") {
+  function getMarkerId(type, color, canvasBg = "#faf9f7") {
     if (!type || type === "none" || !MKD[type]) return null;
     const safeColor = color.replace(/[^\w]/g, "");
     const id = `marker_${type}_${safeColor}`;
@@ -1596,7 +1601,7 @@
         const psw = 1.6 * invZoom;
         portItems.forEach((p) => {
           const pr = p.isMid ? prMid : prSide;
-          out += `<circle data-hd="port" data-id="${el.id}" data-port="${p.id}" cx="${p.x}" cy="${p.y}" r="${pr}" fill="#ffffff" stroke="#eb6c36" stroke-width="${psw}" style="cursor:crosshair" title="Connect from ${p.label}"/>`;
+          out += `<circle data-hd="port" data-id="${el.id}" data-port="${p.id}" cx="${p.x}" cy="${p.y}" r="${pr}" fill="#ffffff" stroke="${K.ac}" stroke-width="${psw}" style="cursor:crosshair" title="Connect from ${p.label}"/>`;
         });
       }
       if (el.t === "line") {
@@ -1614,19 +1619,19 @@
           const my = (q[i][1] + q[i + 1][1]) / 2;
           out += `<g data-hd="ins" data-i="${i}" style="cursor:copy" title="Click or drag to add waypoint">
           <circle cx="${mx}" cy="${my}" r="${12 * invZoom}" fill="transparent"/>
-          <circle cx="${mx}" cy="${my}" r="${5.5 * invZoom}" fill="#ffffff" stroke="#eb6c36" stroke-width="${1.5 * invZoom}"/>
-          <path d="M${mx - 2.5 * invZoom},${my} h${5 * invZoom} M${mx},${my - 2.5 * invZoom} v${5 * invZoom}" stroke="#eb6c36" stroke-width="${1.5 * invZoom}" stroke-linecap="round" pointer-events="none"/>
+          <circle cx="${mx}" cy="${my}" r="${5.5 * invZoom}" fill="#ffffff" stroke="${K.ac}" stroke-width="${1.5 * invZoom}"/>
+          <path d="M${mx - 2.5 * invZoom},${my} h${5 * invZoom} M${mx},${my - 2.5 * invZoom} v${5 * invZoom}" stroke="${K.ac}" stroke-width="${1.5 * invZoom}" stroke-linecap="round" pointer-events="none"/>
         </g>`;
         }
         if (q.length === 4 && R.mh && (!el.p || el.p.length <= 2)) {
-          out += `<circle data-hd="m" cx="${R.mh[0]}" cy="${R.mh[1]}" r="${4.5 * invZoom}" fill="#eb6c36" stroke="#ffffff" stroke-width="${1.2 * invZoom}" style="cursor:move" title="Drag to adjust elbow trunk position"/>`;
+          out += `<circle data-hd="m" cx="${R.mh[0]}" cy="${R.mh[1]}" r="${4.5 * invZoom}" fill="${K.ac}" stroke="#ffffff" stroke-width="${1.2 * invZoom}" style="cursor:move" title="Drag to adjust elbow trunk position"/>`;
         }
         if (el.label) {
           const lx = R.lp[0] + (el.lx || 0);
           const ly = R.lp[1] + (el.ly || 0);
           out += `<g data-hd="label" data-id="${el.id}" style="cursor:move" title="Drag to reposition text along/off line">
-          <circle cx="${lx}" cy="${ly}" r="${7 * invZoom}" fill="#ffffff" stroke="#c8102e" stroke-width="${1.6 * invZoom}"/>
-          <text x="${lx}" y="${ly + 3 * invZoom}" text-anchor="middle" font-family="${F2}" font-size="${8 * invZoom}" font-weight="700" fill="#c8102e" pointer-events="none">T</text>
+          <circle cx="${lx}" cy="${ly}" r="${7 * invZoom}" fill="#ffffff" stroke="${K.ac}" stroke-width="${1.6 * invZoom}"/>
+          <text x="${lx}" y="${ly + 3 * invZoom}" text-anchor="middle" font-family="${F2}" font-size="${8 * invZoom}" font-weight="700" fill="${K.ac}" pointer-events="none">T</text>
         </g>`;
         }
       }
@@ -1637,20 +1642,20 @@
         const r = G(srcEl);
         const cx2 = r.x + r.w / 2;
         const cy = r.y + r.h / 2;
-        out += `<rect x="${r.x - 4 * invZoom}" y="${r.y - 4 * invZoom}" width="${r.w + 8 * invZoom}" height="${r.h + 8 * invZoom}" fill="none" stroke="#eb6c36" stroke-width="${2 * invZoom}" stroke-dasharray="${5 * invZoom} ${3 * invZoom}"/>`;
-        out += `<text x="${cx2}" y="${r.y - 8 * invZoom}" text-anchor="middle" font-family="${F1}" font-size="${11 * invZoom}" font-weight="600" fill="#eb6c36">Click any port or component to connect</text>`;
+        out += `<rect x="${r.x - 4 * invZoom}" y="${r.y - 4 * invZoom}" width="${r.w + 8 * invZoom}" height="${r.h + 8 * invZoom}" fill="none" stroke="${K.ac}" stroke-width="${2 * invZoom}" stroke-dasharray="${5 * invZoom} ${3 * invZoom}"/>`;
+        out += `<text x="${cx2}" y="${r.y - 8 * invZoom}" text-anchor="middle" font-family="${F1}" font-size="${11 * invZoom}" font-weight="600" fill="${K.ac}">Click any port or component to connect</text>`;
         const portItems = getPortList(srcEl);
         let startPt = [cx2, cy];
         portItems.forEach((p) => {
           const isSrcPort = state2.connectSourcePort === p.id;
           if (isSrcPort) startPt = [p.x, p.y];
           const pr = (isSrcPort ? 7 : p.isMid ? 5 : 3.8) * invZoom;
-          const pFill = isSrcPort ? "#eb6c36" : "#ffffff";
-          out += `<circle data-hd="port" data-id="${srcEl.id}" data-port="${p.id}" cx="${p.x}" cy="${p.y}" r="${pr}" fill="${pFill}" stroke="#eb6c36" stroke-width="${1.8 * invZoom}" style="cursor:crosshair" title="Connect from ${p.label}"/>`;
+          const pFill = isSrcPort ? K.ac : "#ffffff";
+          out += `<circle data-hd="port" data-id="${srcEl.id}" data-port="${p.id}" cx="${p.x}" cy="${p.y}" r="${pr}" fill="${pFill}" stroke="${K.ac}" stroke-width="${1.8 * invZoom}" style="cursor:crosshair" title="Connect from ${p.label}"/>`;
         });
         if (state2.connectCurrentPoint) {
           const c2 = state2.connectCurrentPoint;
-          out += `<line x1="${startPt[0]}" y1="${startPt[1]}" x2="${c2[0]}" y2="${c2[1]}" stroke="#eb6c36" stroke-width="${1.8 * invZoom}" stroke-dasharray="${6 * invZoom} ${4 * invZoom}" pointer-events="none"/>`;
+          out += `<line x1="${startPt[0]}" y1="${startPt[1]}" x2="${c2[0]}" y2="${c2[1]}" stroke="${K.ac}" stroke-width="${1.8 * invZoom}" stroke-dasharray="${6 * invZoom} ${4 * invZoom}" pointer-events="none"/>`;
         }
       }
     }
@@ -4532,8 +4537,8 @@
         fill: "#ffffff"
       });
       const bedrock = B(1230, 180, 160, 64, "Bedrock AgentCore\nOrchestration & LLM", "agentcore-box", {
-        stroke: "#eb6c36",
-        fill: "rgba(235,108,54,0.06)"
+        stroke: "#5a5a5a",
+        fill: "rgba(26,26,26,0.03)"
       });
       const dynamodb = B(1230, 340, 160, 70, "DynamoDB\nSessions & history", "cyl", {
         stroke: "#5a5a5a",
@@ -4609,15 +4614,15 @@
         fill: "#f8fafc"
       });
       const focalTerminal = B(890, 137, 160, 60, "Write a skill\nReusable + assets", "round", {
-        stroke: "#eb6c36",
-        fill: "rgba(235,108,54,0.08)",
-        tc: "#c2410c"
+        stroke: "#c8102e",
+        fill: "rgba(200,16,46,0.08)",
+        tc: "#c8102e"
       });
       const leg = LEG(50, 360, [
         ["#10b981", "Trigger"],
         ["#2d3142", "Step"],
         ["#f59e0b", "Decision"],
-        ["#eb6c36", "Target skill"]
+        ["#c8102e", "Target skill (Focal)"]
       ]);
       return [
         ...hdr,
@@ -4634,7 +4639,7 @@
         L(dec1, branch1, { stroke: "#64748b", label: "NO" }),
         L(dec1, dec2, { stroke: "#2d3142", label: "YES" }),
         L(dec2, branch2, { stroke: "#64748b", label: "NO" }),
-        L(dec2, focalTerminal, { stroke: "#eb6c36", label: "YES", sw: 1.5 })
+        L(dec2, focalTerminal, { stroke: "#c8102e", label: "YES", sw: 1.5 })
       ];
     },
     // 3. Sequence: Article request, cold cache
@@ -4643,12 +4648,12 @@
       const reader = LIFE(70, 120, "Reader\n(Browser)", 280, { stroke: "#2d3142" });
       const cloudflare = LIFE(310, 120, "Cloudflare\n(Pages \xB7 cache)", 280, { stroke: "#4f5d75" });
       const astro = LIFE(550, 120, "Astro Origin\n(SSR + MDX)", 280, {
-        stroke: "#eb6c36",
-        fill: "rgba(235,108,54,0.08)"
+        stroke: "#c8102e",
+        fill: "rgba(200,16,46,0.08)"
       });
       const analytics = LIFE(790, 120, "Analytics\n(Beacon \xB7 async)", 280, { stroke: "#64748b" });
       const leg = LEG(70, 440, [
-        ["#eb6c36", "Focal origin"],
+        ["#c8102e", "Focal origin"],
         ["#2d3142", "Synchronous message"],
         ["#64748b", "Return / Beacon"]
       ]);
@@ -4660,7 +4665,7 @@
         analytics,
         leg,
         L([140, 180], [380, 180], { stroke: "#2d3142", route: "straight", label: "GET /articles/slug" }),
-        L([380, 220], [620, 220], { stroke: "#eb6c36", route: "straight", label: "Cache miss \xB7 forward origin", sw: 1.5 }),
+        L([380, 220], [620, 220], { stroke: "#c8102e", route: "straight", label: "Cache miss \xB7 forward origin", sw: 1.5 }),
         L([620, 260], [380, 260], { stroke: "#4f5d75", route: "straight", label: "200 \xB7 HTML + max-age", dash: "dashed", h2: "open" }),
         L([380, 300], [140, 300], { stroke: "#4f5d75", route: "straight", label: "200 \xB7 Edge-cached HTML", dash: "dashed", h2: "open" }),
         L([140, 340], [860, 340], { stroke: "#64748b", route: "straight", label: "POST /beacon (pageview)", h2: "open" })
@@ -4673,8 +4678,8 @@
         stroke: "#2d3142"
       });
       const article = TB(340, 110, 250, "Article [AGGREGATE ROOT]\n# id | uuid | PK\ntitle | text\nslug | text | UQ\nbody_mdx | text\npublished_at | timestamptz\n-> author_id | uuid | FK\nstatus | text", {
-        stroke: "#eb6c36",
-        fill: "rgba(235,108,54,0.08)"
+        stroke: "#c8102e",
+        fill: "rgba(200,16,46,0.08)"
       });
       const tag = TB(670, 140, 210, "Tag\n# id | uuid | PK\nslug | text | UQ\nname | text\ndescription | text", {
         stroke: "#2d3142"
@@ -4684,7 +4689,7 @@
         fill: "rgba(79,93,117,0.06)"
       });
       const leg = LEG(50, 450, [
-        ["#eb6c36", "Aggregate root"],
+        ["#c8102e", "Aggregate root (Focal)"],
         ["#2d3142", "Entity table"],
         ["#4f5d75", "Join relation"]
       ]);
@@ -4696,7 +4701,7 @@
         articleTag,
         leg,
         L(author, article, { stroke: "#2d3142", h1: "bar", h2: "crow", label: "WRITES (1:N)" }),
-        L(article, articleTag, { stroke: "#eb6c36", h1: "bar", h2: "crow", label: "TAGGED (1:N)" }),
+        L(article, articleTag, { stroke: "#c8102e", h1: "bar", h2: "crow", label: "TAGGED (1:N)" }),
         L(tag, articleTag, { stroke: "#2d3142", h1: "bar", h2: "crow", label: "1:N" })
       ];
     },
@@ -4716,12 +4721,12 @@
         stroke: "#2d3142"
       });
       const now = B(810, 125, 170, 65, "APR 2026 \xB7 NOW\nSchematic skill\n42 diagram types", "round", {
-        stroke: "#eb6c36",
-        fill: "rgba(235,108,54,0.08)",
-        tc: "#c2410c"
+        stroke: "#c8102e",
+        fill: "rgba(200,16,46,0.08)",
+        tc: "#c8102e"
       });
       const leg = LEG(80, 360, [
-        ["#eb6c36", "Current launch \xB7 NOW"],
+        ["#c8102e", "Current launch \xB7 NOW (Focal)"],
         ["#2d3142", "Major release"],
         ["#4f5d75", "Iterative milestone"]
       ]);
@@ -4740,7 +4745,7 @@
         L([330, 255], [330, 215], { stroke: "#4f5d75", route: "straight", h2: "none" }),
         L([515, 190], [515, 215], { stroke: "#2d3142", route: "straight", h2: "none" }),
         L([705, 255], [705, 215], { stroke: "#2d3142", route: "straight", h2: "none" }),
-        L([895, 190], [895, 215], { stroke: "#eb6c36", route: "straight", h2: "none", sw: 1.5 })
+        L([895, 190], [895, 215], { stroke: "#c8102e", route: "straight", h2: "none", sw: 1.5 })
       ];
     },
     // 6. High-Level: End-to-end stack (Differentiated purely by shapes and vector icons)
@@ -4815,9 +4820,9 @@
         fill: "#ffffff"
       });
       const s3 = B(460, 267, 140, 48, "3. Allocate & Pick\nStock reserved", "round", {
-        stroke: "#eb6c36",
-        fill: "rgba(235,108,54,0.08)",
-        tc: "#c2410c"
+        stroke: "#c8102e",
+        fill: "rgba(200,16,46,0.08)",
+        tc: "#c8102e"
       });
       const s4 = B(630, 267, 130, 48, "4. Pack & Ship\nTracking issued", "round", {
         stroke: "#1a1a1a",
@@ -4839,8 +4844,8 @@
         s4,
         s5,
         L(s1, s2, { stroke: "#1a1a1a" }),
-        L(s2, s3, { stroke: "#eb6c36", sw: 1.4 }),
-        L(s3, s4, { stroke: "#eb6c36", sw: 1.4 }),
+        L(s2, s3, { stroke: "#c8102e", sw: 1.4 }),
+        L(s3, s4, { stroke: "#c8102e", sw: 1.4 }),
         L(s4, s5, { stroke: "#1a1a1a" })
       ];
     },
@@ -4858,14 +4863,14 @@
         stroke: "#2d3142"
       });
       const orderItems = TB(350, 275, 240, "public.order_items [TABLE]\nid | uuid | PK\norder_id | uuid | FK\nproduct_id | uuid | FK\nqty | integer\nunit_price | numeric(12,2)", {
-        stroke: "#eb6c36",
-        fill: "rgba(235,108,54,0.08)"
+        stroke: "#c8102e",
+        fill: "rgba(200,16,46,0.08)"
       });
       const invoices = TB(710, 275, 220, "billing.invoices [TABLE]\nid | uuid | PK\norder_id | uuid | FK\nissued_at | timestamptz", {
         stroke: "#4f5d75"
       });
       const leg = LEG(40, 460, [
-        ["#eb6c36", "Focal table (CASCADE delete)"],
+        ["#c8102e", "Focal table (CASCADE delete)"],
         ["#2d3142", "Public commerce table"],
         ["#4f5d75", "Billing domain table"]
       ]);
@@ -4879,7 +4884,7 @@
         invoices,
         leg,
         L(orders, customers, { stroke: "#4f5d75", h1: "bar", h2: "crow", label: "FK (RESTRICT)" }),
-        L(orderItems, orders, { stroke: "#eb6c36", h1: "bar", h2: "crow", label: "FK (CASCADE)", sw: 1.5 }),
+        L(orderItems, orders, { stroke: "#c8102e", h1: "bar", h2: "crow", label: "FK (CASCADE)", sw: 1.5 }),
         L(orderItems, products, { stroke: "#4f5d75", h1: "bar", h2: "crow", label: "FK (RESTRICT)" }),
         L(invoices, orders, { stroke: "#4f5d75", h1: "bar", h2: "crow", label: "FK (RESTRICT)" })
       ];
@@ -4970,7 +4975,8 @@
     banner.querySelector("#btn-load-type-template").addEventListener("click", () => {
       if (TEMPLATES[currentDef.templateKey]) {
         loadScene({
-          bg: "#fafbfc",
+          bg: "#faf9f7",
+          theme: "red-focus",
           els: TEMPLATES[currentDef.templateKey]()
         });
         showToast(`${currentDef.name} template loaded`);
@@ -6746,7 +6752,7 @@
     const btnNew = document.getElementById("btn-new-diagram");
     if (btnNew) {
       btnNew.addEventListener("click", () => {
-        loadScene({ bg: "#faf9f7", els: [] });
+        loadScene({ bg: "#faf9f7", theme: "red-focus", els: [] });
         showToast("Created new empty canvas");
       });
     }
