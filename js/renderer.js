@@ -63,6 +63,7 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
     const { x, y, w, h } = r;
     const cx = x + w / 2;
     const cy = y + h / 2;
+    const iy = y + 20;
     const shape = e.shape || 'rect';
     const fill = e.fill || 'none';
     const stroke = e.stroke || K.ink;
@@ -122,8 +123,7 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
         break;
 
       case 'milestone':
-        content = `<polygon points="${cx},${y} ${x + w},${cy} ${cx},${y + h} ${x},${cy}" ${commonOpts}/>
-                   <circle cx="${cx}" cy="${cy}" r="3.5" fill="${stroke}"/>` + renderBoxText(e, r);
+        content = `<polygon points="${cx},${y} ${x + w},${cy} ${cx},${y + h} ${x},${cy}" ${commonOpts}/>` + renderBoxText(e, r);
         break;
 
       case 'phase':
@@ -243,428 +243,428 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
 
       case 'lambda-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <text x="${x + 20}" y="${cy + 5}" font-family="${F1}" font-size="15" font-weight="700" fill="${stroke}" text-anchor="middle">λ</text>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <text x="${x + 20}" y="${iy + 5}" font-family="${F1}" font-size="15" font-weight="700" fill="${stroke}" text-anchor="middle">λ</text>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'agentcore-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <circle cx="${x + 15}" cy="${cy - 4}" r="2" fill="${stroke}"/>
-                   <circle cx="${x + 25}" cy="${cy - 4}" r="2" fill="${stroke}"/>
-                   <circle cx="${x + 20}" cy="${cy + 5}" r="2.5" fill="${stroke}"/>
-                   <line x1="${x + 15}" y1="${cy - 4}" x2="${x + 20}" y2="${cy + 5}" stroke="${stroke}" stroke-width="1"/>
-                   <line x1="${x + 25}" y1="${cy - 4}" x2="${x + 20}" y2="${cy + 5}" stroke="${stroke}" stroke-width="1"/>
-                   <circle cx="${x + 20}" cy="${cy}" r="8" fill="none" stroke="${stroke}" stroke-width="1" stroke-dasharray="2 2"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 15}" cy="${iy - 4}" r="2" fill="${stroke}"/>
+                   <circle cx="${x + 25}" cy="${iy - 4}" r="2" fill="${stroke}"/>
+                   <circle cx="${x + 20}" cy="${iy + 5}" r="2.5" fill="${stroke}"/>
+                   <line x1="${x + 15}" y1="${iy - 4}" x2="${x + 20}" y2="${iy + 5}" stroke="${stroke}" stroke-width="1"/>
+                   <line x1="${x + 25}" y1="${iy - 4}" x2="${x + 20}" y2="${iy + 5}" stroke="${stroke}" stroke-width="1"/>
+                   <circle cx="${x + 20}" cy="${iy}" r="8" fill="none" stroke="${stroke}" stroke-width="1" stroke-dasharray="2 2"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'ai-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <path d="M${x + 20},${cy - 8} Q${x + 20},${cy} ${x + 27},${cy} Q${x + 20},${cy} ${x + 20},${cy + 8} Q${x + 20},${cy} ${x + 13},${cy} Q${x + 20},${cy} ${x + 20},${cy - 8}" fill="${stroke}"/>
-                   <circle cx="${x + 26}" cy="${cy - 6}" r="1.2" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <path d="M${x + 20},${iy - 8} Q${x + 20},${iy} ${x + 27},${iy} Q${x + 20},${iy} ${x + 20},${iy + 8} Q${x + 20},${iy} ${x + 13},${iy} Q${x + 20},${iy} ${x + 20},${iy - 8}" fill="${stroke}"/>
+                   <circle cx="${x + 26}" cy="${iy - 6}" r="1.2" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'gateway-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <path d="M${x + 13},${cy} h14 M${x + 21},${cy - 4} l5,4 -5,4" fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-                   <line x1="${x + 13}" y1="${cy - 6}" x2="${x + 13}" y2="${cy + 6}" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <path d="M${x + 13},${iy} h14 M${x + 21},${iy - 4} l5,4 -5,4" fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                   <line x1="${x + 13}" y1="${iy - 6}" x2="${x + 13}" y2="${iy + 6}" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'cloudfront-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <circle cx="${x + 20}" cy="${cy}" r="7" fill="none" stroke="${stroke}" stroke-width="1.2"/>
-                   <ellipse cx="${x + 20}" cy="${cy}" rx="3.5" ry="7" fill="none" stroke="${stroke}" stroke-width="1"/>
-                   <line x1="${x + 13}" y1="${cy}" x2="${x + 27}" y2="${cy}" stroke="${stroke}" stroke-width="1"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 20}" cy="${iy}" r="7" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <ellipse cx="${x + 20}" cy="${iy}" rx="3.5" ry="7" fill="none" stroke="${stroke}" stroke-width="1"/>
+                   <line x1="${x + 13}" y1="${iy}" x2="${x + 27}" y2="${iy}" stroke="${stroke}" stroke-width="1"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'ecs-box':
       case 'k8s-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <polygon points="${x + 20},${cy - 7} ${x + 27},${cy - 3} ${x + 27},${cy + 5} ${x + 20},${cy + 9} ${x + 13},${cy + 5} ${x + 13},${cy - 3}" fill="none" stroke="${stroke}" stroke-width="1.2"/>
-                   <line x1="${x + 20}" y1="${cy + 9}" x2="${x + 20}" y2="${cy + 1}" stroke="${stroke}" stroke-width="1.2"/>
-                   <line x1="${x + 13}" y1="${cy - 3}" x2="${x + 20}" y2="${cy + 1}" stroke="${stroke}" stroke-width="1.2"/>
-                   <line x1="${x + 27}" y1="${cy - 3}" x2="${x + 20}" y2="${cy + 1}" stroke="${stroke}" stroke-width="1.2"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <polygon points="${x + 20},${iy - 7} ${x + 27},${iy - 3} ${x + 27},${iy + 5} ${x + 20},${iy + 9} ${x + 13},${iy + 5} ${x + 13},${iy - 3}" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <line x1="${x + 20}" y1="${iy + 9}" x2="${x + 20}" y2="${iy + 1}" stroke="${stroke}" stroke-width="1.2"/>
+                   <line x1="${x + 13}" y1="${iy - 3}" x2="${x + 20}" y2="${iy + 1}" stroke="${stroke}" stroke-width="1.2"/>
+                   <line x1="${x + 27}" y1="${iy - 3}" x2="${x + 20}" y2="${iy + 1}" stroke="${stroke}" stroke-width="1.2"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'stepfunc-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <circle cx="${x + 14}" cy="${cy - 5}" r="2" fill="${stroke}"/>
-                   <circle cx="${x + 26}" cy="${cy - 5}" r="2" fill="${stroke}"/>
-                   <circle cx="${x + 20}" cy="${cy + 6}" r="2" fill="${stroke}"/>
-                   <path d="M${x + 14},${cy - 3} v3 h6 v3 M${x + 26},${cy - 3} v3 h-6" fill="none" stroke="${stroke}" stroke-width="1.2"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 14}" cy="${iy - 5}" r="2" fill="${stroke}"/>
+                   <circle cx="${x + 26}" cy="${iy - 5}" r="2" fill="${stroke}"/>
+                   <circle cx="${x + 20}" cy="${iy + 6}" r="2" fill="${stroke}"/>
+                   <path d="M${x + 14},${iy - 3} v3 h6 v3 M${x + 26},${iy - 3} v3 h-6" fill="none" stroke="${stroke}" stroke-width="1.2"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'ec2-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <rect x="${x + 15}" y="${cy - 5}" width="10" height="10" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.3"/>
-                   <line x1="${x + 17}" y1="${cy - 8}" x2="${x + 17}" y2="${cy - 5}" stroke="${stroke}" stroke-width="1"/>
-                   <line x1="${x + 23}" y1="${cy - 8}" x2="${x + 23}" y2="${cy - 5}" stroke="${stroke}" stroke-width="1"/>
-                   <line x1="${x + 17}" y1="${cy + 5}" x2="${x + 17}" y2="${cy + 8}" stroke="${stroke}" stroke-width="1"/>
-                   <line x1="${x + 23}" y1="${cy + 5}" x2="${x + 23}" y2="${cy + 8}" stroke="${stroke}" stroke-width="1"/>
-                   <line x1="${x + 12}" y1="${cy - 2}" x2="${x + 15}" y2="${cy - 2}" stroke="${stroke}" stroke-width="1"/>
-                   <line x1="${x + 12}" y1="${cy + 2}" x2="${x + 15}" y2="${cy + 2}" stroke="${stroke}" stroke-width="1"/>
-                   <line x1="${x + 25}" y1="${cy - 2}" x2="${x + 28}" y2="${cy - 2}" stroke="${stroke}" stroke-width="1"/>
-                   <line x1="${x + 25}" y1="${cy + 2}" x2="${x + 28}" y2="${cy + 2}" stroke="${stroke}" stroke-width="1"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <rect x="${x + 15}" y="${iy - 5}" width="10" height="10" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.3"/>
+                   <line x1="${x + 17}" y1="${iy - 8}" x2="${x + 17}" y2="${iy - 5}" stroke="${stroke}" stroke-width="1"/>
+                   <line x1="${x + 23}" y1="${iy - 8}" x2="${x + 23}" y2="${iy - 5}" stroke="${stroke}" stroke-width="1"/>
+                   <line x1="${x + 17}" y1="${iy + 5}" x2="${x + 17}" y2="${iy + 8}" stroke="${stroke}" stroke-width="1"/>
+                   <line x1="${x + 23}" y1="${iy + 5}" x2="${x + 23}" y2="${iy + 8}" stroke="${stroke}" stroke-width="1"/>
+                   <line x1="${x + 12}" y1="${iy - 2}" x2="${x + 15}" y2="${iy - 2}" stroke="${stroke}" stroke-width="1"/>
+                   <line x1="${x + 12}" y1="${iy + 2}" x2="${x + 15}" y2="${iy + 2}" stroke="${stroke}" stroke-width="1"/>
+                   <line x1="${x + 25}" y1="${iy - 2}" x2="${x + 28}" y2="${iy - 2}" stroke="${stroke}" stroke-width="1"/>
+                   <line x1="${x + 25}" y1="${iy + 2}" x2="${x + 28}" y2="${iy + 2}" stroke="${stroke}" stroke-width="1"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'alb-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <circle cx="${x + 14}" cy="${cy}" r="2" fill="${stroke}"/>
-                   <circle cx="${x + 26}" cy="${cy - 5}" r="2" fill="${stroke}"/>
-                   <circle cx="${x + 26}" cy="${cy + 5}" r="2" fill="${stroke}"/>
-                   <path d="M${x + 16},${cy} h4 q3,0 3,-5 h1 M${x + 20},${cy} q3,0 3,5 h1" fill="none" stroke="${stroke}" stroke-width="1.2"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 14}" cy="${iy}" r="2" fill="${stroke}"/>
+                   <circle cx="${x + 26}" cy="${iy - 5}" r="2" fill="${stroke}"/>
+                   <circle cx="${x + 26}" cy="${iy + 5}" r="2" fill="${stroke}"/>
+                   <path d="M${x + 16},${iy} h4 q3,0 3,-5 h1 M${x + 20},${iy} q3,0 3,5 h1" fill="none" stroke="${stroke}" stroke-width="1.2"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'dns-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <circle cx="${x + 20}" cy="${cy}" r="7" fill="none" stroke="${stroke}" stroke-width="1.2"/>
-                   <polygon points="${x + 20},${cy - 5} ${x + 23},${cy} ${x + 20},${cy + 5} ${x + 17},${cy}" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 20}" cy="${iy}" r="7" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <polygon points="${x + 20},${iy - 5} ${x + 23},${iy} ${x + 20},${iy + 5} ${x + 17},${iy}" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'cache-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <path d="M${x + 21},${cy - 7} l-5,8 h5 l-2,7 8,-9 h-5 z" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <path d="M${x + 21},${iy - 7} l-5,8 h5 l-2,7 8,-9 h-5 z" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'eventbridge-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <circle cx="${x + 16}" cy="${cy}" r="3" fill="${stroke}"/>
-                   <path d="M${x + 21},${cy - 5} a6 6 0 0 1 0 10 M${x + 24},${cy - 8} a10 10 0 0 1 0 16" fill="none" stroke="${stroke}" stroke-width="1.3" stroke-linecap="round"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 16}" cy="${iy}" r="3" fill="${stroke}"/>
+                   <path d="M${x + 21},${iy - 5} a6 6 0 0 1 0 10 M${x + 24},${iy - 8} a10 10 0 0 1 0 16" fill="none" stroke="${stroke}" stroke-width="1.3" stroke-linecap="round"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'waf-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <path d="M${x + 14},${cy - 6} h12 l2,3 v5 c0,5 -6,8 -8,9 c-2,-1 -8,-4 -8,-9 v-5 z" fill="none" stroke="${stroke}" stroke-width="1.3"/>
-                   <path d="M${x + 20},${cy - 2} v6 M${x + 17},${cy + 1} h6" stroke="${stroke}" stroke-width="1.2"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <path d="M${x + 14},${iy - 6} h12 l2,3 v5 c0,5 -6,8 -8,9 c-2,-1 -8,-4 -8,-9 v-5 z" fill="none" stroke="${stroke}" stroke-width="1.3"/>
+                   <path d="M${x + 20},${iy - 2} v6 M${x + 17},${iy + 1} h6" stroke="${stroke}" stroke-width="1.2"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'auth-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <circle cx="${x + 18}" cy="${cy - 2}" r="4" fill="none" stroke="${stroke}" stroke-width="1.3"/>
-                   <path d="M${x + 18},${cy + 2} v6 M${x + 18},${cy + 5} h3" stroke="${stroke}" stroke-width="1.3" stroke-linecap="round"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 18}" cy="${iy - 2}" r="4" fill="none" stroke="${stroke}" stroke-width="1.3"/>
+                   <path d="M${x + 18},${iy + 2} v6 M${x + 18},${iy + 5} h3" stroke="${stroke}" stroke-width="1.3" stroke-linecap="round"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'cloudwatch-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <path d="M${x + 12},${cy + 2} h3 l2,-6 l3,10 l3,-7 l2,3 h3" fill="none" stroke="${stroke}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <path d="M${x + 12},${iy + 2} h3 l2,-6 l3,10 l3,-7 l2,3 h3" fill="none" stroke="${stroke}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'external-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <path d="M${x + 14},${cy + 1} a4 4 0 0 1 7,-3 a3 3 0 0 1 4,3 a2.5 2.5 0 0 1 -1,4 h-10 z" fill="none" stroke="${stroke}" stroke-width="1.2"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <path d="M${x + 14},${iy + 1} a4 4 0 0 1 7,-3 a3 3 0 0 1 4,3 a2.5 2.5 0 0 1 -1,4 h-10 z" fill="none" stroke="${stroke}" stroke-width="1.2"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'dynamo-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <rect x="${x + 13}" y="${cy - 7}" width="14" height="3" rx="1" fill="${stroke}"/>
-                   <rect x="${x + 13}" y="${cy - 1}" width="14" height="3" rx="1" fill="${stroke}"/>
-                   <rect x="${x + 13}" y="${cy + 5}" width="14" height="3" rx="1" fill="${stroke}"/>
-                   <circle cx="${x + 15}" cy="${cy - 5.5}" r="0.8" fill="#ffffff"/>
-                   <circle cx="${x + 15}" cy="${cy + 0.5}" r="0.8" fill="#ffffff"/>
-                   <circle cx="${x + 15}" cy="${cy + 6.5}" r="0.8" fill="#ffffff"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <rect x="${x + 13}" y="${iy - 7}" width="14" height="3" rx="1" fill="${stroke}"/>
+                   <rect x="${x + 13}" y="${iy - 1}" width="14" height="3" rx="1" fill="${stroke}"/>
+                   <rect x="${x + 13}" y="${iy + 5}" width="14" height="3" rx="1" fill="${stroke}"/>
+                   <circle cx="${x + 15}" cy="${iy - 5.5}" r="0.8" fill="#ffffff"/>
+                   <circle cx="${x + 15}" cy="${iy + 0.5}" r="0.8" fill="#ffffff"/>
+                   <circle cx="${x + 15}" cy="${iy + 6.5}" r="0.8" fill="#ffffff"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'rds-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <path d="M${x + 13},${cy - 5} a5,2.5 0 0 1 10,0 v10 a5,2.5 0 0 1 -10,0 z" fill="none" stroke="${stroke}" stroke-width="1.2"/>
-                   <path d="M${x + 13},${cy - 5} a5,2.5 0 0 0 10,0" fill="none" stroke="${stroke}" stroke-width="1.2"/>
-                   <path d="M${x + 23},${cy} a3.5,1.8 0 0 1 7,0 v7 a3.5,1.8 0 0 1 -7,0 z" fill="none" stroke="${stroke}" stroke-width="1"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <path d="M${x + 13},${iy - 5} a5,2.5 0 0 1 10,0 v10 a5,2.5 0 0 1 -10,0 z" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <path d="M${x + 13},${iy - 5} a5,2.5 0 0 0 10,0" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <path d="M${x + 23},${iy} a3.5,1.8 0 0 1 7,0 v7 a3.5,1.8 0 0 1 -7,0 z" fill="none" stroke="${stroke}" stroke-width="1"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'eks-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <circle cx="${x + 20}" cy="${cy}" r="6.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
-                   <circle cx="${x + 20}" cy="${cy}" r="2" fill="${stroke}"/>
-                   <line x1="${x + 20}" y1="${cy - 9}" x2="${x + 20}" y2="${cy + 9}" stroke="${stroke}" stroke-width="1.1"/>
-                   <line x1="${x + 12}" y1="${cy - 4}" x2="${x + 28}" y2="${cy + 4}" stroke="${stroke}" stroke-width="1.1"/>
-                   <line x1="${x + 12}" y1="${cy + 4}" x2="${x + 28}" y2="${cy - 4}" stroke="${stroke}" stroke-width="1.1"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 20}" cy="${iy}" r="6.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <circle cx="${x + 20}" cy="${iy}" r="2" fill="${stroke}"/>
+                   <line x1="${x + 20}" y1="${iy - 9}" x2="${x + 20}" y2="${iy + 9}" stroke="${stroke}" stroke-width="1.1"/>
+                   <line x1="${x + 12}" y1="${iy - 4}" x2="${x + 28}" y2="${iy + 4}" stroke="${stroke}" stroke-width="1.1"/>
+                   <line x1="${x + 12}" y1="${iy + 4}" x2="${x + 28}" y2="${iy - 4}" stroke="${stroke}" stroke-width="1.1"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'sns-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <polygon points="${x + 14},${cy - 3} ${x + 19},${cy - 6} ${x + 19},${cy + 6} ${x + 14},${cy + 3}" fill="${stroke}"/>
-                   <rect x="${x + 12}" y="${cy - 2.5}" width="2.5" height="5" rx="0.5" fill="${stroke}"/>
-                   <path d="M${x + 22},${cy - 3} a4,4 0 0 1 0,6 M${x + 25},${cy - 6} a8,8 0 0 1 0,12" fill="none" stroke="${stroke}" stroke-width="1.2" stroke-linecap="round"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <polygon points="${x + 14},${iy - 3} ${x + 19},${iy - 6} ${x + 19},${iy + 6} ${x + 14},${iy + 3}" fill="${stroke}"/>
+                   <rect x="${x + 12}" y="${iy - 2.5}" width="2.5" height="5" rx="0.5" fill="${stroke}"/>
+                   <path d="M${x + 22},${iy - 3} a4,4 0 0 1 0,6 M${x + 25},${iy - 6} a8,8 0 0 1 0,12" fill="none" stroke="${stroke}" stroke-width="1.2" stroke-linecap="round"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'stream-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <path d="M${x + 13},${cy - 6} h9 l4,3 -4,3 h-9 l4,-3 z" fill="none" stroke="${stroke}" stroke-width="1.1"/>
-                   <path d="M${x + 13},${cy + 1} h9 l4,3 -4,3 h-9 l4,-3 z" fill="none" stroke="${stroke}" stroke-width="1.1"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <path d="M${x + 13},${iy - 6} h9 l4,3 -4,3 h-9 l4,-3 z" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+                   <path d="M${x + 13},${iy + 1} h9 l4,3 -4,3 h-9 l4,-3 z" fill="none" stroke="${stroke}" stroke-width="1.1"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'kms-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <rect x="${x + 14}" y="${cy - 2}" width="12" height="9" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
-                   <path d="M${x + 16},${cy - 2} v-3.5 a4,4 0 0 1 8,0 v3.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
-                   <circle cx="${x + 20}" cy="${cy + 1.5}" r="1.3" fill="${stroke}"/>
-                   <line x1="${x + 20}" y1="${cy + 2.8}" x2="${x + 20}" y2="${cy + 5.5}" stroke="${stroke}" stroke-width="1.1"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <rect x="${x + 14}" y="${iy - 2}" width="12" height="9" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <path d="M${x + 16},${iy - 2} v-3.5 a4,4 0 0 1 8,0 v3.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <circle cx="${x + 20}" cy="${iy + 1.5}" r="1.3" fill="${stroke}"/>
+                   <line x1="${x + 20}" y1="${iy + 2.8}" x2="${x + 20}" y2="${iy + 5.5}" stroke="${stroke}" stroke-width="1.1"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'search-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <circle cx="${x + 18}" cy="${cy - 2}" r="5.5" fill="none" stroke="${stroke}" stroke-width="1.3"/>
-                   <line x1="${x + 22}" y1="${cy + 2}" x2="${x + 27}" y2="${cy + 7}" stroke="${stroke}" stroke-width="1.5" stroke-linecap="round"/>
-                   <circle cx="${x + 17}" cy="${cy - 3}" r="1.2" fill="${stroke}"/>
-                   <circle cx="${x + 20}" cy="${cy - 1.5}" r="1.2" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 18}" cy="${iy - 2}" r="5.5" fill="none" stroke="${stroke}" stroke-width="1.3"/>
+                   <line x1="${x + 22}" y1="${iy + 2}" x2="${x + 27}" y2="${iy + 7}" stroke="${stroke}" stroke-width="1.5" stroke-linecap="round"/>
+                   <circle cx="${x + 17}" cy="${iy - 3}" r="1.2" fill="${stroke}"/>
+                   <circle cx="${x + 20}" cy="${iy - 1.5}" r="1.2" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'appsync-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <polygon points="${x + 20},${cy - 7} ${x + 26},${cy - 3.5} ${x + 26},${cy + 3.5} ${x + 20},${cy + 7} ${x + 14},${cy + 3.5} ${x + 14},${cy - 3.5}" fill="none" stroke="${stroke}" stroke-width="1.2"/>
-                   <circle cx="${x + 20}" cy="${cy - 7}" r="1.5" fill="${stroke}"/>
-                   <circle cx="${x + 26}" cy="${cy + 3.5}" r="1.5" fill="${stroke}"/>
-                   <circle cx="${x + 14}" cy="${cy + 3.5}" r="1.5" fill="${stroke}"/>
-                   <circle cx="${x + 20}" cy="${cy}" r="1.5" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <polygon points="${x + 20},${iy - 7} ${x + 26},${iy - 3.5} ${x + 26},${iy + 3.5} ${x + 20},${iy + 7} ${x + 14},${iy + 3.5} ${x + 14},${iy - 3.5}" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <circle cx="${x + 20}" cy="${iy - 7}" r="1.5" fill="${stroke}"/>
+                   <circle cx="${x + 26}" cy="${iy + 3.5}" r="1.5" fill="${stroke}"/>
+                   <circle cx="${x + 14}" cy="${iy + 3.5}" r="1.5" fill="${stroke}"/>
+                   <circle cx="${x + 20}" cy="${iy}" r="1.5" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'sagemaker-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <circle cx="${x + 20}" cy="${cy}" r="7" fill="none" stroke="${stroke}" stroke-width="1.2"/>
-                   <polygon points="${x + 20},${cy - 6} ${x + 24},${cy} ${x + 20},${cy + 6} ${x + 16},${cy}" fill="${stroke}" fill-opacity="0.2" stroke="${stroke}" stroke-width="1"/>
-                   <circle cx="${x + 20}" cy="${cy}" r="1.5" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 20}" cy="${iy}" r="7" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <polygon points="${x + 20},${iy - 6} ${x + 24},${iy} ${x + 20},${iy + 6} ${x + 16},${iy}" fill="${stroke}" fill-opacity="0.2" stroke="${stroke}" stroke-width="1"/>
+                   <circle cx="${x + 20}" cy="${iy}" r="1.5" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'warehouse-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <rect x="${x + 13}" y="${cy - 6}" width="6" height="5" rx="1" fill="${stroke}" fill-opacity="0.2" stroke="${stroke}" stroke-width="1"/>
-                   <rect x="${x + 21}" y="${cy - 6}" width="6" height="5" rx="1" fill="${stroke}" fill-opacity="0.2" stroke="${stroke}" stroke-width="1"/>
-                   <rect x="${x + 13}" y="${cy + 1}" width="6" height="5" rx="1" fill="${stroke}" fill-opacity="0.2" stroke="${stroke}" stroke-width="1"/>
-                   <rect x="${x + 21}" y="${cy + 1}" width="6" height="5" rx="1" fill="${stroke}" fill-opacity="0.2" stroke="${stroke}" stroke-width="1"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <rect x="${x + 13}" y="${iy - 6}" width="6" height="5" rx="1" fill="${stroke}" fill-opacity="0.2" stroke="${stroke}" stroke-width="1"/>
+                   <rect x="${x + 21}" y="${iy - 6}" width="6" height="5" rx="1" fill="${stroke}" fill-opacity="0.2" stroke="${stroke}" stroke-width="1"/>
+                   <rect x="${x + 13}" y="${iy + 1}" width="6" height="5" rx="1" fill="${stroke}" fill-opacity="0.2" stroke="${stroke}" stroke-width="1"/>
+                   <rect x="${x + 21}" y="${iy + 1}" width="6" height="5" rx="1" fill="${stroke}" fill-opacity="0.2" stroke="${stroke}" stroke-width="1"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'etl-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <polygon points="${x + 13},${cy - 7} ${x + 27},${cy - 7} ${x + 22},${cy} ${x + 22},${cy + 7} ${x + 18},${cy + 5} ${x + 18},${cy}" fill="none" stroke="${stroke}" stroke-width="1.2" stroke-linejoin="round"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <polygon points="${x + 13},${iy - 7} ${x + 27},${iy - 7} ${x + 22},${iy} ${x + 22},${iy + 7} ${x + 18},${iy + 5} ${x + 18},${iy}" fill="none" stroke="${stroke}" stroke-width="1.2" stroke-linejoin="round"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'nat-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <circle cx="${x + 15}" cy="${cy}" r="3" fill="none" stroke="${stroke}" stroke-width="1.2"/>
-                   <circle cx="${x + 25}" cy="${cy}" r="3" fill="none" stroke="${stroke}" stroke-width="1.2"/>
-                   <path d="M${x + 18},${cy - 2} h4 M${x + 20},${cy - 4} l2,2 -2,2" stroke="${stroke}" stroke-width="1" stroke-linecap="round"/>
-                   <path d="M${x + 22},${cy + 2} h-4 M${x + 20},${cy + 4} l-2,-2 2,-2" stroke="${stroke}" stroke-width="1" stroke-linecap="round"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 15}" cy="${iy}" r="3" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <circle cx="${x + 25}" cy="${iy}" r="3" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <path d="M${x + 18},${iy - 2} h4 M${x + 20},${iy - 4} l2,2 -2,2" stroke="${stroke}" stroke-width="1" stroke-linecap="round"/>
+                   <path d="M${x + 22},${iy + 2} h-4 M${x + 20},${iy + 4} l-2,-2 2,-2" stroke="${stroke}" stroke-width="1" stroke-linecap="round"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'ssm-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <line x1="${x + 14}" y1="${cy - 4}" x2="${x + 26}" y2="${cy - 4}" stroke="${stroke}" stroke-width="1.2"/>
-                   <line x1="${x + 14}" y1="${cy + 4}" x2="${x + 26}" y2="${cy + 4}" stroke="${stroke}" stroke-width="1.2"/>
-                   <circle cx="${x + 17}" cy="${cy - 4}" r="1.8" fill="${stroke}"/>
-                   <circle cx="${x + 23}" cy="${cy + 4}" r="1.8" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <line x1="${x + 14}" y1="${iy - 4}" x2="${x + 26}" y2="${iy - 4}" stroke="${stroke}" stroke-width="1.2"/>
+                   <line x1="${x + 14}" y1="${iy + 4}" x2="${x + 26}" y2="${iy + 4}" stroke="${stroke}" stroke-width="1.2"/>
+                   <circle cx="${x + 17}" cy="${iy - 4}" r="1.8" fill="${stroke}"/>
+                   <circle cx="${x + 23}" cy="${iy + 4}" r="1.8" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'cicd-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <path d="M${x + 15},${cy - 4} a5,5 0 1 1 0,8 l-2,-2 M${x + 25},${cy + 4} a5,5 0 1 1 0,-8 l2,2" fill="none" stroke="${stroke}" stroke-width="1.2" stroke-linecap="round"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <path d="M${x + 15},${iy - 4} a5,5 0 1 1 0,8 l-2,-2 M${x + 25},${iy + 4} a5,5 0 1 1 0,-8 l2,2" fill="none" stroke="${stroke}" stroke-width="1.2" stroke-linecap="round"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'vpc-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <rect x="${x + 13}" y="${cy - 6}" width="14" height="12" rx="2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
-                   <line x1="${x + 13}" y1="${cy}" x2="${x + 27}" y2="${cy}" stroke="${stroke}" stroke-width="0.8" stroke-dasharray="2 1"/>
-                   <circle cx="${x + 17}" cy="${cy - 3}" r="1.2" fill="${stroke}"/>
-                   <circle cx="${x + 23}" cy="${cy - 3}" r="1.2" fill="${stroke}"/>
-                   <circle cx="${x + 20}" cy="${cy + 3}" r="1.2" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <rect x="${x + 13}" y="${iy - 6}" width="14" height="12" rx="2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <line x1="${x + 13}" y1="${iy}" x2="${x + 27}" y2="${iy}" stroke="${stroke}" stroke-width="0.8" stroke-dasharray="2 1"/>
+                   <circle cx="${x + 17}" cy="${iy - 3}" r="1.2" fill="${stroke}"/>
+                   <circle cx="${x + 23}" cy="${iy - 3}" r="1.2" fill="${stroke}"/>
+                   <circle cx="${x + 20}" cy="${iy + 3}" r="1.2" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'route53-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <circle cx="${x + 20}" cy="${cy}" r="7" fill="none" stroke="${stroke}" stroke-width="1.2"/>
-                   <polygon points="${x + 20},${cy - 5} ${x + 23},${cy} ${x + 20},${cy + 5} ${x + 17},${cy}" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 20}" cy="${iy}" r="7" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <polygon points="${x + 20},${iy - 5} ${x + 23},${iy} ${x + 20},${iy + 5} ${x + 17},${iy}" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'vpc-endpoint-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <circle cx="${x + 20}" cy="${cy}" r="6.5" fill="none" stroke="${stroke}" stroke-width="1.2" stroke-dasharray="3 2"/>
-                   <circle cx="${x + 20}" cy="${cy}" r="3" fill="none" stroke="${stroke}" stroke-width="1.2"/>
-                   <circle cx="${x + 20}" cy="${cy}" r="1" fill="${stroke}"/>
-                   <path d="M${x + 12},${cy} h3 M${x + 25},${cy} h3" stroke="${stroke}" stroke-width="1.3" stroke-linecap="round"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 20}" cy="${iy}" r="6.5" fill="none" stroke="${stroke}" stroke-width="1.2" stroke-dasharray="3 2"/>
+                   <circle cx="${x + 20}" cy="${iy}" r="3" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <circle cx="${x + 20}" cy="${iy}" r="1" fill="${stroke}"/>
+                   <path d="M${x + 12},${iy} h3 M${x + 25},${iy} h3" stroke="${stroke}" stroke-width="1.3" stroke-linecap="round"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'igw-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <rect x="${x + 13}" y="${cy - 6}" width="14" height="12" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
-                   <line x1="${x + 17}" y1="${cy - 6}" x2="${x + 17}" y2="${cy + 6}" stroke="${stroke}" stroke-width="1"/>
-                   <line x1="${x + 23}" y1="${cy - 6}" x2="${x + 23}" y2="${cy + 6}" stroke="${stroke}" stroke-width="1"/>
-                   <path d="M${x + 15},${cy} h10 M${x + 23},${cy - 2} l2,2 -2,2 M${x + 17},${cy + 2} l-2,-2 2,-2" stroke="${stroke}" stroke-width="1" stroke-linecap="round"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <rect x="${x + 13}" y="${iy - 6}" width="14" height="12" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <line x1="${x + 17}" y1="${iy - 6}" x2="${x + 17}" y2="${iy + 6}" stroke="${stroke}" stroke-width="1"/>
+                   <line x1="${x + 23}" y1="${iy - 6}" x2="${x + 23}" y2="${iy + 6}" stroke="${stroke}" stroke-width="1"/>
+                   <path d="M${x + 15},${iy} h10 M${x + 23},${iy - 2} l2,2 -2,2 M${x + 17},${iy + 2} l-2,-2 2,-2" stroke="${stroke}" stroke-width="1" stroke-linecap="round"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'fargate-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <polygon points="${x + 20},${cy - 7} ${x + 26},${cy - 3.5} ${x + 26},${cy + 3.5} ${x + 20},${cy + 7} ${x + 14},${cy + 3.5} ${x + 14},${cy - 3.5}" fill="none" stroke="${stroke}" stroke-width="1.1" stroke-dasharray="2.5 1.5"/>
-                   <path d="M${x + 21},${cy - 5} l-3,5 h3 l-1.5,5 4.5,-6 h-3 z" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <polygon points="${x + 20},${iy - 7} ${x + 26},${iy - 3.5} ${x + 26},${iy + 3.5} ${x + 20},${iy + 7} ${x + 14},${iy + 3.5} ${x + 14},${iy - 3.5}" fill="none" stroke="${stroke}" stroke-width="1.1" stroke-dasharray="2.5 1.5"/>
+                   <path d="M${x + 21},${iy - 5} l-3,5 h3 l-1.5,5 4.5,-6 h-3 z" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 's3-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <path d="M${x + 14},${cy - 6} h12 l-1.5,12 a2,2 0 0 1 -2,1.5 h-5 a2,2 0 0 1 -2,-1.5 z" fill="none" stroke="${stroke}" stroke-width="1.2"/>
-                   <ellipse cx="${x + 20}" cy="${cy - 6}" rx="6" ry="2" fill="none" stroke="${stroke}" stroke-width="1.1"/>
-                   <line x1="${x + 16}" y1="${cy - 1}" x2="${x + 24}" y2="${cy - 1}" stroke="${stroke}" stroke-width="0.9"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <path d="M${x + 14},${iy - 6} h12 l-1.5,12 a2,2 0 0 1 -2,1.5 h-5 a2,2 0 0 1 -2,-1.5 z" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <ellipse cx="${x + 20}" cy="${iy - 6}" rx="6" ry="2" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+                   <line x1="${x + 16}" y1="${iy - 1}" x2="${x + 24}" y2="${iy - 1}" stroke="${stroke}" stroke-width="0.9"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'ebs-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <rect x="${x + 13}" y="${cy - 7}" width="14" height="4" rx="1" fill="none" stroke="${stroke}" stroke-width="1.1"/>
-                   <rect x="${x + 13}" y="${cy - 1.5}" width="14" height="4" rx="1" fill="none" stroke="${stroke}" stroke-width="1.1"/>
-                   <rect x="${x + 13}" y="${cy + 4}" width="14" height="4" rx="1" fill="none" stroke="${stroke}" stroke-width="1.1"/>
-                   <circle cx="${x + 16}" cy="${cy - 5}" r="0.8" fill="${stroke}"/>
-                   <circle cx="${x + 16}" cy="${cy + 0.5}" r="0.8" fill="${stroke}"/>
-                   <circle cx="${x + 16}" cy="${cy + 6}" r="0.8" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <rect x="${x + 13}" y="${iy - 7}" width="14" height="4" rx="1" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+                   <rect x="${x + 13}" y="${iy - 1.5}" width="14" height="4" rx="1" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+                   <rect x="${x + 13}" y="${iy + 4}" width="14" height="4" rx="1" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+                   <circle cx="${x + 16}" cy="${iy - 5}" r="0.8" fill="${stroke}"/>
+                   <circle cx="${x + 16}" cy="${iy + 0.5}" r="0.8" fill="${stroke}"/>
+                   <circle cx="${x + 16}" cy="${iy + 6}" r="0.8" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'efs-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <path d="M${x + 13},${cy - 6} h5 l2,2 h7 a1.5,1.5 0 0 1 1.5,1.5 v8 a1.5,1.5 0 0 1 -1.5,1.5 h-14 a1.5,1.5 0 0 1 -1.5,-1.5 v-10 a1.5,1.5 0 0 1 1.5,-1.5 z" fill="none" stroke="${stroke}" stroke-width="1.1"/>
-                   <line x1="${x + 16}" y1="${cy + 1}" x2="${x + 24}" y2="${cy + 1}" stroke="${stroke}" stroke-width="0.9"/>
-                   <line x1="${x + 16}" y1="${cy + 4}" x2="${x + 21}" y2="${cy + 4}" stroke="${stroke}" stroke-width="0.9"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <path d="M${x + 13},${iy - 6} h5 l2,2 h7 a1.5,1.5 0 0 1 1.5,1.5 v8 a1.5,1.5 0 0 1 -1.5,1.5 h-14 a1.5,1.5 0 0 1 -1.5,-1.5 v-10 a1.5,1.5 0 0 1 1.5,-1.5 z" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+                   <line x1="${x + 16}" y1="${iy + 1}" x2="${x + 24}" y2="${iy + 1}" stroke="${stroke}" stroke-width="0.9"/>
+                   <line x1="${x + 16}" y1="${iy + 4}" x2="${x + 21}" y2="${iy + 4}" stroke="${stroke}" stroke-width="0.9"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'aurora-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <path d="M${x + 13},${cy - 5} a5,2.5 0 0 1 10,0 v9 a5,2.5 0 0 1 -10,0 z" fill="none" stroke="${stroke}" stroke-width="1.2"/>
-                   <path d="M${x + 13},${cy - 5} a5,2.5 0 0 0 10,0" fill="none" stroke="${stroke}" stroke-width="1.2"/>
-                   <path d="M${x + 25},${cy - 6} l-3,6 h3.5 l-2,6 5,-7 h-3.5 z" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <path d="M${x + 13},${iy - 5} a5,2.5 0 0 1 10,0 v9 a5,2.5 0 0 1 -10,0 z" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <path d="M${x + 13},${iy - 5} a5,2.5 0 0 0 10,0" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <path d="M${x + 25},${iy - 6} l-3,6 h3.5 l-2,6 5,-7 h-3.5 z" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'elasticache-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <path d="M${x + 21},${cy - 7} l-5,8 h5 l-2,7 8,-9 h-5 z" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <path d="M${x + 21},${iy - 7} l-5,8 h5 l-2,7 8,-9 h-5 z" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'opensearch-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <circle cx="${x + 18}" cy="${cy - 2}" r="5.5" fill="none" stroke="${stroke}" stroke-width="1.3"/>
-                   <line x1="${x + 22}" y1="${cy + 2}" x2="${x + 27}" y2="${cy + 7}" stroke="${stroke}" stroke-width="1.5" stroke-linecap="round"/>
-                   <circle cx="${x + 17}" cy="${cy - 3}" r="1.2" fill="${stroke}"/>
-                   <circle cx="${x + 20}" cy="${cy - 1.5}" r="1.2" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 18}" cy="${iy - 2}" r="5.5" fill="none" stroke="${stroke}" stroke-width="1.3"/>
+                   <line x1="${x + 22}" y1="${iy + 2}" x2="${x + 27}" y2="${iy + 7}" stroke="${stroke}" stroke-width="1.5" stroke-linecap="round"/>
+                   <circle cx="${x + 17}" cy="${iy - 3}" r="1.2" fill="${stroke}"/>
+                   <circle cx="${x + 20}" cy="${iy - 1.5}" r="1.2" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'iam-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <circle cx="${x + 20}" cy="${cy - 4}" r="3.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
-                   <path d="M${x + 14},${cy + 6} c0,-3 2.5,-4.5 6,-4.5 s6,1.5 6,4.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
-                   <circle cx="${x + 24}" cy="${cy + 4}" r="1.5" fill="${stroke}"/>
-                   <path d="M${x + 24},${cy + 5.5} v2.5 M${x + 24},${cy + 7} h1.5" stroke="${stroke}" stroke-width="0.9"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 20}" cy="${iy - 4}" r="3.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <path d="M${x + 14},${iy + 6} c0,-3 2.5,-4.5 6,-4.5 s6,1.5 6,4.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <circle cx="${x + 24}" cy="${iy + 4}" r="1.5" fill="${stroke}"/>
+                   <path d="M${x + 24},${iy + 5.5} v2.5 M${x + 24},${iy + 7} h1.5" stroke="${stroke}" stroke-width="0.9"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'secrets-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <circle cx="${x + 20}" cy="${cy}" r="7" fill="none" stroke="${stroke}" stroke-width="1.2"/>
-                   <circle cx="${x + 20}" cy="${cy}" r="2" fill="none" stroke="${stroke}" stroke-width="1"/>
-                   <line x1="${x + 20}" y1="${cy - 7}" x2="${x + 20}" y2="${cy - 5}" stroke="${stroke}" stroke-width="1.2"/>
-                   <line x1="${x + 20}" y1="${cy + 5}" x2="${x + 20}" y2="${cy + 7}" stroke="${stroke}" stroke-width="1.2"/>
-                   <line x1="${x + 13}" y1="${cy}" x2="${x + 15}" y2="${cy}" stroke="${stroke}" stroke-width="1.2"/>
-                   <line x1="${x + 25}" y1="${cy}" x2="${x + 27}" y2="${cy}" stroke="${stroke}" stroke-width="1.2"/>
-                   <path d="M${x + 21},${cy + 1} l3,3 M${x + 23},${cy + 3} l1,-1" stroke="${stroke}" stroke-width="1" stroke-linecap="round"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 20}" cy="${iy}" r="7" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <circle cx="${x + 20}" cy="${iy}" r="2" fill="none" stroke="${stroke}" stroke-width="1"/>
+                   <line x1="${x + 20}" y1="${iy - 7}" x2="${x + 20}" y2="${iy - 5}" stroke="${stroke}" stroke-width="1.2"/>
+                   <line x1="${x + 20}" y1="${iy + 5}" x2="${x + 20}" y2="${iy + 7}" stroke="${stroke}" stroke-width="1.2"/>
+                   <line x1="${x + 13}" y1="${iy}" x2="${x + 15}" y2="${iy}" stroke="${stroke}" stroke-width="1.2"/>
+                   <line x1="${x + 25}" y1="${iy}" x2="${x + 27}" y2="${iy}" stroke="${stroke}" stroke-width="1.2"/>
+                   <path d="M${x + 21},${iy + 1} l3,3 M${x + 23},${iy + 3} l1,-1" stroke="${stroke}" stroke-width="1" stroke-linecap="round"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'shield-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <path d="M${x + 14},${cy - 7} h12 l2,4 c0,6 -5,9 -8,10 c-3,-1 -8,-4 -8,-10 z" fill="none" stroke="${stroke}" stroke-width="1.3"/>
-                   <path d="M${x + 20},${cy - 4} l-2,4 h3 l-1.5,4 4.5,-5 h-3 z" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <path d="M${x + 14},${iy - 7} h12 l2,4 c0,6 -5,9 -8,10 c-3,-1 -8,-4 -8,-10 z" fill="none" stroke="${stroke}" stroke-width="1.3"/>
+                   <path d="M${x + 20},${iy - 4} l-2,4 h3 l-1.5,4 4.5,-5 h-3 z" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'cognito-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <circle cx="${x + 17}" cy="${cy - 4}" r="2.8" fill="none" stroke="${stroke}" stroke-width="1.1"/>
-                   <path d="M${x + 12},${cy + 5} c0,-2.5 2,-3.5 5,-3.5 s5,1 5,3.5" fill="none" stroke="${stroke}" stroke-width="1.1"/>
-                   <circle cx="${x + 23}" cy="${cy - 3}" r="2.3" fill="none" stroke="${stroke}" stroke-width="1.0"/>
-                   <path d="M${x + 21},${cy + 4.5} c0.5,-1.5 2,-2.5 4,-2.5 s3.5,0.8 3.5,2.5" fill="none" stroke="${stroke}" stroke-width="1.0"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 17}" cy="${iy - 4}" r="2.8" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+                   <path d="M${x + 12},${iy + 5} c0,-2.5 2,-3.5 5,-3.5 s5,1 5,3.5" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+                   <circle cx="${x + 23}" cy="${iy - 3}" r="2.3" fill="none" stroke="${stroke}" stroke-width="1.0"/>
+                   <path d="M${x + 21},${iy + 4.5} c0.5,-1.5 2,-2.5 4,-2.5 s3.5,0.8 3.5,2.5" fill="none" stroke="${stroke}" stroke-width="1.0"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'acm-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <rect x="${x + 13}" y="${cy - 7}" width="14" height="11" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
-                   <line x1="${x + 16}" y1="${cy - 4}" x2="${x + 24}" y2="${cy - 4}" stroke="${stroke}" stroke-width="0.9"/>
-                   <line x1="${x + 16}" y1="${cy - 1.5}" x2="${x + 22}" y2="${cy - 1.5}" stroke="${stroke}" stroke-width="0.9"/>
-                   <circle cx="${x + 20}" cy="${cy + 4}" r="2.5" fill="none" stroke="${stroke}" stroke-width="1"/>
-                   <path d="M${x + 19},${cy + 6} l-2,4 l3,-1.5 l3,1.5 l-2,-4" fill="none" stroke="${stroke}" stroke-width="0.9"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <rect x="${x + 13}" y="${iy - 7}" width="14" height="11" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <line x1="${x + 16}" y1="${iy - 4}" x2="${x + 24}" y2="${iy - 4}" stroke="${stroke}" stroke-width="0.9"/>
+                   <line x1="${x + 16}" y1="${iy - 1.5}" x2="${x + 22}" y2="${iy - 1.5}" stroke="${stroke}" stroke-width="0.9"/>
+                   <circle cx="${x + 20}" cy="${iy + 4}" r="2.5" fill="none" stroke="${stroke}" stroke-width="1"/>
+                   <path d="M${x + 19},${iy + 6} l-2,4 l3,-1.5 l3,1.5 l-2,-4" fill="none" stroke="${stroke}" stroke-width="0.9"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'sqs-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <rect x="${x + 13}" y="${cy - 5}" width="4" height="10" rx="1" fill="none" stroke="${stroke}" stroke-width="1.1"/>
-                   <rect x="${x + 18}" y="${cy - 5}" width="4" height="10" rx="1" fill="none" stroke="${stroke}" stroke-width="1.1"/>
-                   <rect x="${x + 23}" y="${cy - 5}" width="4" height="10" rx="1" fill="none" stroke="${stroke}" stroke-width="1.1"/>
-                   <path d="M${x + 11},${cy} h2 M${x + 27},${cy} h2" stroke="${stroke}" stroke-width="1.2" stroke-linecap="round"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <rect x="${x + 13}" y="${iy - 5}" width="4" height="10" rx="1" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+                   <rect x="${x + 18}" y="${iy - 5}" width="4" height="10" rx="1" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+                   <rect x="${x + 23}" y="${iy - 5}" width="4" height="10" rx="1" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+                   <path d="M${x + 11},${iy} h2 M${x + 27},${iy} h2" stroke="${stroke}" stroke-width="1.2" stroke-linecap="round"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'amazonmq-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <circle cx="${x + 15}" cy="${cy - 4}" r="2" fill="${stroke}"/>
-                   <circle cx="${x + 15}" cy="${cy + 4}" r="2" fill="${stroke}"/>
-                   <circle cx="${x + 25}" cy="${cy}" r="2.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
-                   <circle cx="${x + 25}" cy="${cy}" r="1" fill="${stroke}"/>
-                   <path d="M${x + 17},${cy - 4} h3 q2,0 2,3 v1 M${x + 17},${cy + 4} h3 q2,0 2,-3" fill="none" stroke="${stroke}" stroke-width="1.1"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 15}" cy="${iy - 4}" r="2" fill="${stroke}"/>
+                   <circle cx="${x + 15}" cy="${iy + 4}" r="2" fill="${stroke}"/>
+                   <circle cx="${x + 25}" cy="${iy}" r="2.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+                   <circle cx="${x + 25}" cy="${iy}" r="1" fill="${stroke}"/>
+                   <path d="M${x + 17},${iy - 4} h3 q2,0 2,3 v1 M${x + 17},${iy + 4} h3 q2,0 2,-3" fill="none" stroke="${stroke}" stroke-width="1.1"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'cloudtrail-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <ellipse cx="${x + 17}" cy="${cy - 1}" rx="2" ry="3.5" transform="rotate(-20 ${x + 17} ${cy - 1})" fill="${stroke}" fill-opacity="0.8"/>
-                   <circle cx="${x + 18.5}" cy="${cy - 5.5}" r="1" fill="${stroke}"/>
-                   <ellipse cx="${x + 23}" cy="${cy + 4}" rx="2" ry="3.5" transform="rotate(20 ${x + 23} ${cy + 4})" fill="${stroke}" fill-opacity="0.8"/>
-                   <circle cx="${x + 24.5}" cy="${cy - 0.5}" r="1" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <ellipse cx="${x + 17}" cy="${iy - 1}" rx="2" ry="3.5" transform="rotate(-20 ${x + 17} ${iy - 1})" fill="${stroke}" fill-opacity="0.8"/>
+                   <circle cx="${x + 18.5}" cy="${iy - 5.5}" r="1" fill="${stroke}"/>
+                   <ellipse cx="${x + 23}" cy="${iy + 4}" rx="2" ry="3.5" transform="rotate(20 ${x + 23} ${iy + 4})" fill="${stroke}" fill-opacity="0.8"/>
+                   <circle cx="${x + 24.5}" cy="${iy - 0.5}" r="1" fill="${stroke}"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'xray-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                   <rect x="${x + 8}" y="${cy - 12}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <circle cx="${x + 14}" cy="${cy}" r="2" fill="${stroke}"/>
-                   <circle cx="${x + 20}" cy="${cy - 5}" r="2" fill="${stroke}"/>
-                   <circle cx="${x + 20}" cy="${cy + 5}" r="2" fill="${stroke}"/>
-                   <circle cx="${x + 26}" cy="${cy}" r="2" fill="${stroke}"/>
-                   <line x1="${x + 14}" y1="${cy}" x2="${x + 20}" y2="${cy - 5}" stroke="${stroke}" stroke-width="1"/>
-                   <line x1="${x + 14}" y1="${cy}" x2="${x + 20}" y2="${cy + 5}" stroke="${stroke}" stroke-width="1"/>
-                   <line x1="${x + 20}" y1="${cy - 5}" x2="${x + 26}" y2="${cy}" stroke="${stroke}" stroke-width="1"/>
-                   <line x1="${x + 20}" y1="${cy + 5}" x2="${x + 26}" y2="${cy}" stroke="${stroke}" stroke-width="1"/>` + renderBoxText(e, { ...r, x: r.x + 18, w: r.w - 18 });
+                   <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
+                   <circle cx="${x + 14}" cy="${iy}" r="2" fill="${stroke}"/>
+                   <circle cx="${x + 20}" cy="${iy - 5}" r="2" fill="${stroke}"/>
+                   <circle cx="${x + 20}" cy="${iy + 5}" r="2" fill="${stroke}"/>
+                   <circle cx="${x + 26}" cy="${iy}" r="2" fill="${stroke}"/>
+                   <line x1="${x + 14}" y1="${iy}" x2="${x + 20}" y2="${iy - 5}" stroke="${stroke}" stroke-width="1"/>
+                   <line x1="${x + 14}" y1="${iy}" x2="${x + 20}" y2="${iy + 5}" stroke="${stroke}" stroke-width="1"/>
+                   <line x1="${x + 20}" y1="${iy - 5}" x2="${x + 26}" y2="${iy}" stroke="${stroke}" stroke-width="1"/>
+                   <line x1="${x + 20}" y1="${iy + 5}" x2="${x + 26}" y2="${iy}" stroke="${stroke}" stroke-width="1"/>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'trapezoid':

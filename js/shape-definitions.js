@@ -1379,7 +1379,7 @@ export const DIAGRAM_TYPES = {
         id: 'time-milestone',
         name: 'Milestone Checkpoint',
         group: 'Milestones & Events',
-        preview: `<polygon points="30,8 48,19 30,30 12,19" fill="#ffffff" stroke="#ef4444" stroke-width="1.5"/><circle cx="30" cy="19" r="4" fill="#ef4444"/>`,
+        preview: `<polygon points="30,8 48,19 30,30 12,19" fill="#ffffff" stroke="#ef4444" stroke-width="1.5"/>`,
         create: (x, y) => createBox(x, y, 140, 70, 'Milestone M1\nBeta Release\n2026-Q1', 'milestone', {
           stroke: '#ef4444',
           fill: 'rgba(239, 68, 68, 0.08)'

@@ -751,10 +751,10 @@ export function renderPropertiesPanel() {
     const segmentedWrap = document.createElement('div');
     segmentedWrap.className = 'segmented-control';
     const routes = [
-      { id: 'elbow', label: 'Elbow' },
-      { id: 'straight', label: 'Straight' },
-      { id: 'curve', label: 'Curve' },
-      { id: 'step', label: 'Step' }
+      { id: 'elbow', label: 'Elbow', title: 'Elbow: Orthogonal with smooth rounded fillets (Canonical)' },
+      { id: 'straight', label: 'Straight', title: 'Straight: Direct point-to-point line' },
+      { id: 'curve', label: 'Curved', title: 'Curved: Smooth continuous cubic Bézier spline' },
+      { id: 'step', label: 'Step (90°)', title: 'Step: Sharp orthogonal right-angled corners' }
     ];
 
     const currentRoute = el.route === 'poly' ? 'straight' : (el.route === 'arc' ? 'curve' : (el.route || 'elbow'));
@@ -763,7 +763,7 @@ export function renderPropertiesPanel() {
       const btn = document.createElement('button');
       btn.className = 'segmented-btn' + (currentRoute === r.id ? ' active' : '');
       btn.textContent = r.label;
-      btn.title = `Switch to ${r.label} routing`;
+      btn.title = r.title;
       btn.addEventListener('click', () => {
         el.route = r.id;
         commit();
