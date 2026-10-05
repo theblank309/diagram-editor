@@ -1,16 +1,15 @@
 /**
  * templates.js - Canonical Starter Templates from cathrynlavery/diagram-design
  * 
- * Implements the 9 canonical editorial diagram designs:
- * 1. Architecture: "Content site in production"
+ * Implements the 8 canonical editorial diagram designs:
+ * 1. Architecture: "React Frontend + 4-Lambda AI Chatbot"
  * 2. Flowchart: "Should you write this as a skill?"
  * 3. Sequence: "Article request, cold cache"
  * 4. ER / data model: "Content platform · data model"
  * 5. Timeline: "Product launch · fourteen months"
  * 6. High-Level: "High-level architecture · End-to-end stack"
  * 7. Process: "Order fulfillment across four teams"
- * 8. UML class: "Payments domain · class diagram"
- * 9. Database schema: "Commerce schema · public + billing"
+ * 8. Database schema: "Commerce schema · public + billing"
  * 
  * Principles:
  * - Minimal components (target density 4/10: 5-8 nodes max)
@@ -417,51 +416,57 @@ export const TEMPLATES = {
     ];
   },
 
-  // 6. High-Level: End-to-end stack
+  // 6. High-Level: End-to-end stack (Differentiated purely by shapes and vector icons)
   'High-Level'() {
     const hdr = HEADER('ARCHITECTURE · DIAGRAM DESIGN', 'High-level architecture · End-to-end stack');
 
+    // 3 Architecture Tier Boundaries + Orchestration Layer
     const z1 = ZN(40, 110, 220, 230, 'DATA SOURCES & INGESTION');
     const z2 = ZN(290, 110, 260, 230, 'STORAGE & PLATFORM');
     const z3 = ZN(580, 110, 340, 230, 'TRANSFORMATION & ANALYSIS');
     const zBottom = ZN(40, 360, 880, 46, 'ORCHESTRATION & METADATA · APACHE AIRFLOW');
 
-    const sources = B(60, 140, 180, 56, 'Data Sources\nCensus · Survey · APIs', 'rect', {
-      stroke: '#4f5d75'
+    // Components differentiated strictly by distinct shapes & icons (Unified editorial styling)
+    const sources = B(60, 140, 180, 56, 'Data Sources\nCensus · Survey · APIs', 'client', {
+      stroke: '#1f3a5f',
+      fill: '#ffffff',
+      tc: '#1a1a1a'
     });
-    const nifi = B(60, 230, 180, 56, 'Apache NiFi\nIngestion pipeline', 'service-box', {
-      stroke: '#2d3142'
+    const nifi = B(60, 230, 180, 56, 'Apache NiFi\nIngestion pipeline', 'etl-box', {
+      stroke: '#1f3a5f',
+      fill: '#ffffff',
+      tc: '#1a1a1a'
     });
 
     const minio = B(315, 140, 210, 58, 'MinIO Object Lake\nRaw storage bucket', 'storage', {
-      stroke: '#4f5d75'
+      stroke: '#1f3a5f',
+      fill: '#ffffff',
+      tc: '#1a1a1a'
     });
-    const trino = B(315, 230, 210, 58, 'Trino Query Engine\nDistributed SQL cluster', 'rect', {
-      stroke: '#eb6c36',
-      fill: 'rgba(235,108,54,0.06)',
-      tc: '#c2410c'
-    });
-
-    const dbt = B(610, 140, 180, 56, 'dbt Core\nModels & transformations', 'rect', {
-      stroke: '#2d3142'
-    });
-    const superset = B(610, 230, 180, 56, 'Apache Superset\nDashboards & reporting', 'round', {
-      stroke: '#2d3142'
+    const trino = B(315, 230, 210, 58, 'Trino Query Engine\nDistributed SQL cluster', 'cyl', {
+      stroke: '#1f3a5f',
+      fill: '#ffffff',
+      tc: '#1a1a1a'
     });
 
-    const leg = LEG(40, 435, [
-      ['#eb6c36', 'Trino core engine'],
-      ['#2d3142', 'Processing & models'],
-      ['#4f5d75', 'Storage & sources']
-    ]);
+    const dbt = B(610, 140, 180, 56, 'dbt Core\nModels & transformations', 'service-box', {
+      stroke: '#1f3a5f',
+      fill: '#ffffff',
+      tc: '#1a1a1a'
+    });
+    const superset = B(610, 230, 180, 56, 'Apache Superset\nDashboards & reporting', 'cloudwatch-box', {
+      stroke: '#1f3a5f',
+      fill: '#ffffff',
+      tc: '#1a1a1a'
+    });
 
     return [
-      ...hdr, z1, z2, z3, zBottom, sources, nifi, minio, trino, dbt, superset, leg,
-      L(sources, nifi, { stroke: '#4f5d75' }),
-      L(nifi, minio, { stroke: '#4f5d75' }),
-      L(minio, trino, { stroke: '#4f5d75' }),
-      L(trino, dbt, { stroke: '#eb6c36', sw: 1.5 }),
-      L(dbt, superset, { stroke: '#2d3142' })
+      ...hdr, z1, z2, z3, zBottom, sources, nifi, minio, trino, dbt, superset,
+      L(sources, nifi, { stroke: '#1f3a5f', label: 'poll / stream' }),
+      L(nifi, minio, { stroke: '#1f3a5f', label: 'write parquet' }),
+      L(minio, trino, { stroke: '#1f3a5f', label: 'read raw' }),
+      L(trino, dbt, { stroke: '#1f3a5f', label: 'execute SQL', sw: 1.4 }),
+      L(dbt, superset, { stroke: '#1f3a5f', label: 'query views' })
     ];
   },
 
@@ -469,17 +474,21 @@ export const TEMPLATES = {
   Process() {
     const hdr = HEADER('PROCESS · DIAGRAM DESIGN', 'Order fulfillment across four teams');
 
+    // Horizontal Swimlanes for departments
     const customerLane = ZN(40, 115, 920, 64, 'CUSTOMER');
     const supportLane = ZN(40, 187, 920, 64, 'SUPPORT');
     const warehouseLane = ZN(40, 259, 920, 64, 'WAREHOUSE');
     const financeLane = ZN(40, 331, 920, 64, 'FINANCE');
 
+    // Step nodes (matching Process Step pills in sidebar)
     const s1 = B(140, 123, 130, 48, '1. Place Order\nCheckout flow', 'round', {
-      stroke: '#2d3142'
+      stroke: '#1a1a1a',
+      fill: '#ffffff'
     });
 
     const s2 = B(300, 195, 130, 48, '2. Verify Order\nFraud & address', 'round', {
-      stroke: '#4f5d75'
+      stroke: '#1a1a1a',
+      fill: '#ffffff'
     });
 
     const s3 = B(460, 267, 140, 48, '3. Allocate & Pick\nStock reserved', 'round', {
@@ -489,78 +498,25 @@ export const TEMPLATES = {
     });
 
     const s4 = B(630, 267, 130, 48, '4. Pack & Ship\nTracking issued', 'round', {
-      stroke: '#2d3142'
+      stroke: '#1a1a1a',
+      fill: '#ffffff'
     });
 
     const s5 = B(790, 339, 130, 48, '5. Close Invoice\nLedger booked', 'round', {
-      stroke: '#10b981',
-      fill: 'rgba(16,185,129,0.06)'
+      stroke: '#1a1a1a',
+      fill: '#ffffff'
     });
 
-    const leg = LEG(40, 425, [
-      ['#eb6c36', 'Warehouse allocation (Focal)'],
-      ['#10b981', 'Closed / complete'],
-      ['#2d3142', 'Standard handoff']
-    ]);
-
     return [
-      ...hdr, customerLane, supportLane, warehouseLane, financeLane, s1, s2, s3, s4, s5, leg,
-      L(s1, s2, { stroke: '#2d3142' }),
-      L(s2, s3, { stroke: '#eb6c36', sw: 1.5 }),
-      L(s3, s4, { stroke: '#eb6c36', sw: 1.5 }),
-      L(s4, s5, { stroke: '#2d3142' })
+      ...hdr, customerLane, supportLane, warehouseLane, financeLane, s1, s2, s3, s4, s5,
+      L(s1, s2, { stroke: '#1a1a1a' }),
+      L(s2, s3, { stroke: '#eb6c36', sw: 1.4 }),
+      L(s3, s4, { stroke: '#eb6c36', sw: 1.4 }),
+      L(s4, s5, { stroke: '#1a1a1a' })
     ];
   },
 
-  // 8. UML class: Payments domain · class diagram
-  'UML class'() {
-    const hdr = HEADER('UML CLASS · DIAGRAM DESIGN', 'Payments domain · class diagram');
-
-    const paymentSvc = TB(50, 120, 220, 'PaymentService\n---\n+ charge(order: Order): Receipt', {
-      stroke: '#2d3142'
-    });
-
-    const paymentMethod = TB(340, 110, 290, '<<interface>>\nPaymentMethod\n---\n+ authorize(amount: Money): AuthResult\n+ capture(ref: String): void', {
-      stroke: '#eb6c36',
-      fill: 'rgba(235,108,54,0.06)'
-    });
-
-    const card = TB(310, 250, 180, 'Card\n- number: String\n- expiry: Date\n- cvv: String', {
-      stroke: '#2d3142'
-    });
-
-    const bankTransfer = TB(530, 250, 180, 'BankTransfer\n- iban: String\n- accountHolder: String', {
-      stroke: '#2d3142'
-    });
-
-    const order = TB(50, 360, 200, 'Order\n- id: String\n- placedAt: Date\n- total: Money', {
-      stroke: '#2d3142'
-    });
-
-    const orderLine = TB(310, 370, 180, 'OrderLine\n- sku: String\n- qty: Int\n- price: Money', {
-      stroke: '#2d3142'
-    });
-
-    const customer = TB(560, 370, 180, 'Customer\n- id: String\n- name: String\n- email: String', {
-      stroke: '#2d3142'
-    });
-
-    const leg = LEG(50, 500, [
-      ['#eb6c36', 'Interface definition'],
-      ['#2d3142', 'Domain class / entity']
-    ]);
-
-    return [
-      ...hdr, paymentSvc, paymentMethod, card, bankTransfer, order, orderLine, customer, leg,
-      L(paymentSvc, paymentMethod, { stroke: '#4f5d75', dash: 'dashed', h2: 'open', label: 'uses' }),
-      L(card, paymentMethod, { stroke: '#eb6c36', dash: 'dashed', h2: 'tri', label: 'realizes' }),
-      L(bankTransfer, paymentMethod, { stroke: '#eb6c36', dash: 'dashed', h2: 'tri', label: 'realizes' }),
-      L(order, orderLine, { stroke: '#2d3142', h1: 'dia', h2: 'none', label: 'owns (1..*)' }),
-      L(order, customer, { stroke: '#4f5d75', h2: 'open', label: 'placed by (1)' })
-    ];
-  },
-
-  // 9. Database schema: Commerce schema · public + billing
+  // 8. Database schema: Commerce schema · public + billing
   'Database schema'() {
     const hdr = HEADER('DATABASE SCHEMA · DIAGRAM DESIGN', 'Commerce schema · public + billing');
 

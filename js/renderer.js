@@ -167,9 +167,10 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
         break;
 
       case 'c4-person':
+        const personIconFill = (fill === 'none' || fill === '#ffffff' || fill === K.white) ? stroke : '#ffffff';
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" ${commonOpts}/>
-                   <circle cx="${cx}" cy="${y + 18}" r="8" fill="#ffffff" fill-opacity="0.9"/>
-                   <path d="M${cx - 12} ${y + 36} c0 -6 6 -8 12 -8 s12 2 12 8" fill="#ffffff" fill-opacity="0.9"/>` + renderBoxText(e, { ...r, y: r.y + 24, h: r.h - 24 });
+                   <circle cx="${cx}" cy="${y + 18}" r="8" fill="${personIconFill}" fill-opacity="0.85"/>
+                   <path d="M${cx - 12} ${y + 36} c0 -6 6 -8 12 -8 s12 2 12 8" fill="${personIconFill}" fill-opacity="0.85"/>` + renderBoxText(e, { ...r, y: r.y + 24, h: r.h - 24 });
         break;
 
       case 'c4-system':

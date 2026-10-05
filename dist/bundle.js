@@ -949,9 +949,10 @@
                    <path d="M${cx2 - 16} ${y + h} h32 M${cx2} ${y + h - 8} v8" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round"/>` + renderBoxText(e, { ...r, h: r.h - 8 });
           break;
         case "c4-person":
+          const personIconFill = fill === "none" || fill === "#ffffff" || fill === K.white ? stroke : "#ffffff";
           content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" ${commonOpts}/>
-                   <circle cx="${cx2}" cy="${y + 18}" r="8" fill="#ffffff" fill-opacity="0.9"/>
-                   <path d="M${cx2 - 12} ${y + 36} c0 -6 6 -8 12 -8 s12 2 12 8" fill="#ffffff" fill-opacity="0.9"/>` + renderBoxText(e, { ...r, y: r.y + 24, h: r.h - 24 });
+                   <circle cx="${cx2}" cy="${y + 18}" r="8" fill="${personIconFill}" fill-opacity="0.85"/>
+                   <path d="M${cx2 - 12} ${y + 36} c0 -6 6 -8 12 -8 s12 2 12 8" fill="${personIconFill}" fill-opacity="0.85"/>` + renderBoxText(e, { ...r, y: r.y + 24, h: r.h - 24 });
           break;
         case "c4-system":
         case "c4-external":
@@ -3940,146 +3941,126 @@
     "high-level": {
       id: "high-level",
       name: "High-Level",
-      description: "C4 model System Context, high-level structural overviews, and executive architecture",
+      description: "Executive architecture, system stacks, and end-to-end data flow",
       templateKey: "High-Level",
       components: [
         {
-          id: "c4-person",
-          name: "Person / User",
-          group: "Actors & Users",
-          preview: `<circle cx="30" cy="14" r="5" fill="#0284c7"/><path d="M20 28c0-5 5-7 10-7s10 2 10 7" fill="#0284c7"/><rect x="10" y="7" width="40" height="24" rx="3" fill="none" stroke="#0284c7" stroke-width="1.2"/>`,
-          create: (x, y) => createBox(x, y, 170, 80, "Banking Customer\n[Person]\nA customer with bank accounts", "c4-person", {
-            fill: "#0284c7",
-            stroke: "#0369a1",
-            tc: "#ffffff"
+          id: "hl-client",
+          name: "Client / Source Feed",
+          group: "Clients & Ingress",
+          preview: `<rect x="8" y="7" width="44" height="20" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><path d="M22 31h16M30 27v4" stroke="#1a1a1a" stroke-width="1.4" stroke-linecap="round"/>`,
+          create: (x, y) => createBox(x, y, 170, 70, "Data Sources\nCensus \xB7 Survey \xB7 APIs", "client", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a"
           })
         },
         {
-          id: "c4-system",
-          name: "Core Software System",
-          group: "Systems & Containers",
-          preview: `<rect x="6" y="7" width="48" height="24" rx="4" fill="#1e40af" stroke="#1d4ed8" stroke-width="1.5"/><text x="14" y="21" font-size="7" fill="#ffffff" font-weight="600">System</text>`,
-          create: (x, y) => createBox(x, y, 200, 90, "Internet Banking System\n[Software System]\nAllows customers to view accounts & make payments", "c4-system", {
-            fill: "#1e40af",
-            stroke: "#1d4ed8",
-            tc: "#ffffff"
+          id: "hl-person",
+          name: "User / Actor",
+          group: "Clients & Ingress",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><circle cx="30" cy="14" r="4.5" fill="#1a1a1a"/><path d="M22 26c0-4 4-6 8-6s8 2 8 6" fill="#1a1a1a"/>`,
+          create: (x, y) => createBox(x, y, 170, 80, "Banking Customer\n[User / Actor]", "c4-person", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a"
           })
         },
         {
-          id: "c4-external",
-          name: "External Software System",
-          group: "Systems & Containers",
-          preview: `<rect x="6" y="7" width="48" height="24" rx="4" fill="#64748b" stroke="#475569" stroke-width="1.5"/><text x="12" y="21" font-size="7" fill="#ffffff">External</text>`,
-          create: (x, y) => createBox(x, y, 190, 85, "Mainframe Banking\n[External System]\nStores core accounts and transactions", "c4-external", {
-            fill: "#64748b",
-            stroke: "#475569",
-            tc: "#ffffff"
+          id: "hl-gateway",
+          name: "API Gateway / Ingress",
+          group: "Clients & Ingress",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M13 16h6m-2-2l2 2-2 2" stroke="#1a1a1a" stroke-width="1.1" stroke-linecap="round"/><line x1="13" y1="13" x2="13" y2="19" stroke="#1a1a1a" stroke-width="1.1"/>`,
+          create: (x, y) => createBox(x, y, 180, 64, "API Gateway\nIngress Router", "gateway-box", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a"
           })
         },
         {
-          id: "c4-container-web",
-          name: "Web Application Container",
-          group: "Systems & Containers",
-          preview: `<rect x="6" y="7" width="48" height="24" rx="4" fill="#2563eb" stroke="#1d4ed8" stroke-width="1.5"/><text x="14" y="21" font-size="7" fill="#ffffff">Web App</text>`,
-          create: (x, y) => createBox(x, y, 180, 85, "Single-Page Application\n[Container: React]\nDelivers banking features in browser", "c4-container", {
-            fill: "#2563eb",
-            stroke: "#1d4ed8",
-            tc: "#ffffff"
+          id: "hl-etl",
+          name: "Ingestion / ETL Engine",
+          group: "Pipelines & Compute",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><polygon points="12,12 20,12 17,16 17,20 15,19 15,16" fill="none" stroke="#1a1a1a" stroke-width="0.9" stroke-linejoin="round"/>`,
+          create: (x, y) => createBox(x, y, 180, 64, "Apache NiFi\nIngestion pipeline", "etl-box", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a"
           })
         },
         {
-          id: "c4-container-db",
-          name: "Database Container",
-          group: "Systems & Containers",
-          preview: `<path d="M14 10a16 4 0 0 1 32 0v16a16 4 0 0 1 -32 0z" fill="#1e3a8a" stroke="#172554" stroke-width="1.2"/><path d="M14 10a16 4 0 0 0 32 0" fill="none" stroke="#93c5fd"/>`,
-          create: (x, y) => createBox(x, y, 170, 85, "Relational Database\n[Container: PostgreSQL]\nStores user credentials and audit logs", "cyl", {
-            fill: "#1e3a8a",
-            stroke: "#172554",
-            tc: "#ffffff"
+          id: "hl-service",
+          name: "Compute / Service Core",
+          group: "Pipelines & Compute",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="16" cy="16" r="3" fill="#1a1a1a"/>`,
+          create: (x, y) => createBox(x, y, 180, 64, "dbt Core\nModels & transformations", "service-box", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a"
           })
         },
         {
-          id: "c4-boundary",
-          name: "Enterprise / System Boundary",
+          id: "hl-queue",
+          name: "Event Broker / Queue",
+          group: "Pipelines & Compute",
+          preview: `<rect x="8" y="9" width="44" height="20" rx="10" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><line x1="22" y1="9" x2="22" y2="29" stroke="#1a1a1a" stroke-width="1"/><line x1="30" y1="9" x2="30" y2="29" stroke="#1a1a1a" stroke-width="1"/><line x1="38" y1="9" x2="38" y2="29" stroke="#1a1a1a" stroke-width="1"/>`,
+          create: (x, y) => createBox(x, y, 180, 64, "Event Broker\nReal-time stream queue", "queue", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a"
+          })
+        },
+        {
+          id: "hl-storage",
+          name: "Object Storage Lake",
+          group: "Storage & Query",
+          preview: `<rect x="6" y="7" width="48" height="8" rx="2" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><path d="M8 15h44v14a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/>`,
+          create: (x, y) => createBox(x, y, 190, 64, "MinIO Object Lake\nRaw storage bucket", "storage", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a"
+          })
+        },
+        {
+          id: "hl-db",
+          name: "Database / SQL Engine",
+          group: "Storage & Query",
+          preview: `<ellipse cx="30" cy="11" rx="18" ry="4.5" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><path d="M12 11v16a18 4.5 0 0 0 36 0v-16" fill="none" stroke="#1a1a1a" stroke-width="1.2"/>`,
+          create: (x, y) => createBox(x, y, 190, 68, "Trino Query Engine\nDistributed SQL cluster", "cyl", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a"
+          })
+        },
+        {
+          id: "hl-dashboard",
+          name: "Analytics / BI Dashboard",
+          group: "Presentation",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="16" cy="16" r="3.5" fill="none" stroke="#1a1a1a" stroke-width="0.9"/><line x1="16" y1="16" x2="18" y2="14" stroke="#1a1a1a" stroke-width="0.9"/>`,
+          create: (x, y) => createBox(x, y, 180, 64, "Apache Superset\nDashboards & reporting", "cloudwatch-box", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a"
+          })
+        },
+        {
+          id: "hl-external",
+          name: "External SaaS Platform",
+          group: "Presentation",
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#5a5a5a" stroke-width="1.2" stroke-dasharray="4 2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#5a5a5a" fill-opacity="0.08"/><path d="M14 17 a2.5 2.5 0 0 1 4 -2 a2 2 0 0 1 3 2 z" fill="none" stroke="#5a5a5a" stroke-width="0.8"/>`,
+          create: (x, y) => createBox(x, y, 180, 64, "External SaaS API\nThird-party platform", "external-box", {
+            stroke: "#5a5a5a",
+            fill: "#ffffff",
+            tc: "#5a5a5a",
+            dash: "4 3"
+          })
+        },
+        {
+          id: "hl-boundary",
+          name: "System / Stack Boundary",
           group: "Boundaries",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 2"/><text x="10" y="14" font-size="7" fill="#64748b">Boundary</text>`,
-          create: (x, y) => createZone(x, y, 520, 320, "Internet Banking System Boundary")
-        },
-        {
-          id: "c4-mobile",
-          name: "Mobile App Container",
-          group: "Systems & Containers",
-          preview: `<rect x="8" y="7" width="44" height="24" rx="4" fill="#0891b2" stroke="#0e7490" stroke-width="1.5"/><text x="14" y="21" font-size="7" fill="#ffffff">Mobile</text>`,
-          create: (x, y) => createBox(x, y, 180, 85, "Mobile App\n[Container: React Native]\nDelivers iOS & Android experience", "c4-container", {
-            fill: "#0891b2",
-            stroke: "#0e7490",
-            tc: "#ffffff"
-          })
-        },
-        {
-          id: "c4-container-api",
-          name: "Backend API Service",
-          group: "Systems & Containers",
-          preview: `<rect x="8" y="7" width="44" height="24" rx="4" fill="#4f46e5" stroke="#4338ca" stroke-width="1.5"/><text x="14" y="21" font-size="7" fill="#ffffff">API Svc</text>`,
-          create: (x, y) => createBox(x, y, 190, 85, "Core API Service\n[Container: Go / Gin]\nProvides JSON REST endpoints", "c4-container", {
-            fill: "#4f46e5",
-            stroke: "#4338ca",
-            tc: "#ffffff"
-          })
-        },
-        {
-          id: "c4-broker",
-          name: "Event Streaming System",
-          group: "Systems & Containers",
-          preview: `<rect x="6" y="9" width="48" height="20" rx="10" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5"/><line x1="22" y1="9" x2="22" y2="29" stroke="#7c3aed" stroke-width="1"/><line x1="30" y1="9" x2="30" y2="29" stroke="#7c3aed" stroke-width="1"/>`,
-          create: (x, y) => createBox(x, y, 190, 80, "Event Streaming Platform\n[System: Apache Kafka]\nReal-time event backbone", "queue", {
-            fill: "rgba(124, 58, 237, 0.08)",
-            stroke: "#7c3aed"
-          })
-        },
-        {
-          id: "c4-system-ext",
-          name: "Third-Party SaaS Platform",
-          group: "Systems & Containers",
-          preview: `<rect x="6" y="7" width="48" height="24" rx="4" fill="#475569" stroke="#334155" stroke-width="1.5"/><text x="11" y="21" font-size="7" fill="#ffffff">SaaS API</text>`,
-          create: (x, y) => createBox(x, y, 190, 85, "Stripe Payments API\n[External SaaS Platform]\nPCI-compliant card processing", "c4-external", {
-            fill: "#475569",
-            stroke: "#334155",
-            tc: "#ffffff"
-          })
-        },
-        {
-          id: "c4-component-controller",
-          name: "REST API Controller",
-          group: "C4 Components",
-          preview: `<rect x="8" y="7" width="44" height="24" rx="3" fill="#0284c7" stroke="#0369a1" stroke-width="1.2"/><text x="12" y="21" font-size="6" fill="#ffffff">Controller</text>`,
-          create: (x, y) => createBox(x, y, 180, 80, "AccountsController\n[Component: REST Controller]\nHandles HTTP requests & validation", "c4-container", {
-            fill: "#0284c7",
-            stroke: "#0369a1",
-            tc: "#ffffff"
-          })
-        },
-        {
-          id: "c4-component-service",
-          name: "Business Domain Service",
-          group: "C4 Components",
-          preview: `<rect x="8" y="7" width="44" height="24" rx="3" fill="#6366f1" stroke="#4f46e5" stroke-width="1.2"/><text x="13" y="21" font-size="6" fill="#ffffff">Domain Svc</text>`,
-          create: (x, y) => createBox(x, y, 180, 80, "TransferService\n[Component: Domain Service]\nExecutes account balance rules", "c4-container", {
-            fill: "#6366f1",
-            stroke: "#4f46e5",
-            tc: "#ffffff"
-          })
-        },
-        {
-          id: "c4-component-repo",
-          name: "Data Repository Component",
-          group: "C4 Components",
-          preview: `<rect x="8" y="7" width="44" height="24" rx="3" fill="#0d9488" stroke="#0f766e" stroke-width="1.2"/><text x="14" y="21" font-size="6" fill="#ffffff">Repository</text>`,
-          create: (x, y) => createBox(x, y, 180, 80, "AccountRepository\n[Component: Data Access]\nCRUD operations with ORM", "c4-container", {
-            fill: "#0d9488",
-            stroke: "#0f766e",
-            tc: "#ffffff"
-          })
+          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="none" stroke="#5a5a5a" stroke-width="1.2" stroke-dasharray="3 2"/><text x="10" y="15" font-size="6" font-weight="600" fill="#5a5a5a">ZONE</text>`,
+          create: (x, y) => createZone(x, y, 520, 260, "SYSTEM BOUNDARY \xB7 PLATFORM CORE")
         }
       ]
     },
@@ -4087,393 +4068,122 @@
     process: {
       id: "process",
       name: "Process",
-      description: "BPMN 2.0 business processes, task workflows, and decision gateways",
+      description: "Process flows, swimlane handoffs, and workflow steps",
       templateKey: "Process",
       components: [
         {
-          id: "bpmn-start",
+          id: "proc-swimlane",
+          name: "Process Swimlane",
+          group: "Organization",
+          preview: `<rect x="6" y="8" width="48" height="22" rx="3" fill="none" stroke="#1a1a1a" stroke-width="1.2" stroke-dasharray="3 2"/><text x="10" y="16" font-size="6" font-weight="700" fill="#5a5a5a">LANE</text>`,
+          create: (x, y) => createZone(x, y, 720, 68, "TEAM / ACTOR LANE")
+        },
+        {
+          id: "proc-step-pill",
+          name: "Process Step (Pill)",
+          group: "Activities",
+          preview: `<rect x="8" y="9" width="44" height="20" rx="10" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.5"/><text x="18" y="21" font-size="7" fill="#1a1a1a">Step</text>`,
+          create: (x, y) => createBox(x, y, 140, 48, "1. Process Step\nAction flow", "round", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a"
+          })
+        },
+        {
+          id: "proc-step-card",
+          name: "Process Step (Card)",
+          group: "Activities",
+          preview: `<rect x="8" y="9" width="44" height="20" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.5"/><text x="18" y="21" font-size="7" fill="#1a1a1a">Card</text>`,
+          create: (x, y) => createBox(x, y, 150, 56, "Task Activity\nOperation details", "rect", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a"
+          })
+        },
+        {
+          id: "proc-decision",
+          name: "Decision / Gateway",
+          group: "Gateways",
+          preview: `<polygon points="30,8 52,19 30,30 8,19" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.5"/><text x="27" y="21" font-size="7" fill="#1a1a1a">?</text>`,
+          create: (x, y) => createBox(x, y, 140, 74, "Valid Order?\nCondition check", "diamond", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a"
+          })
+        },
+        {
+          id: "proc-start",
           name: "Start Event",
           group: "Events",
-          preview: `<circle cx="30" cy="19" r="11" fill="#ffffff" stroke="#10b981" stroke-width="1.8"/>`,
+          preview: `<circle cx="30" cy="19" r="11" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.8"/><circle cx="30" cy="19" r="4" fill="#1a1a1a"/>`,
           create: (x, y) => createBox(x, y, 54, 54, "Order\nReceived", "bpmn-start", {
-            stroke: "#10b981",
+            stroke: "#1a1a1a",
             fill: "#ffffff",
+            tc: "#1a1a1a",
             fs: 10
           })
         },
         {
-          id: "bpmn-intermediate",
-          name: "Intermediate Event",
+          id: "proc-end",
+          name: "End / Complete Event",
           group: "Events",
-          preview: `<circle cx="30" cy="19" r="12" fill="#ffffff" stroke="#f59e0b" stroke-width="1.2"/><circle cx="30" cy="19" r="9" fill="none" stroke="#f59e0b" stroke-width="1.2"/>`,
-          create: (x, y) => createBox(x, y, 54, 54, "Wait 24h\nTimer", "bpmn-intermediate", {
-            stroke: "#f59e0b",
-            fill: "#ffffff",
-            fs: 10
-          })
-        },
-        {
-          id: "bpmn-end",
-          name: "End Event",
-          group: "Events",
-          preview: `<circle cx="30" cy="19" r="11" fill="#ffffff" stroke="#dc2626" stroke-width="3.5"/>`,
+          preview: `<circle cx="30" cy="19" r="11" fill="#ffffff" stroke="#1a1a1a" stroke-width="3.2"/>`,
           create: (x, y) => createBox(x, y, 54, 54, "Order\nFulfilled", "bpmn-end", {
-            stroke: "#dc2626",
-            sw: 3.5,
+            stroke: "#1a1a1a",
+            sw: 3.2,
             fill: "#ffffff",
+            tc: "#1a1a1a",
             fs: 10
           })
         },
         {
-          id: "bpmn-task",
-          name: "Task / Activity",
+          id: "proc-sub",
+          name: "Sub-Process / Handoff",
           group: "Activities",
-          preview: `<rect x="8" y="9" width="44" height="20" rx="4" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/>`,
-          create: (x, y) => createBox(x, y, 150, 64, "Process Payment\nAuthorize transaction", "round", {
-            stroke: "#1e293b",
-            fill: "#ffffff"
-          })
-        },
-        {
-          id: "bpmn-user-task",
-          name: "User Task",
-          group: "Activities",
-          preview: `<rect x="8" y="9" width="44" height="20" rx="4" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/><circle cx="15" cy="15" r="2.5" fill="#2563eb"/><path d="M11 22c0-2 2-3 4-3s4 1 4 3" fill="#2563eb"/>`,
-          create: (x, y) => createBox(x, y, 150, 64, "Review Request\nManual Approval", "bpmn-user-task", {
-            stroke: "#2563eb",
-            fill: "#ffffff"
-          })
-        },
-        {
-          id: "bpmn-service-task",
-          name: "Service Task (Automated)",
-          group: "Activities",
-          preview: `<rect x="8" y="9" width="44" height="20" rx="4" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5"/><circle cx="15" cy="16" r="3" fill="none" stroke="#7c3aed" stroke-width="1.5"/>`,
-          create: (x, y) => createBox(x, y, 150, 64, "Notify Customer\nSend email / SMS", "bpmn-service-task", {
-            stroke: "#7c3aed",
-            fill: "#ffffff"
-          })
-        },
-        {
-          id: "bpmn-xor",
-          name: "Exclusive Gateway (XOR)",
-          group: "Gateways",
-          preview: `<polygon points="30,8 50,19 30,30 10,19" fill="#ffffff" stroke="#f59e0b" stroke-width="1.5"/><path d="M26 15l8 8m0-8l-8 8" stroke="#f59e0b" stroke-width="1.8"/>`,
-          create: (x, y) => createBox(x, y, 70, 70, "", "bpmn-gateway-xor", {
-            stroke: "#f59e0b",
-            fill: "rgba(245, 158, 11, 0.08)"
-          })
-        },
-        {
-          id: "bpmn-and",
-          name: "Parallel Gateway (AND)",
-          group: "Gateways",
-          preview: `<polygon points="30,8 50,19 30,30 10,19" fill="#ffffff" stroke="#0284c7" stroke-width="1.5"/><path d="M30 14v10m-5-5h10" stroke="#0284c7" stroke-width="2"/>`,
-          create: (x, y) => createBox(x, y, 70, 70, "", "bpmn-gateway-and", {
-            stroke: "#0284c7",
-            fill: "rgba(2, 132, 199, 0.08)"
-          })
-        },
-        {
-          id: "bpmn-pool",
-          name: "Swimlane Pool",
-          group: "Organization",
-          preview: `<rect x="6" y="8" width="48" height="22" rx="2" fill="none" stroke="#64748b" stroke-width="1.2"/><line x1="16" y1="8" x2="16" y2="30" stroke="#64748b"/>`,
-          create: (x, y) => createZone(x, y, 680, 140, "Finance Department Pool")
-        },
-        {
-          id: "bpmn-timer-start",
-          name: "Timer Start Event",
-          group: "Events",
-          preview: `<circle cx="30" cy="19" r="11" fill="#ffffff" stroke="#10b981" stroke-width="1.8"/><circle cx="30" cy="19" r="8" fill="none" stroke="#10b981" stroke-width="1"/><path d="M30 14v5l3 2" stroke="#10b981" stroke-width="1.2" stroke-linecap="round"/>`,
-          create: (x, y) => createBox(x, y, 54, 54, "Daily 9AM\nCron Schedule", "bpmn-timer", {
-            stroke: "#10b981",
+          preview: `<rect x="8" y="9" width="44" height="20" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.5"/><rect x="26" y="22" width="8" height="5" rx="1" fill="none" stroke="#1a1a1a"/><line x1="30" y1="23" x2="30" y2="26" stroke="#1a1a1a"/><line x1="28" y1="24.5" x2="32" y2="24.5" stroke="#1a1a1a"/>`,
+          create: (x, y) => createBox(x, y, 160, 64, "Fulfill Order\n[Sub-Process]", "bpmn-sub-process", {
+            stroke: "#1a1a1a",
             fill: "#ffffff",
-            fs: 10
+            tc: "#1a1a1a"
           })
         },
         {
-          id: "bpmn-msg-start",
-          name: "Message Start Event",
-          group: "Events",
-          preview: `<circle cx="30" cy="19" r="11" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/><rect x="23" y="15" width="14" height="8" rx="1" fill="none" stroke="#2563eb" stroke-width="1.2"/>`,
-          create: (x, y) => createBox(x, y, 54, 54, "Webhook\nReceived", "bpmn-msg", {
-            stroke: "#2563eb",
-            fill: "#ffffff",
-            fs: 10
-          })
-        },
-        {
-          id: "bpmn-manual-task",
-          name: "Manual Task (Human)",
+          id: "proc-auto",
+          name: "Automated Service Task",
           group: "Activities",
-          preview: `<rect x="8" y="9" width="44" height="20" rx="4" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/><path d="M14 17v-4a1 1 0 0 1 2 0v4m0-3a1 1 0 0 1 2 0v3" stroke="#1e293b" stroke-width="1.2"/>`,
-          create: (x, y) => createBox(x, y, 150, 64, "Package Parcel\nManual Warehouse Step", "bpmn-manual-task", {
-            stroke: "#1e293b",
-            fill: "#ffffff"
-          })
-        },
-        {
-          id: "bpmn-event-gateway",
-          name: "Event-Based Gateway",
-          group: "Gateways",
-          preview: `<polygon points="30,8 50,19 30,30 10,19" fill="#ffffff" stroke="#f59e0b" stroke-width="1.5"/><circle cx="30" cy="19" r="7" fill="none" stroke="#f59e0b" stroke-width="1.2"/>`,
-          create: (x, y) => createBox(x, y, 70, 70, "", "bpmn-gateway-event", {
-            stroke: "#f59e0b",
-            fill: "rgba(245, 158, 11, 0.08)"
-          })
-        },
-        {
-          id: "bpmn-terminate",
-          name: "Terminate End Event",
-          group: "Events",
-          preview: `<circle cx="30" cy="19" r="11" fill="#ffffff" stroke="#dc2626" stroke-width="2.5"/><circle cx="30" cy="19" r="5" fill="#dc2626"/>`,
-          create: (x, y) => createBox(x, y, 54, 54, "Terminate\nProcess", "bpmn-terminate", {
-            stroke: "#dc2626",
+          preview: `<rect x="8" y="9" width="44" height="20" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.5"/><circle cx="15" cy="15" r="3" fill="none" stroke="#1a1a1a" stroke-width="1.2"/>`,
+          create: (x, y) => createBox(x, y, 150, 60, "Notify Customer\nSend email / SMS", "bpmn-service-task", {
+            stroke: "#1a1a1a",
             fill: "#ffffff",
-            fs: 10
+            tc: "#1a1a1a"
           })
         },
         {
-          id: "bpmn-error-end",
-          name: "Error End Event",
-          group: "Events",
-          preview: `<circle cx="30" cy="19" r="11" fill="#ffffff" stroke="#dc2626" stroke-width="2.5"/><polygon points="28,14 34,14 30,19 33,19 28,24 30,20 27,20" fill="#dc2626"/>`,
-          create: (x, y) => createBox(x, y, 54, 54, "Payment\nFailed", "bpmn-error-end", {
-            stroke: "#dc2626",
-            fill: "#ffffff",
-            fs: 10
-          })
-        },
-        {
-          id: "bpmn-sub-process",
-          name: "Collapsed Sub-Process",
+          id: "proc-user",
+          name: "User / Manual Task",
           group: "Activities",
-          preview: `<rect x="8" y="8" width="44" height="22" rx="4" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/><rect x="25" y="24" width="10" height="6" rx="1" fill="none" stroke="#1e293b"/><line x1="30" y1="25" x2="30" y2="29" stroke="#1e293b"/><line x1="28" y1="27" x2="32" y2="27" stroke="#1e293b"/>`,
-          create: (x, y) => createBox(x, y, 170, 75, "Fulfill Order\n[Sub-Process]", "bpmn-sub-process", {
-            stroke: "#1e293b",
-            fill: "#ffffff"
+          preview: `<rect x="8" y="9" width="44" height="20" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.5"/><circle cx="15" cy="15" r="2.5" fill="#1a1a1a"/><path d="M11 22c0-2 2-3 4-3s4 1 4 3" fill="#1a1a1a"/>`,
+          create: (x, y) => createBox(x, y, 150, 60, "Review Request\nManual Approval", "bpmn-user-task", {
+            stroke: "#1a1a1a",
+            fill: "#ffffff",
+            tc: "#1a1a1a"
           })
         },
         {
-          id: "bpmn-data-object",
-          name: "Data Object (Artifact)",
+          id: "proc-doc",
+          name: "Data Artifact / Document",
           group: "Data & Artifacts",
-          preview: `<path d="M14 8h24l8 8v16H14z" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/><path d="M38 8v8h8" fill="none" stroke="#64748b"/>`,
-          create: (x, y) => createBox(x, y, 120, 60, "Invoice [Data Object]\nPDF payload", "document", {
-            stroke: "#64748b",
+          preview: `<path d="M14 9 h32 v14 c-8 -3, -16 3, -24 0 c-4 -1.5, -6 0, -8 0 z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/>`,
+          create: (x, y) => createBox(x, y, 130, 54, "Invoice [Doc]\nPDF payload", "document", {
+            stroke: "#1a1a1a",
             fill: "#ffffff",
+            tc: "#1a1a1a",
             fs: 11
           })
         }
       ]
     },
-    // 8. UML class
-    "uml-class": {
-      id: "uml-class",
-      name: "UML class",
-      description: "Object-oriented class structures, attributes, methods, and relationships",
-      templateKey: "UML class",
-      components: [
-        {
-          id: "uml-class-node",
-          name: "UML Class",
-          group: "Class Types",
-          preview: `<rect x="8" y="7" width="44" height="24" rx="2" fill="#ffffff" stroke="#1e293b" stroke-width="1.2"/><rect x="8" y="7" width="44" height="7" fill="rgba(30,41,59,0.08)"/><line x1="8" y1="14" x2="52" y2="14" stroke="#1e293b"/><line x1="8" y1="23" x2="52" y2="23" stroke="#1e293b"/>`,
-          create: (x, y) => createTable(x, y, 200, "Customer\n+id: string\n+name: string\n+email: string\n---\n+register(): bool\n+updateProfile(): void", {
-            stroke: "#1e293b",
-            fill: "rgba(30, 41, 59, 0.08)"
-          })
-        },
-        {
-          id: "uml-interface",
-          name: "Interface",
-          group: "Class Types",
-          preview: `<rect x="8" y="7" width="44" height="24" rx="2" fill="#ffffff" stroke="#2563eb" stroke-width="1.2"/><text x="12" y="13" font-size="5" fill="#2563eb">&lt;&lt;interface&gt;&gt;</text><line x1="8" y1="16" x2="52" y2="16" stroke="#2563eb"/>`,
-          create: (x, y) => createTable(x, y, 210, "<<interface>>\nIPaymentProcessor\n---\n+charge(amount: float): bool\n+refund(txId: string): bool", {
-            stroke: "#2563eb",
-            fill: "rgba(37, 99, 235, 0.08)"
-          })
-        },
-        {
-          id: "uml-abstract",
-          name: "Abstract Class",
-          group: "Class Types",
-          preview: `<rect x="8" y="7" width="44" height="24" rx="2" fill="#ffffff" stroke="#7c3aed" stroke-width="1.2"/><text x="12" y="13" font-size="5" fill="#7c3aed">&lt;&lt;abstract&gt;&gt;</text><line x1="8" y1="16" x2="52" y2="16" stroke="#7c3aed"/>`,
-          create: (x, y) => createTable(x, y, 200, "<<abstract>>\nVehicle\n#speed: int\n#fuel: float\n---\n+accelerate(): void\n+brake(): void", {
-            stroke: "#7c3aed",
-            fill: "rgba(124, 58, 237, 0.08)"
-          })
-        },
-        {
-          id: "uml-enum",
-          name: "Enumeration",
-          group: "Class Types",
-          preview: `<rect x="8" y="7" width="44" height="24" rx="2" fill="#ffffff" stroke="#059669" stroke-width="1.2"/><text x="12" y="13" font-size="5" fill="#059669">&lt;&lt;enum&gt;&gt;</text><line x1="8" y1="16" x2="52" y2="16" stroke="#059669"/>`,
-          create: (x, y) => createTable(x, y, 170, "<<enumeration>>\nOrderStatus\n---\nPENDING\nPROCESSING\nCOMPLETED\nCANCELLED", {
-            stroke: "#059669",
-            fill: "rgba(5, 150, 105, 0.08)"
-          })
-        },
-        {
-          id: "uml-package",
-          name: "Package",
-          group: "Grouping",
-          preview: `<path d="M8 9h14l4 4h26v16H8z" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>`,
-          create: (x, y) => createBox(x, y, 320, 220, "com.app.billing", "package", {
-            stroke: "#64748b",
-            fill: "rgba(100, 116, 139, 0.04)"
-          })
-        },
-        {
-          id: "uml-inheritance",
-          name: "Inheritance (Extends)",
-          group: "Relationships",
-          preview: `<line x1="10" y1="19" x2="48" y2="19" stroke="#1e293b" stroke-width="1.5"/><polygon points="48,19 38,14 38,24" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/>`,
-          create: (x, y) => ({
-            t: "line",
-            id: nid(),
-            route: "straight",
-            p: [[x, y], [x + 160, y]],
-            stroke: "#1e293b",
-            sw: 1.2,
-            h1: "none",
-            h2: "tri",
-            label: "extends"
-          })
-        },
-        {
-          id: "uml-realization",
-          name: "Realization (Implements)",
-          group: "Relationships",
-          preview: `<line x1="10" y1="19" x2="48" y2="19" stroke="#1e293b" stroke-width="1.5" stroke-dasharray="3 3"/><polygon points="48,19 38,14 38,24" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/>`,
-          create: (x, y) => ({
-            t: "line",
-            id: nid(),
-            route: "straight",
-            p: [[x, y], [x + 160, y]],
-            stroke: "#1e293b",
-            sw: 1.2,
-            dash: "dashed",
-            h1: "none",
-            h2: "tri",
-            label: "implements"
-          })
-        },
-        {
-          id: "uml-composition",
-          name: "Composition",
-          group: "Relationships",
-          preview: `<line x1="10" y1="19" x2="48" y2="19" stroke="#1e293b" stroke-width="1.5"/><polygon points="10,19 16,14 22,19 16,24" fill="#1e293b" stroke="#1e293b"/>`,
-          create: (x, y) => ({
-            t: "line",
-            id: nid(),
-            route: "straight",
-            p: [[x, y], [x + 160, y]],
-            stroke: "#1e293b",
-            sw: 1.2,
-            h1: "dia",
-            h2: "none",
-            label: "consists of"
-          })
-        },
-        {
-          id: "uml-aggregation",
-          name: "Aggregation",
-          group: "Relationships",
-          preview: `<line x1="10" y1="19" x2="48" y2="19" stroke="#1e293b" stroke-width="1.5"/><polygon points="10,19 16,14 22,19 16,24" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/>`,
-          create: (x, y) => ({
-            t: "line",
-            id: nid(),
-            route: "straight",
-            p: [[x, y], [x + 160, y]],
-            stroke: "#1e293b",
-            sw: 1.2,
-            h1: "dia-open",
-            h2: "none",
-            label: "has a"
-          })
-        },
-        {
-          id: "uml-association",
-          name: "Direct Association",
-          group: "Relationships",
-          preview: `<line x1="10" y1="19" x2="48" y2="19" stroke="#1e293b" stroke-width="1.5"/><path d="M42 15l6 4-6 4" fill="none" stroke="#1e293b" stroke-width="1.5"/>`,
-          create: (x, y) => ({
-            t: "line",
-            id: nid(),
-            route: "straight",
-            p: [[x, y], [x + 160, y]],
-            stroke: "#1e293b",
-            sw: 1.2,
-            h1: "none",
-            h2: "open",
-            label: "uses"
-          })
-        },
-        {
-          id: "uml-dependency",
-          name: "Dependency (..>)",
-          group: "Relationships",
-          preview: `<line x1="10" y1="19" x2="48" y2="19" stroke="#64748b" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M42 15l6 4-6 4" fill="none" stroke="#64748b" stroke-width="1.5"/>`,
-          create: (x, y) => ({
-            t: "line",
-            id: nid(),
-            route: "straight",
-            p: [[x, y], [x + 160, y]],
-            stroke: "#64748b",
-            sw: 1.2,
-            dash: "dashed",
-            h1: "none",
-            h2: "open",
-            label: "depends on"
-          })
-        },
-        {
-          id: "uml-assoc-class",
-          name: "Association Class",
-          group: "Class Types",
-          preview: `<rect x="8" y="7" width="44" height="24" rx="2" fill="#ffffff" stroke="#2563eb" stroke-width="1.2"/><rect x="8" y="7" width="44" height="7" fill="rgba(37,99,235,0.12)"/><line x1="8" y1="14" x2="52" y2="14" stroke="#2563eb"/>`,
-          create: (x, y) => createTable(x, y, 200, "Enrollment\n[Association Class]\n---\n+enrolledDate: Date\n+grade: string", {
-            stroke: "#2563eb",
-            fill: "rgba(37, 99, 235, 0.08)"
-          })
-        },
-        {
-          id: "uml-record",
-          name: "Value Object / Record",
-          group: "Class Types",
-          preview: `<rect x="8" y="7" width="44" height="24" rx="2" fill="#ffffff" stroke="#0891b2" stroke-width="1.2"/><text x="11" y="13" font-size="5" fill="#0891b2">&lt;&lt;record&gt;&gt;</text><line x1="8" y1="16" x2="52" y2="16" stroke="#0891b2"/>`,
-          create: (x, y) => createTable(x, y, 190, "<<record>>\nMoney\n---\n+amount: Decimal\n+currency: Currency", {
-            stroke: "#0891b2",
-            fill: "rgba(8, 145, 178, 0.08)"
-          })
-        },
-        {
-          id: "uml-utility",
-          name: "Utility Class (Static)",
-          group: "Class Types",
-          preview: `<rect x="8" y="7" width="44" height="24" rx="2" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/><text x="11" y="13" font-size="5" fill="#64748b">&lt;&lt;utility&gt;&gt;</text><line x1="8" y1="16" x2="52" y2="16" stroke="#64748b"/>`,
-          create: (x, y) => createTable(x, y, 190, "<<utility>>\nHashUtils\n---\n+sha256(data: string): string\n+hmac(key: string): string", {
-            stroke: "#64748b",
-            fill: "rgba(100, 116, 139, 0.06)"
-          })
-        },
-        {
-          id: "uml-note",
-          name: "UML Note / Constraint",
-          group: "Grouping",
-          preview: `<path d="M10 8h32l8 8v16H10z" fill="#fffbeb" stroke="#d97706" stroke-width="1.2"/><path d="M42 8v8h8" fill="none" stroke="#d97706"/>`,
-          create: (x, y) => createBox(x, y, 160, 60, "{ total > 0 }\nInvariant constraint\nvalidated on construct", "callout", {
-            stroke: "#d97706",
-            fill: "#fffbeb",
-            tc: "#78350f",
-            fs: 11
-          })
-        }
-      ]
-    },
-    // 9. Database schema (matching user prompt: 'atabase schema')
+    // 8. Database schema
     "database-schema": {
       id: "database-schema",
       name: "Database schema",
@@ -5033,38 +4743,43 @@
         L([895, 190], [895, 215], { stroke: "#eb6c36", route: "straight", h2: "none", sw: 1.5 })
       ];
     },
-    // 6. High-Level: End-to-end stack
+    // 6. High-Level: End-to-end stack (Differentiated purely by shapes and vector icons)
     "High-Level"() {
       const hdr = HEADER("ARCHITECTURE \xB7 DIAGRAM DESIGN", "High-level architecture \xB7 End-to-end stack");
       const z1 = ZN(40, 110, 220, 230, "DATA SOURCES & INGESTION");
       const z2 = ZN(290, 110, 260, 230, "STORAGE & PLATFORM");
       const z3 = ZN(580, 110, 340, 230, "TRANSFORMATION & ANALYSIS");
       const zBottom = ZN(40, 360, 880, 46, "ORCHESTRATION & METADATA \xB7 APACHE AIRFLOW");
-      const sources = B(60, 140, 180, 56, "Data Sources\nCensus \xB7 Survey \xB7 APIs", "rect", {
-        stroke: "#4f5d75"
+      const sources = B(60, 140, 180, 56, "Data Sources\nCensus \xB7 Survey \xB7 APIs", "client", {
+        stroke: "#1f3a5f",
+        fill: "#ffffff",
+        tc: "#1a1a1a"
       });
-      const nifi = B(60, 230, 180, 56, "Apache NiFi\nIngestion pipeline", "service-box", {
-        stroke: "#2d3142"
+      const nifi = B(60, 230, 180, 56, "Apache NiFi\nIngestion pipeline", "etl-box", {
+        stroke: "#1f3a5f",
+        fill: "#ffffff",
+        tc: "#1a1a1a"
       });
       const minio = B(315, 140, 210, 58, "MinIO Object Lake\nRaw storage bucket", "storage", {
-        stroke: "#4f5d75"
+        stroke: "#1f3a5f",
+        fill: "#ffffff",
+        tc: "#1a1a1a"
       });
-      const trino = B(315, 230, 210, 58, "Trino Query Engine\nDistributed SQL cluster", "rect", {
-        stroke: "#eb6c36",
-        fill: "rgba(235,108,54,0.06)",
-        tc: "#c2410c"
+      const trino = B(315, 230, 210, 58, "Trino Query Engine\nDistributed SQL cluster", "cyl", {
+        stroke: "#1f3a5f",
+        fill: "#ffffff",
+        tc: "#1a1a1a"
       });
-      const dbt = B(610, 140, 180, 56, "dbt Core\nModels & transformations", "rect", {
-        stroke: "#2d3142"
+      const dbt = B(610, 140, 180, 56, "dbt Core\nModels & transformations", "service-box", {
+        stroke: "#1f3a5f",
+        fill: "#ffffff",
+        tc: "#1a1a1a"
       });
-      const superset = B(610, 230, 180, 56, "Apache Superset\nDashboards & reporting", "round", {
-        stroke: "#2d3142"
+      const superset = B(610, 230, 180, 56, "Apache Superset\nDashboards & reporting", "cloudwatch-box", {
+        stroke: "#1f3a5f",
+        fill: "#ffffff",
+        tc: "#1a1a1a"
       });
-      const leg = LEG(40, 435, [
-        ["#eb6c36", "Trino core engine"],
-        ["#2d3142", "Processing & models"],
-        ["#4f5d75", "Storage & sources"]
-      ]);
       return [
         ...hdr,
         z1,
@@ -5077,12 +4792,11 @@
         trino,
         dbt,
         superset,
-        leg,
-        L(sources, nifi, { stroke: "#4f5d75" }),
-        L(nifi, minio, { stroke: "#4f5d75" }),
-        L(minio, trino, { stroke: "#4f5d75" }),
-        L(trino, dbt, { stroke: "#eb6c36", sw: 1.5 }),
-        L(dbt, superset, { stroke: "#2d3142" })
+        L(sources, nifi, { stroke: "#1f3a5f", label: "poll / stream" }),
+        L(nifi, minio, { stroke: "#1f3a5f", label: "write parquet" }),
+        L(minio, trino, { stroke: "#1f3a5f", label: "read raw" }),
+        L(trino, dbt, { stroke: "#1f3a5f", label: "execute SQL", sw: 1.4 }),
+        L(dbt, superset, { stroke: "#1f3a5f", label: "query views" })
       ];
     },
     // 7. Process: Order fulfillment across four teams
@@ -5093,10 +4807,12 @@
       const warehouseLane = ZN(40, 259, 920, 64, "WAREHOUSE");
       const financeLane = ZN(40, 331, 920, 64, "FINANCE");
       const s1 = B(140, 123, 130, 48, "1. Place Order\nCheckout flow", "round", {
-        stroke: "#2d3142"
+        stroke: "#1a1a1a",
+        fill: "#ffffff"
       });
       const s2 = B(300, 195, 130, 48, "2. Verify Order\nFraud & address", "round", {
-        stroke: "#4f5d75"
+        stroke: "#1a1a1a",
+        fill: "#ffffff"
       });
       const s3 = B(460, 267, 140, 48, "3. Allocate & Pick\nStock reserved", "round", {
         stroke: "#eb6c36",
@@ -5104,17 +4820,13 @@
         tc: "#c2410c"
       });
       const s4 = B(630, 267, 130, 48, "4. Pack & Ship\nTracking issued", "round", {
-        stroke: "#2d3142"
+        stroke: "#1a1a1a",
+        fill: "#ffffff"
       });
       const s5 = B(790, 339, 130, 48, "5. Close Invoice\nLedger booked", "round", {
-        stroke: "#10b981",
-        fill: "rgba(16,185,129,0.06)"
+        stroke: "#1a1a1a",
+        fill: "#ffffff"
       });
-      const leg = LEG(40, 425, [
-        ["#eb6c36", "Warehouse allocation (Focal)"],
-        ["#10b981", "Closed / complete"],
-        ["#2d3142", "Standard handoff"]
-      ]);
       return [
         ...hdr,
         customerLane,
@@ -5126,60 +4838,13 @@
         s3,
         s4,
         s5,
-        leg,
-        L(s1, s2, { stroke: "#2d3142" }),
-        L(s2, s3, { stroke: "#eb6c36", sw: 1.5 }),
-        L(s3, s4, { stroke: "#eb6c36", sw: 1.5 }),
-        L(s4, s5, { stroke: "#2d3142" })
+        L(s1, s2, { stroke: "#1a1a1a" }),
+        L(s2, s3, { stroke: "#eb6c36", sw: 1.4 }),
+        L(s3, s4, { stroke: "#eb6c36", sw: 1.4 }),
+        L(s4, s5, { stroke: "#1a1a1a" })
       ];
     },
-    // 8. UML class: Payments domain · class diagram
-    "UML class"() {
-      const hdr = HEADER("UML CLASS \xB7 DIAGRAM DESIGN", "Payments domain \xB7 class diagram");
-      const paymentSvc = TB(50, 120, 220, "PaymentService\n---\n+ charge(order: Order): Receipt", {
-        stroke: "#2d3142"
-      });
-      const paymentMethod = TB(340, 110, 290, "<<interface>>\nPaymentMethod\n---\n+ authorize(amount: Money): AuthResult\n+ capture(ref: String): void", {
-        stroke: "#eb6c36",
-        fill: "rgba(235,108,54,0.06)"
-      });
-      const card = TB(310, 250, 180, "Card\n- number: String\n- expiry: Date\n- cvv: String", {
-        stroke: "#2d3142"
-      });
-      const bankTransfer = TB(530, 250, 180, "BankTransfer\n- iban: String\n- accountHolder: String", {
-        stroke: "#2d3142"
-      });
-      const order = TB(50, 360, 200, "Order\n- id: String\n- placedAt: Date\n- total: Money", {
-        stroke: "#2d3142"
-      });
-      const orderLine = TB(310, 370, 180, "OrderLine\n- sku: String\n- qty: Int\n- price: Money", {
-        stroke: "#2d3142"
-      });
-      const customer = TB(560, 370, 180, "Customer\n- id: String\n- name: String\n- email: String", {
-        stroke: "#2d3142"
-      });
-      const leg = LEG(50, 500, [
-        ["#eb6c36", "Interface definition"],
-        ["#2d3142", "Domain class / entity"]
-      ]);
-      return [
-        ...hdr,
-        paymentSvc,
-        paymentMethod,
-        card,
-        bankTransfer,
-        order,
-        orderLine,
-        customer,
-        leg,
-        L(paymentSvc, paymentMethod, { stroke: "#4f5d75", dash: "dashed", h2: "open", label: "uses" }),
-        L(card, paymentMethod, { stroke: "#eb6c36", dash: "dashed", h2: "tri", label: "realizes" }),
-        L(bankTransfer, paymentMethod, { stroke: "#eb6c36", dash: "dashed", h2: "tri", label: "realizes" }),
-        L(order, orderLine, { stroke: "#2d3142", h1: "dia", h2: "none", label: "owns (1..*)" }),
-        L(order, customer, { stroke: "#4f5d75", h2: "open", label: "placed by (1)" })
-      ];
-    },
-    // 9. Database schema: Commerce schema · public + billing
+    // 8. Database schema: Commerce schema · public + billing
     "Database schema"() {
       const hdr = HEADER("DATABASE SCHEMA \xB7 DIAGRAM DESIGN", "Commerce schema \xB7 public + billing");
       const billingZone = ZN(690, 245, 260, 175, "BILLING SCHEMA");

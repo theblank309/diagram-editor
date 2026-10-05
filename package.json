@@ -2,7 +2,7 @@
   "name": "diagram-editor",
   "version": "2.0.0",
   "type": "module",
-  "description": "Professional diagram editor for Architecture, Flowchart, Sequence, ER, Timeline, High-Level, Process, UML Class, and Database Schema",
+  "description": "Professional diagram editor for Architecture, Flowchart, Sequence, ER, Timeline, High-Level, Process, and Database Schema",
   "scripts": {
     "start": "npx serve .",
     "dev": "npx serve .",
@@ -15,9 +15,8 @@
     "sequence",
     "er-diagram",
     "timeline",
-    "c4-model",
-    "bpmn",
-    "uml-class",
+    "high-level",
+    "process",
     "database-schema"
   ],
   "author": "",
