@@ -2,7 +2,7 @@
  * properties.js - Dynamic Right Properties Panel / Inspector
  */
 import { K, norm, css, lines, MARKER_OPTIONS, DS, COLOR_THEMES, LINE_PRESETS } from './config.js';
-import { bounds } from './geometry.js';
+import { bounds, route } from './geometry.js';
 import {
   state,
   commit,
@@ -11,7 +11,8 @@ import {
   on,
   emit,
   setTool,
-  showToast
+  showToast,
+  getElement
 } from './state.js';
 import {
   renderCanvas,
@@ -287,8 +288,186 @@ function buildColorControl(label, prop, withOpacity = false) {
   return buildRow(label, ...controls);
 }
 
+const PORT_OPTIONS_GROUPED = [
+  {
+    group: 'Automatic',
+    options: [['auto', 'Auto (Optimal Center)']]
+  },
+  {
+    group: 'Top Side (3 points)',
+    options: [
+      ['top-left', 'Top Left (25%)'],
+      ['top', 'Top Middle (50%)'],
+      ['top-right', 'Top Right (75%)']
+    ]
+  },
+  {
+    group: 'Right Side (3 points)',
+    options: [
+      ['right-top', 'Right Top (25%)'],
+      ['right', 'Right Middle (50%)'],
+      ['right-bottom', 'Right Bottom (75%)']
+    ]
+  },
+  {
+    group: 'Bottom Side (3 points)',
+    options: [
+      ['bottom-left', 'Bottom Left (25%)'],
+      ['bottom', 'Bottom Middle (50%)'],
+      ['bottom-right', 'Bottom Right (75%)']
+    ]
+  },
+  {
+    group: 'Left Side (3 points)',
+    options: [
+      ['left-top', 'Left Top (25%)'],
+      ['left', 'Left Middle (50%)'],
+      ['left-bottom', 'Left Bottom (75%)']
+    ]
+  }
+];
+
+function buildPortSelect(label, currentVal, onChange) {
+  const select = document.createElement('select');
+  select.className = 'prop-select';
+
+  PORT_OPTIONS_GROUPED.forEach(grp => {
+    const optgroup = document.createElement('optgroup');
+    optgroup.label = grp.group;
+    grp.options.forEach(([val, text]) => {
+      const opt = document.createElement('option');
+      opt.value = val;
+      opt.textContent = text;
+      const isSelected = (currentVal || 'auto') === val ||
+        (val === 'top' && currentVal === 'top-mid') ||
+        (val === 'right' && currentVal === 'right-mid') ||
+        (val === 'bottom' && currentVal === 'bottom-mid') ||
+        (val === 'left' && currentVal === 'left-mid');
+      if (isSelected) opt.selected = true;
+      optgroup.appendChild(opt);
+    });
+    select.appendChild(optgroup);
+  });
+
+  select.addEventListener('change', e => onChange(e.target.value));
+  return buildRow(label, select);
+}
+
+const SHAPE_CATEGORIES = [
+  {
+    group: 'AWS Compute',
+    options: [
+      ['lambda-box', 'AWS Lambda (λ)'],
+      ['ec2-box', 'Amazon EC2 Instance'],
+      ['ecs-box', 'Amazon ECS Container'],
+      ['eks-box', 'Amazon EKS (K8s)'],
+      ['fargate-box', 'AWS Fargate Serverless']
+    ]
+  },
+  {
+    group: 'AWS Networking & CDN',
+    options: [
+      ['vpc-box', 'Amazon VPC Network'],
+      ['route53-box', 'Amazon Route 53 (DNS)'],
+      ['cloudfront-box', 'CloudFront (CDN)'],
+      ['alb-box', 'Application Load Balancer (ALB)'],
+      ['gateway-box', 'Amazon API Gateway'],
+      ['nat-box', 'NAT Gateway'],
+      ['vpce-box', 'AWS VPC Endpoint / PrivateLink'],
+      ['igw-box', 'Internet Gateway (IGW)']
+    ]
+  },
+  {
+    group: 'AWS Storage',
+    options: [
+      ['s3-box', 'Amazon S3 Simple Storage'],
+      ['ebs-box', 'Amazon EBS Block Storage'],
+      ['efs-box', 'Amazon EFS Elastic File System']
+    ]
+  },
+  {
+    group: 'AWS Databases',
+    options: [
+      ['dynamo-box', 'Amazon DynamoDB NoSQL'],
+      ['rds-box', 'Amazon RDS Database'],
+      ['aurora-box', 'Amazon Aurora Cluster'],
+      ['cache-box', 'Amazon ElastiCache Redis'],
+      ['opensearch-box', 'OpenSearch Service']
+    ]
+  },
+  {
+    group: 'AWS Security & Identity',
+    options: [
+      ['iam-box', 'AWS IAM Identity & Access'],
+      ['kms-box', 'AWS KMS Key Management'],
+      ['secrets-box', 'AWS Secrets Manager'],
+      ['waf-box', 'AWS WAF Firewall'],
+      ['shield-box', 'AWS Shield DDoS Protection'],
+      ['cognito-box', 'Amazon Cognito User Pool'],
+      ['acm-box', 'AWS Certificate Manager (ACM)']
+    ]
+  },
+  {
+    group: 'AWS Messaging & Integration',
+    options: [
+      ['sqs-box', 'Amazon SQS Message Queue'],
+      ['sns-box', 'Amazon SNS Topic'],
+      ['eventbridge-box', 'Amazon EventBridge Event Bus'],
+      ['stepfunc-box', 'AWS Step Functions Workflow'],
+      ['mq-box', 'Amazon MQ Managed Broker']
+    ]
+  },
+  {
+    group: 'AWS Monitoring, AI & Analytics',
+    options: [
+      ['cloudwatch-box', 'Amazon CloudWatch'],
+      ['cloudtrail-box', 'AWS CloudTrail Audit'],
+      ['xray-box', 'AWS X-Ray Tracing'],
+      ['agentcore-box', 'Bedrock AgentCore Engine'],
+      ['ai-box', 'Amazon Bedrock (LLM)'],
+      ['sagemaker-box', 'Amazon SageMaker (ML)'],
+      ['etl-box', 'AWS Glue ETL Pipeline']
+    ]
+  },
+  {
+    group: 'Basic Geometric Shapes',
+    options: [
+      ['rect', 'Rectangle'],
+      ['round', 'Rounded Pill / Capsule'],
+      ['ellipse', 'Oval / Ellipse'],
+      ['diamond', 'Decision Diamond'],
+      ['parallelogram', 'Parallelogram (I/O)'],
+      ['cyl', 'Database Cylinder'],
+      ['queue', 'Queue / FIFO Slots'],
+      ['storage', 'Object Storage Bucket'],
+      ['client', 'Client / Browser Display'],
+      ['zone', 'Zone / VPC Boundary']
+    ]
+  },
+  {
+    group: 'Architecture & Modeling',
+    options: [
+      ['c4-person', 'C4 Person'],
+      ['c4-system', 'C4 Software System'],
+      ['c4-external', 'C4 External System'],
+      ['c4-container', 'C4 Container'],
+      ['bpmn-start', 'BPMN Start Event'],
+      ['bpmn-intermediate', 'BPMN Intermediate Event'],
+      ['bpmn-end', 'BPMN End Event'],
+      ['bpmn-user-task', 'BPMN User Task'],
+      ['bpmn-service-task', 'BPMN Service Task'],
+      ['bpmn-gateway-xor', 'BPMN Gateway (XOR)'],
+      ['bpmn-gateway-and', 'BPMN Gateway (AND)'],
+      ['document', 'Document'],
+      ['subroutine', 'Subroutine'],
+      ['package', 'UML Package'],
+      ['callout', 'Note / Callout']
+    ]
+  }
+];
+
 /**
- * Main render function for properties panel
+ * Main render function for properties panel (Streamlined & Simple)
  */
 export function renderPropertiesPanel() {
   if (typeof document === 'undefined') return;
@@ -301,12 +480,60 @@ export function renderPropertiesPanel() {
   const container = document.createElement('div');
   container.className = 'inspector-panel';
 
-  // 1. When NO element is selected: show diagram background, recolor palette, and shortcuts
+  // -------------------------------------------------------------
+  // 1. NO ELEMENT SELECTED: Canvas Settings
+  // -------------------------------------------------------------
   if (!selected.length) {
-    const title = document.createElement('h3');
-    title.className = 'inspector-title';
-    title.textContent = 'Diagram Settings';
-    container.appendChild(title);
+    // Header with Fit button
+    const header = document.createElement('div');
+    header.className = 'prop-header-bar';
+    header.innerHTML = `
+      <h3 class="inspector-title">Canvas Settings</h3>
+      <button class="btn btn-sm" id="btn-fit-screen" title="Fit diagram to screen">Fit Screen</button>
+    `;
+    header.querySelector('#btn-fit-screen').addEventListener('click', fitToScreen);
+    container.appendChild(header);
+
+    // Active Color Theme Card
+    const activeTheme = getActiveTheme();
+    const themeCard = document.createElement('div');
+    themeCard.className = 'prop-card';
+
+    const themeTitle = document.createElement('div');
+    themeTitle.className = 'prop-card-title';
+    themeTitle.innerHTML = `<span>Color Theme</span><span class="prop-badge">${activeTheme.name}</span>`;
+    themeCard.appendChild(themeTitle);
+
+    // Theme selector dropdown
+    const themeSelect = document.createElement('select');
+    themeSelect.className = 'prop-select';
+    COLOR_THEMES.forEach(t => {
+      const opt = document.createElement('option');
+      opt.value = t.id || t.name.toLowerCase().replace(/\s+/g, '-');
+      opt.textContent = t.name;
+      if (t.id === activeTheme.id || t.name === activeTheme.name) opt.selected = true;
+      themeSelect.appendChild(opt);
+    });
+    themeSelect.addEventListener('change', e => {
+      const selectedTheme = COLOR_THEMES.find(t => (t.id || t.name.toLowerCase().replace(/\s+/g, '-')) === e.target.value);
+      if (selectedTheme) applyColorTheme(selectedTheme);
+    });
+    themeCard.appendChild(themeSelect);
+
+    // Color Swatches Preview Pill
+    const swatchesPill = document.createElement('div');
+    swatchesPill.className = 'theme-pill-preview';
+    swatchesPill.innerHTML = `
+      <span style="font-size:11px;color:var(--text-secondary);font-weight:500;">Palette Preview</span>
+      <div class="theme-swatches-pill">
+        <span class="theme-dot" style="background:${activeTheme.primary}" title="Primary"></span>
+        <span class="theme-dot" style="background:${activeTheme.secondary}" title="Secondary"></span>
+        <span class="theme-dot" style="background:${activeTheme.ink}" title="Ink"></span>
+        <span class="theme-dot" style="background:${activeTheme.bg}" title="Background"></span>
+      </div>
+    `;
+    themeCard.appendChild(swatchesPill);
+    container.appendChild(themeCard);
 
     // Canvas Background
     const bgInput = document.createElement('input');
@@ -320,91 +547,43 @@ export function renderPropertiesPanel() {
     bgInput.addEventListener('change', () => commit());
     container.appendChild(buildRow('Canvas BG', bgInput));
 
-    // Curated 1-Click Color Themes
-    const secThemes = document.createElement('div');
-    secThemes.className = 'inspector-section';
+    // Global diagram palette recolor (compact)
+    const palette = getDiagramPalette();
+    if (palette.length > 0) {
+      const palCard = document.createElement('div');
+      palCard.className = 'prop-card';
+      palCard.innerHTML = `<div class="prop-card-title">Diagram Colors <span style="font-size:10px;text-transform:none;font-weight:normal;color:var(--text-muted);">Click to recolor</span></div>`;
 
-    const secThemesTitle = document.createElement('h4');
-    secThemesTitle.className = 'inspector-section-heading';
-    secThemesTitle.textContent = 'Curated Themes';
-    secThemes.appendChild(secThemesTitle);
-
-    const themeGrid = document.createElement('div');
-    themeGrid.className = 'theme-presets-grid';
-
-    const activeTheme = getActiveTheme();
-
-    COLOR_THEMES.forEach(t => {
-      const card = document.createElement('div');
-      const isActive = t.id === activeTheme.id || t.name === activeTheme.name;
-      card.className = 'theme-card' + (isActive ? ' active-theme' : '');
-      card.title = `Apply ${t.name} Theme`;
-      card.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <span class="theme-card-title">${t.name}</span>
-          ${isActive ? '<span style="font-size:10px;color:var(--accent-primary);font-weight:700;">✓ Active</span>' : ''}
-        </div>
-        <div class="theme-card-dots">
-          <span class="theme-dot" style="background: ${t.primary};" title="Primary: ${t.primary}"></span>
-          <span class="theme-dot" style="background: ${t.secondary};" title="Secondary: ${t.secondary}"></span>
-          <span class="theme-dot" style="background: ${t.ink};" title="Ink: ${t.ink}"></span>
-          <span class="theme-dot" style="background: ${t.bg};" title="Background: ${t.bg}"></span>
-        </div>
-      `;
-      card.addEventListener('click', () => applyColorTheme(t));
-      themeGrid.appendChild(card);
-    });
-
-    secThemes.appendChild(themeGrid);
-    container.appendChild(secThemes);
-
-    // Global diagram palette recolor section
-    const secPalette = document.createElement('div');
-    secPalette.className = 'inspector-section';
-
-    const secTitle = document.createElement('h4');
-    secTitle.className = 'inspector-section-heading';
-    secTitle.textContent = 'Diagram Palette';
-    secPalette.appendChild(secTitle);
-
-    const helpPalette = document.createElement('p');
-    helpPalette.className = 'inspector-help-text';
-    helpPalette.textContent = 'Click a color swatch to replace it globally across the entire diagram:';
-    secPalette.appendChild(helpPalette);
-
-    const swatchRow = document.createElement('div');
-    swatchRow.className = 'color-chips-row';
-
-    getDiagramPalette().forEach(col => {
-      let cur = col;
-      const colInput = document.createElement('input');
-      colInput.type = 'color';
-      colInput.className = 'prop-color-input';
-      colInput.value = norm(col).h;
-      colInput.title = `Click to change ${col} globally`;
-      colInput.addEventListener('input', () => {
-        const next = css(colInput.value, norm(col).a);
-        recolorDiagram(cur, next);
-        cur = next;
-        renderCanvas();
+      const swatchRow = document.createElement('div');
+      swatchRow.className = 'color-chips-row';
+      palette.forEach(col => {
+        let cur = col;
+        const colInput = document.createElement('input');
+        colInput.type = 'color';
+        colInput.className = 'prop-color-input';
+        colInput.value = norm(col).h;
+        colInput.title = `Click to change ${col} globally`;
+        colInput.addEventListener('input', () => {
+          const next = css(colInput.value, norm(col).a);
+          recolorDiagram(cur, next);
+          cur = next;
+          renderCanvas();
+        });
+        colInput.addEventListener('change', () => {
+          commit();
+          renderPropertiesPanel();
+        });
+        swatchRow.appendChild(colInput);
       });
-      colInput.addEventListener('change', () => {
-        commit();
-        renderPropertiesPanel();
-      });
-      swatchRow.appendChild(colInput);
-    });
+      palCard.appendChild(swatchRow);
+      container.appendChild(palCard);
+    }
 
-    secPalette.appendChild(swatchRow);
-    container.appendChild(secPalette);
-
-    // Actions: Add Legend, Fit
-    const actionGroup = document.createElement('div');
-    actionGroup.className = 'prop-button-group';
-
+    // Quick Actions: Add Legend
     const btnLegend = document.createElement('button');
     btnLegend.className = 'btn';
-    btnLegend.textContent = '+ Add Legend';
+    btnLegend.style.width = '100%';
+    btnLegend.textContent = '+ Add Diagram Legend';
     btnLegend.addEventListener('click', () => {
       const b = bounds(state.scene.els) || { x: 40, y: 40, w: 200, h: 100 };
       const newLegend = {
@@ -413,8 +592,8 @@ export function renderPropertiesPanel() {
         x: b.x,
         y: b.y + b.h + 40,
         items: [
-          ['#2563eb', 'Primary Flow'],
-          ['#64748b', 'Internal Flow'],
+          [activeTheme.primary, 'Primary Flow'],
+          [activeTheme.secondary, 'Internal Flow'],
           ['#10b981', 'Success / Storage']
         ]
       };
@@ -424,93 +603,72 @@ export function renderPropertiesPanel() {
       renderCanvas();
       renderPropertiesPanel();
     });
+    container.appendChild(btnLegend);
 
-    const btnFit = document.createElement('button');
-    btnFit.className = 'btn';
-    btnFit.textContent = 'Fit to Screen';
-    btnFit.addEventListener('click', fitToScreen);
-
-    actionGroup.appendChild(btnLegend);
-    actionGroup.appendChild(btnFit);
-    container.appendChild(actionGroup);
-
-    // Keyboard Shortcuts Cheat Sheet
-    const shortcutsSection = document.createElement('div');
-    shortcutsSection.className = 'inspector-section';
-
-    const scHeading = document.createElement('h4');
-    scHeading.className = 'inspector-section-heading';
-    scHeading.textContent = 'Shortcuts';
-    shortcutsSection.appendChild(scHeading);
-
-    const scList = document.createElement('div');
-    scList.className = 'keyboard-shortcuts-list';
-    [
-      ['Select tool', 'V'],
-      ['Connector tool', 'L'],
-      ['Text note', 'T'],
-      ['Zone boundary', 'Z'],
-      ['Pan canvas', 'Space + Drag'],
-      ['Zoom', 'Ctrl + Wheel'],
-      ['Undo / Redo', 'Ctrl+Z / Y'],
-      ['Duplicate', 'Ctrl + D'],
-      ['Delete', 'Del / Backspace'],
-      ['Layer up / down', '] / [']
-    ].forEach(([name, key]) => {
-      const item = document.createElement('div');
-      item.className = 'shortcut-item';
-      item.innerHTML = `<span>${name}</span><span class="kbd">${key}</span>`;
-      scList.appendChild(item);
-    });
-
-    shortcutsSection.appendChild(scList);
-    container.appendChild(shortcutsSection);
+    // Compact Shortcuts Grid
+    const scCard = document.createElement('div');
+    scCard.className = 'prop-card';
+    scCard.innerHTML = `
+      <div class="prop-card-title">Keyboard Shortcuts</div>
+      <div class="shortcuts-grid-compact">
+        <div class="shortcut-cell"><span>Select</span><span class="kbd">V</span></div>
+        <div class="shortcut-cell"><span>Line</span><span class="kbd">L</span></div>
+        <div class="shortcut-cell"><span>Text</span><span class="kbd">T</span></div>
+        <div class="shortcut-cell"><span>Zone</span><span class="kbd">Z</span></div>
+        <div class="shortcut-cell"><span>Duplicate</span><span class="kbd">Ctrl+D</span></div>
+        <div class="shortcut-cell"><span>Delete</span><span class="kbd">Del</span></div>
+        <div class="shortcut-cell"><span>Undo</span><span class="kbd">Ctrl+Z</span></div>
+        <div class="shortcut-cell"><span>Pan</span><span class="kbd">Space</span></div>
+      </div>
+    `;
+    container.appendChild(scCard);
 
     panel.appendChild(container);
     return;
   }
 
-  // 2. When ONE or MORE elements are selected
-  const el = selected[0];
-  const isLine = el.t === 'line';
-
-  const title = document.createElement('h3');
-  title.className = 'inspector-title';
-  title.textContent = selected.length > 1
-    ? `${selected.length} items selected`
-    : ({
-        box: 'Shape Properties',
-        table: 'Table / Entity',
-        life: 'Sequence Lifeline',
-        text: 'Text Label',
-        line: 'Connector Line',
-        legend: 'Legend Key'
-      })[el.t] || 'Properties';
-  container.appendChild(title);
-
-  // 1-Click Connect Button when exactly 2 components are selected
-  if (selected.length === 2 && selected.every(e => e.t !== 'line')) {
-    const connBtn = document.createElement('button');
-    connBtn.className = 'btn btn-primary';
-    connBtn.style.width = '100%';
-    connBtn.style.marginBottom = '12px';
-    connBtn.textContent = '⚡ Connect Selected (L)';
-    connBtn.title = 'Automatically connect these two components with a connector line';
-    connBtn.addEventListener('click', () => {
-      connectElements(selected[0].id, selected[1].id);
-    });
-    container.appendChild(connBtn);
-  }
-
-  // Alignment & Distribution Toolbar for multi-selection
+  // -------------------------------------------------------------
+  // 2. MULTI-SELECTION (2+ items selected)
+  // -------------------------------------------------------------
   if (selected.length > 1) {
-    const alignSec = document.createElement('div');
-    alignSec.className = 'inspector-section';
+    const header = document.createElement('div');
+    header.className = 'prop-header-bar';
+    header.innerHTML = `
+      <h3 class="inspector-title">${selected.length} Items Selected</h3>
+      <span class="prop-badge">Multi</span>
+    `;
+    container.appendChild(header);
 
-    const alignHeading = document.createElement('h4');
-    alignHeading.className = 'inspector-section-heading';
-    alignHeading.textContent = 'Align & Distribute';
-    alignSec.appendChild(alignHeading);
+    // Quick Action Bar
+    const actBar = document.createElement('div');
+    actBar.className = 'prop-action-bar';
+    actBar.innerHTML = `
+      <button class="btn" id="m-dup">Duplicate</button>
+      <button class="btn" id="m-front">Front</button>
+      <button class="btn" id="m-back">Back</button>
+      <button class="btn btn-danger-soft" id="m-del">Delete</button>
+    `;
+    actBar.querySelector('#m-dup').addEventListener('click', duplicateSelected);
+    actBar.querySelector('#m-front').addEventListener('click', () => changeZOrder(true));
+    actBar.querySelector('#m-back').addEventListener('click', () => changeZOrder(false));
+    actBar.querySelector('#m-del').addEventListener('click', deleteSelected);
+    container.appendChild(actBar);
+
+    // 1-Click Connect Button when exactly 2 components are selected
+    if (selected.length === 2 && selected.every(e => e.t !== 'line')) {
+      const connBtn = document.createElement('button');
+      connBtn.className = 'btn btn-primary';
+      connBtn.style.width = '100%';
+      connBtn.textContent = '⚡ Connect Selected (L)';
+      connBtn.title = 'Automatically connect these two components with a connector line';
+      connBtn.addEventListener('click', () => connectElements(selected[0].id, selected[1].id));
+      container.appendChild(connBtn);
+    }
+
+    // Alignment & Distribution Toolbar
+    const alignCard = document.createElement('div');
+    alignCard.className = 'prop-card';
+    alignCard.innerHTML = `<div class="prop-card-title">Align & Distribute</div>`;
 
     const alignToolbar = document.createElement('div');
     alignToolbar.className = 'align-toolbar';
@@ -539,248 +697,182 @@ export function renderPropertiesPanel() {
       alignToolbar.appendChild(btn);
     });
 
-    alignSec.appendChild(alignToolbar);
-    container.appendChild(alignSec);
-  }
+    alignCard.appendChild(alignToolbar);
+    container.appendChild(alignCard);
 
-  // Stroke color
-  container.appendChild(buildColorControl('Stroke', 'stroke'));
-
-  // Fill color (for non-lines)
-  if (!isLine && el.t !== 'text') {
+    // Multi-edit colors
+    container.appendChild(buildColorControl('Stroke', 'stroke'));
     container.appendChild(buildColorControl('Fill', 'fill', true));
+
+    panel.appendChild(container);
+    return;
   }
 
-  // Text color & Font size
-  if (el.t !== 'line') {
-    container.appendChild(buildColorControl('Text Color', 'tc'));
+  // -------------------------------------------------------------
+  // 3. SINGLE LINE CONNECTOR SELECTED
+  // -------------------------------------------------------------
+  const el = selected[0];
+  if (el.t === 'line') {
+    // Header & Quick Action Bar
+    const header = document.createElement('div');
+    header.className = 'prop-header-bar';
+    header.innerHTML = `
+      <h3 class="inspector-title">Connector Line</h3>
+      <span class="prop-badge">${el.route || 'elbow'}</span>
+    `;
+    container.appendChild(header);
 
-    const fsInput = document.createElement('input');
-    fsInput.type = 'number';
-    fsInput.className = 'prop-input';
-    fsInput.min = '6';
-    fsInput.max = '72';
-    fsInput.value = String(el.fs || 12);
-    fsInput.addEventListener('input', e => setProp('fs', +e.target.value));
-    fsInput.addEventListener('change', () => commit());
-    container.appendChild(buildRow('Font Size', fsInput));
-  }
-
-  // Stroke width
-  const swRange = document.createElement('input');
-  swRange.type = 'range';
-  swRange.className = 'prop-range';
-  swRange.min = '0.5';
-  swRange.max = '6';
-  swRange.step = '0.2';
-  swRange.value = String(el.sw || 1.2);
-  swRange.addEventListener('input', e => setProp('sw', +e.target.value));
-  swRange.addEventListener('change', () => commit());
-  container.appendChild(buildRow('Line Width', swRange));
-
-  // Stroke dash style
-  const dashSelect = document.createElement('select');
-  dashSelect.className = 'prop-select';
-  [
-    ['', 'Solid'],
-    ['4 3', 'Dashed (4 3 - Architectural)'],
-    ['dashed', 'Dashed (6 4)'],
-    ['dotted', 'Dotted (2 4)'],
-    ['12 6', 'Long-dashed (12 6)']
-  ].forEach(([val, label]) => {
-    const opt = document.createElement('option');
-    opt.value = val;
-    opt.textContent = label;
-    if (el.dash === val) opt.selected = true;
-    dashSelect.appendChild(opt);
-  });
-  dashSelect.addEventListener('change', e => setProp('dash', e.target.value, true));
-  container.appendChild(buildRow('Line Style', dashSelect));
-
-  // Shape Type (for boxes)
-  if (el.t === 'box') {
-    const shapeSelect = document.createElement('select');
-    shapeSelect.className = 'prop-select';
-    [
-      // AWS & Architecture Specific Shapes (with dedicated icon badges)
-      ['lambda-box', 'AWS Lambda (λ)'],
-      ['agentcore-box', 'Bedrock AgentCore'],
-      ['ai-box', 'Amazon Bedrock (LLM)'],
-      ['gateway-box', 'Amazon API Gateway'],
-      ['cloudfront-box', 'CloudFront (CDN)'],
-      ['ecs-box', 'Amazon ECS Container'],
-      ['eks-box', 'Amazon EKS (K8s)'],
-      ['stepfunc-box', 'AWS Step Functions'],
-      ['ec2-box', 'Amazon EC2 Instance'],
-      ['alb-box', 'Application Load Balancer'],
-      ['nat-box', 'NAT Gateway'],
-      ['dns-box', 'Amazon Route 53 (DNS)'],
-      ['dynamo-box', 'DynamoDB Table'],
-      ['rds-box', 'Aurora / RDS Database'],
-      ['cache-box', 'ElastiCache Redis'],
-      ['warehouse-box', 'Amazon Redshift / Athena'],
-      ['search-box', 'OpenSearch Service'],
-      ['sns-box', 'Amazon SNS Topic'],
-      ['eventbridge-box', 'EventBridge Bus / SNS'],
-      ['stream-box', 'Kinesis / MSK Stream'],
-      ['appsync-box', 'AWS AppSync (GraphQL)'],
-      ['sagemaker-box', 'Amazon SageMaker (ML)'],
-      ['etl-box', 'AWS Glue ETL Pipeline'],
-      ['kms-box', 'AWS KMS Encryption'],
-      ['waf-box', 'AWS WAF Shield'],
-      ['auth-box', 'Cognito / IAM Auth'],
-      ['ssm-box', 'Systems Manager / Secrets'],
-      ['cicd-box', 'CodePipeline / CI/CD'],
-      ['cloudwatch-box', 'Amazon CloudWatch'],
-      ['external-box', 'External 3rd-Party API'],
-
-      // Geometric Silhouettes
-      ['rect', 'Rectangle'],
-      ['round', 'Rounded Pill / Capsule'],
-      ['ellipse', 'Oval / Ellipse'],
-      ['diamond', 'Diamond'],
-      ['parallelogram', 'Parallelogram (I/O)'],
-      ['document', 'Document'],
-      ['subroutine', 'Subroutine'],
-      ['cyl', 'Database Cylinder'],
-      ['queue', 'Queue / FIFO slots'],
-      ['storage', 'Object Storage Bucket'],
-      ['client', 'Client / Browser Display'],
-      ['zone', 'Zone / VPC Boundary'],
-
-      // Modeling standards
-      ['weak-entity', 'Weak Entity (Double)'],
-      ['weak-rel', 'Weak Relationship (Double)'],
-      ['multivalued-attr', 'Multivalued Attribute'],
-      ['milestone', 'Milestone Checkpoint'],
-      ['phase', 'Phase Bar'],
-      ['event-pin', 'Event Pin'],
-      ['service-box', 'Microservice Card'],
-      ['c4-person', 'C4 Person'],
-      ['c4-system', 'C4 Software System'],
-      ['c4-external', 'C4 External System'],
-      ['c4-container', 'C4 Container'],
-      ['bpmn-start', 'BPMN Start Event'],
-      ['bpmn-intermediate', 'BPMN Intermediate Event'],
-      ['bpmn-end', 'BPMN End Event'],
-      ['bpmn-user-task', 'BPMN User Task'],
-      ['bpmn-service-task', 'BPMN Service Task'],
-      ['bpmn-gateway-xor', 'BPMN Gateway (XOR)'],
-      ['bpmn-gateway-and', 'BPMN Gateway (AND)'],
-      ['package', 'UML Package'],
-      ['callout', 'Note / Callout']
-    ].forEach(([val, label]) => {
-      const opt = document.createElement('option');
-      opt.value = val;
-      opt.textContent = label;
-      if (el.shape === val) opt.selected = true;
-      shapeSelect.appendChild(opt);
-    });
-    shapeSelect.addEventListener('change', e => {
-      setProp('shape', e.target.value, true);
+    const actBar = document.createElement('div');
+    actBar.className = 'prop-action-bar';
+    actBar.innerHTML = `
+      <button class="btn" id="l-rev" title="Reverse direction and arrowheads">⇄ Reverse</button>
+      <button class="btn" id="l-dup" title="Duplicate line">Duplicate</button>
+      <button class="btn btn-danger-soft" id="l-del" title="Delete line">Delete</button>
+    `;
+    actBar.querySelector('#l-rev').addEventListener('click', () => {
+      [el.a, el.b] = [el.b, el.a];
+      [el.aPort, el.bPort] = [el.bPort, el.aPort];
+      [el.h1, el.h2] = [el.h2, el.h1];
+      el.p.reverse();
+      if (el.mid != null) el.mid = 1 - el.mid;
+      commit();
+      renderCanvas();
       renderPropertiesPanel();
     });
-    container.appendChild(buildRow('Shape', shapeSelect));
-  }
+    actBar.querySelector('#l-dup').addEventListener('click', duplicateSelected);
+    actBar.querySelector('#l-del').addEventListener('click', deleteSelected);
+    container.appendChild(actBar);
 
-  // Line Connector Specifics
-  if (isLine) {
-    // 1-Click Line Style Presets
-    const presetsSec = document.createElement('div');
-    presetsSec.className = 'line-presets-container';
-    presetsSec.style.marginBottom = '12px';
-    presetsSec.style.padding = '8px';
-    presetsSec.style.borderRadius = '6px';
-    presetsSec.style.background = 'rgba(0, 0, 0, 0.02)';
-    presetsSec.style.border = '1px solid rgba(0, 0, 0, 0.06)';
+    // 1. Line Routing Card (Segmented Control)
+    const routeCard = document.createElement('div');
+    routeCard.className = 'prop-card';
+    routeCard.innerHTML = `<div class="prop-card-title">Routing Type</div>`;
 
-    const presetsHeading = document.createElement('div');
-    presetsHeading.style.fontSize = '11px';
-    presetsHeading.style.fontWeight = '600';
-    presetsHeading.style.marginBottom = '6px';
-    presetsHeading.style.color = 'var(--text-muted, #5a5a5a)';
-    presetsHeading.textContent = '⚡ 1-Click Line Presets';
-    presetsSec.appendChild(presetsHeading);
+    const segmentedWrap = document.createElement('div');
+    segmentedWrap.className = 'segmented-control';
+    const routes = [
+      { id: 'elbow', label: 'Elbow' },
+      { id: 'straight', label: 'Straight' },
+      { id: 'curve', label: 'Curve' },
+      { id: 'step', label: 'Step' }
+    ];
 
-    const presetsGrid = document.createElement('div');
-    presetsGrid.style.display = 'grid';
-    presetsGrid.style.gridTemplateColumns = '1fr 1fr';
-    presetsGrid.style.gap = '6px';
+    const currentRoute = el.route === 'poly' ? 'straight' : (el.route === 'arc' ? 'curve' : (el.route || 'elbow'));
 
-    LINE_PRESETS.forEach(p => {
+    routes.forEach(r => {
       const btn = document.createElement('button');
-      btn.className = 'btn';
-      btn.style.fontSize = '11px';
-      btn.style.padding = '4px 6px';
-      btn.style.textAlign = 'left';
-      btn.style.whiteSpace = 'nowrap';
-      btn.style.overflow = 'hidden';
-      btn.style.textOverflow = 'ellipsis';
-      btn.textContent = p.name;
-      btn.title = `Apply ${p.name} preset (${p.stroke}, ${p.dash || 'solid'}, ${p.route})`;
+      btn.className = 'segmented-btn' + (currentRoute === r.id ? ' active' : '');
+      btn.textContent = r.label;
+      btn.title = `Switch to ${r.label} routing`;
       btn.addEventListener('click', () => {
-        el.stroke = p.stroke;
-        el.sw = p.sw;
-        el.dash = p.dash;
-        el.h1 = p.h1;
-        el.h2 = p.h2;
-        el.route = p.route;
+        el.route = r.id;
         commit();
         renderCanvas();
         renderPropertiesPanel();
       });
-      presetsGrid.appendChild(btn);
+      segmentedWrap.appendChild(btn);
     });
-    presetsSec.appendChild(presetsGrid);
-    container.appendChild(presetsSec);
+    routeCard.appendChild(segmentedWrap);
+    container.appendChild(routeCard);
 
-    // Streamlined distinct line routing options
-    const routeSelect = document.createElement('select');
-    routeSelect.className = 'prop-select';
+    // 2. Connection Ports Card (3 points per side - 12 total points)
+    const portsCard = document.createElement('div');
+    portsCard.className = 'prop-card';
+    portsCard.innerHTML = `<div class="prop-card-title">Attached Ports (3 Points/Side)</div>`;
+
+    portsCard.appendChild(buildPortSelect('Start Port', el.aPort, val => {
+      el.aPort = val;
+      commit();
+      renderCanvas();
+    }));
+
+    portsCard.appendChild(buildPortSelect('End Port', el.bPort, val => {
+      el.bPort = val;
+      commit();
+      renderCanvas();
+    }));
+    container.appendChild(portsCard);
+
+    // 3. Line Style & Arrows Card
+    const styleCard = document.createElement('div');
+    styleCard.className = 'prop-card';
+    styleCard.innerHTML = `<div class="prop-card-title">Style & Arrowheads</div>`;
+
+    styleCard.appendChild(buildColorControl('Color', 'stroke'));
+
+    // Stroke width
+    const swRange = document.createElement('input');
+    swRange.type = 'range';
+    swRange.className = 'prop-range';
+    swRange.min = '0.5';
+    swRange.max = '6';
+    swRange.step = '0.2';
+    swRange.value = String(el.sw || 1.2);
+    swRange.addEventListener('input', e => setProp('sw', +e.target.value));
+    swRange.addEventListener('change', () => commit());
+    styleCard.appendChild(buildRow('Width', swRange));
+
+    // Dash Style
+    const dashSelect = document.createElement('select');
+    dashSelect.className = 'prop-select';
     [
-      ['elbow', 'Orthogonal (Filleted) — Canonical'],
-      ['step', 'Orthogonal (Sharp 90°)'],
-      ['curve', 'Curved Bézier Spline'],
-      ['straight', 'Straight Line / Polyline']
+      ['', 'Solid'],
+      ['4 3', 'Dashed (4 3 - Architectural)'],
+      ['dashed', 'Dashed (6 4)'],
+      ['dotted', 'Dotted (2 4)']
     ].forEach(([val, label]) => {
       const opt = document.createElement('option');
       opt.value = val;
       opt.textContent = label;
-      if (el.route === val || (val === 'straight' && el.route === 'poly') || (val === 'curve' && el.route === 'arc')) {
-        opt.selected = true;
-      }
-      routeSelect.appendChild(opt);
+      if (el.dash === val) opt.selected = true;
+      dashSelect.appendChild(opt);
     });
-    routeSelect.addEventListener('change', e => {
-      el.route = e.target.value;
-      commit();
-      renderCanvas();
+    dashSelect.addEventListener('change', e => setProp('dash', e.target.value, true));
+    styleCard.appendChild(buildRow('Line Style', dashSelect));
+
+    // Arrowheads in a clean 2-column row
+    const arrowsRow = document.createElement('div');
+    arrowsRow.style.display = 'grid';
+    arrowsRow.style.gridTemplateColumns = '1fr 1fr';
+    arrowsRow.style.gap = '8px';
+
+    const h1Select = document.createElement('select');
+    h1Select.className = 'prop-select';
+    MARKER_OPTIONS.forEach(([val, label]) => {
+      const opt = document.createElement('option');
+      opt.value = val;
+      opt.textContent = label;
+      if (el.h1 === val) opt.selected = true;
+      h1Select.appendChild(opt);
     });
-    container.appendChild(buildRow('Routing', routeSelect));
+    h1Select.addEventListener('change', e => setProp('h1', e.target.value, true));
 
-    // Line Waypoints & Points Management Section
-    const wpSec = document.createElement('div');
-    wpSec.className = 'line-waypoints-container';
-    wpSec.style.margin = '10px 0';
-    wpSec.style.padding = '8px';
-    wpSec.style.borderRadius = '6px';
-    wpSec.style.background = 'rgba(0, 0, 0, 0.02)';
-    wpSec.style.border = '1px solid rgba(0, 0, 0, 0.06)';
+    const h2Select = document.createElement('select');
+    h2Select.className = 'prop-select';
+    MARKER_OPTIONS.forEach(([val, label]) => {
+      const opt = document.createElement('option');
+      opt.value = val;
+      opt.textContent = label;
+      if (el.h2 === val) opt.selected = true;
+      h2Select.appendChild(opt);
+    });
+    h2Select.addEventListener('change', e => setProp('h2', e.target.value, true));
 
-    const wpTitle = document.createElement('div');
-    wpTitle.style.display = 'flex';
-    wpTitle.style.justifyContent = 'space-between';
-    wpTitle.style.alignItems = 'center';
-    wpTitle.style.marginBottom = '6px';
+    arrowsRow.appendChild(buildRow('Start', h1Select));
+    arrowsRow.appendChild(buildRow('End', h2Select));
+    styleCard.appendChild(arrowsRow);
+    container.appendChild(styleCard);
 
-    const wpLabel = document.createElement('span');
-    wpLabel.style.fontSize = '11px';
-    wpLabel.style.fontWeight = '600';
-    wpLabel.style.color = 'var(--text-muted, #5a5a5a)';
+    // 4. Waypoints Card
     const customCount = el.p && el.p.length > 2 ? el.p.length - 2 : 0;
-    wpLabel.textContent = `Waypoints: ${customCount ? `${customCount} custom point(s)` : 'Automatic route'}`;
-    wpTitle.appendChild(wpLabel);
-    wpSec.appendChild(wpTitle);
+    const wpCard = document.createElement('div');
+    wpCard.className = 'prop-card';
+    wpCard.innerHTML = `
+      <div class="prop-card-title">
+        <span>Waypoints</span>
+        <span class="prop-badge">${customCount ? `${customCount} custom` : 'Auto'}</span>
+      </div>
+    `;
 
     const wpBtnRow = document.createElement('div');
     wpBtnRow.style.display = 'flex';
@@ -789,10 +881,8 @@ export function renderPropertiesPanel() {
     const btnAddWp = document.createElement('button');
     btnAddWp.className = 'btn';
     btnAddWp.style.flex = '1';
-    btnAddWp.style.fontSize = '11px';
-    btnAddWp.style.padding = '5px 8px';
     btnAddWp.textContent = '+ Add Waypoint';
-    btnAddWp.title = 'Add an adjustable point to bend or shape this line';
+    btnAddWp.title = 'Add an adjustable point to bend this line';
     btnAddWp.addEventListener('click', () => {
       const R = route(el, getElement);
       const q = R.pts;
@@ -814,10 +904,8 @@ export function renderPropertiesPanel() {
     if (customCount > 0) {
       const btnResetWp = document.createElement('button');
       btnResetWp.className = 'btn';
-      btnResetWp.style.fontSize = '11px';
-      btnResetWp.style.padding = '5px 8px';
-      btnResetWp.textContent = 'Reset to Auto';
-      btnResetWp.title = 'Clear custom points and reset to clean automatic routing';
+      btnResetWp.textContent = 'Reset';
+      btnResetWp.title = 'Clear custom waypoints and reset to clean automatic route';
       btnResetWp.addEventListener('click', () => {
         const R = route(el, getElement);
         const q = R.pts;
@@ -830,94 +918,14 @@ export function renderPropertiesPanel() {
       wpBtnRow.appendChild(btnResetWp);
     }
 
-    wpSec.appendChild(wpBtnRow);
-    container.appendChild(wpSec);
+    wpCard.appendChild(wpBtnRow);
+    container.appendChild(wpCard);
 
-    // Connection Middle Anchor Ports (Start & End)
-    const portOptions = [
-      ['auto', 'Auto (Optimal Middle)'],
-      ['top', 'Top Middle Point'],
-      ['right', 'Right Middle Point'],
-      ['bottom', 'Bottom Middle Point'],
-      ['left', 'Left Middle Point']
-    ];
+    // 5. Line Label & Position Card
+    const labelCard = document.createElement('div');
+    labelCard.className = 'prop-card';
+    labelCard.innerHTML = `<div class="prop-card-title">Line Label</div>`;
 
-    const aPortSelect = document.createElement('select');
-    aPortSelect.className = 'prop-select';
-    portOptions.forEach(([val, label]) => {
-      const opt = document.createElement('option');
-      opt.value = val;
-      opt.textContent = label;
-      if ((el.aPort || 'auto') === val) opt.selected = true;
-      aPortSelect.appendChild(opt);
-    });
-    aPortSelect.addEventListener('change', e => {
-      el.aPort = e.target.value;
-      commit();
-      renderCanvas();
-    });
-    container.appendChild(buildRow('Start Port', aPortSelect));
-
-    const bPortSelect = document.createElement('select');
-    bPortSelect.className = 'prop-select';
-    portOptions.forEach(([val, label]) => {
-      const opt = document.createElement('option');
-      opt.value = val;
-      opt.textContent = label;
-      if ((el.bPort || 'auto') === val) opt.selected = true;
-      bPortSelect.appendChild(opt);
-    });
-    bPortSelect.addEventListener('change', e => {
-      el.bPort = e.target.value;
-      commit();
-      renderCanvas();
-    });
-    container.appendChild(buildRow('End Port', bPortSelect));
-
-    // Start Marker (h1)
-    const h1Select = document.createElement('select');
-    h1Select.className = 'prop-select';
-    MARKER_OPTIONS.forEach(([val, label]) => {
-      const opt = document.createElement('option');
-      opt.value = val;
-      opt.textContent = label;
-      if (el.h1 === val) opt.selected = true;
-      h1Select.appendChild(opt);
-    });
-    h1Select.addEventListener('change', e => setProp('h1', e.target.value, true));
-    container.appendChild(buildRow('Start Arrow', h1Select));
-
-    // End Marker (h2)
-    const h2Select = document.createElement('select');
-    h2Select.className = 'prop-select';
-    MARKER_OPTIONS.forEach(([val, label]) => {
-      const opt = document.createElement('option');
-      opt.value = val;
-      opt.textContent = label;
-      if (el.h2 === val) opt.selected = true;
-      h2Select.appendChild(opt);
-    });
-    h2Select.addEventListener('change', e => setProp('h2', e.target.value, true));
-    container.appendChild(buildRow('End Arrow', h2Select));
-
-    // Line Label, Typography & Move Controls
-    const labelSec = document.createElement('div');
-    labelSec.className = 'line-label-section';
-    labelSec.style.margin = '10px 0';
-    labelSec.style.padding = '8px';
-    labelSec.style.borderRadius = '6px';
-    labelSec.style.background = 'rgba(0, 0, 0, 0.02)';
-    labelSec.style.border = '1px solid rgba(0, 0, 0, 0.06)';
-
-    const labelSecHeading = document.createElement('div');
-    labelSecHeading.style.fontSize = '11px';
-    labelSecHeading.style.fontWeight = '600';
-    labelSecHeading.style.color = 'var(--text-muted, #5a5a5a)';
-    labelSecHeading.style.marginBottom = '6px';
-    labelSecHeading.textContent = 'Line Label & Position';
-    labelSec.appendChild(labelSecHeading);
-
-    // 1. Label Text Input
     const labelInput = document.createElement('input');
     labelInput.className = 'prop-input';
     labelInput.placeholder = 'e.g. POST /order, OIDC login...';
@@ -927,24 +935,9 @@ export function renderPropertiesPanel() {
       renderCanvas();
     });
     labelInput.addEventListener('change', () => commit());
-    labelSec.appendChild(buildRow('Label Text', labelInput));
+    labelCard.appendChild(buildRow('Text', labelInput));
 
-    // 2. Font Size (increase / decrease size)
-    const fsInput = document.createElement('input');
-    fsInput.type = 'number';
-    fsInput.className = 'prop-input';
-    fsInput.min = '7';
-    fsInput.max = '36';
-    fsInput.value = String(el.fs || el.labelFs || 10);
-    fsInput.addEventListener('input', e => {
-      el.fs = +e.target.value;
-      el.labelFs = +e.target.value;
-      renderCanvas();
-    });
-    fsInput.addEventListener('change', () => commit());
-    labelSec.appendChild(buildRow('Font Size', fsInput));
-
-    // 3. Move Text Along Line (5% to 95%)
+    // Along line slider
     const posWrapper = document.createElement('div');
     posWrapper.style.display = 'flex';
     posWrapper.style.alignItems = 'center';
@@ -954,7 +947,6 @@ export function renderPropertiesPanel() {
     const posRange = document.createElement('input');
     posRange.type = 'range';
     posRange.className = 'prop-range';
-    posRange.style.flex = '1';
     posRange.min = '5';
     posRange.max = '95';
     posRange.step = '1';
@@ -963,13 +955,12 @@ export function renderPropertiesPanel() {
 
     const posVal = document.createElement('span');
     posVal.style.fontSize = '10px';
-    posVal.style.minWidth = '30px';
+    posVal.style.minWidth = '28px';
     posVal.textContent = `${curRatio}%`;
 
     const btnResetPos = document.createElement('button');
     btnResetPos.className = 'btn btn-sm';
     btnResetPos.textContent = 'Center';
-    btnResetPos.title = 'Reset text position to center';
     btnResetPos.addEventListener('click', () => {
       el.lpRatio = 0.5;
       posRange.value = '50';
@@ -988,71 +979,205 @@ export function renderPropertiesPanel() {
     posWrapper.appendChild(posRange);
     posWrapper.appendChild(posVal);
     posWrapper.appendChild(btnResetPos);
-    labelSec.appendChild(buildRow('Along Line', posWrapper));
+    labelCard.appendChild(buildRow('Position', posWrapper));
 
-    // 4. Custom Offset (move text off / inside line)
-    const offsetWrapper = document.createElement('div');
-    offsetWrapper.style.display = 'flex';
-    offsetWrapper.style.gap = '6px';
-    offsetWrapper.style.alignItems = 'center';
-    offsetWrapper.style.width = '100%';
-
-    const lxInput = document.createElement('input');
-    lxInput.type = 'number';
-    lxInput.className = 'prop-input';
-    lxInput.style.flex = '1';
-    lxInput.placeholder = 'dX';
-    lxInput.title = 'Horizontal offset';
-    lxInput.value = String(el.lx || 0);
-    lxInput.addEventListener('input', e => {
-      el.lx = +e.target.value;
+    // Font size
+    const fsInput = document.createElement('input');
+    fsInput.type = 'number';
+    fsInput.className = 'prop-input';
+    fsInput.min = '7';
+    fsInput.max = '36';
+    fsInput.value = String(el.fs || el.labelFs || 10);
+    fsInput.addEventListener('input', e => {
+      el.fs = +e.target.value;
+      el.labelFs = +e.target.value;
       renderCanvas();
     });
-    lxInput.addEventListener('change', () => commit());
+    fsInput.addEventListener('change', () => commit());
+    labelCard.appendChild(buildRow('Font Size', fsInput));
 
-    const lyInput = document.createElement('input');
-    lyInput.type = 'number';
-    lyInput.className = 'prop-input';
-    lyInput.style.flex = '1';
-    lyInput.placeholder = 'dY';
-    lyInput.title = 'Vertical offset';
-    lyInput.value = String(el.ly || 0);
-    lyInput.addEventListener('input', e => {
-      el.ly = +e.target.value;
-      renderCanvas();
-    });
-    lyInput.addEventListener('change', () => commit());
-
-    const btnResetOffset = document.createElement('button');
-    btnResetOffset.className = 'btn btn-sm';
-    btnResetOffset.textContent = 'Reset';
-    btnResetOffset.title = 'Reset offset to (0, 0)';
-    btnResetOffset.addEventListener('click', () => {
-      el.lx = 0;
-      el.ly = 0;
-      lxInput.value = '0';
-      lyInput.value = '0';
-      commit();
-      renderCanvas();
-    });
-
-    offsetWrapper.appendChild(lxInput);
-    offsetWrapper.appendChild(lyInput);
-    offsetWrapper.appendChild(btnResetOffset);
-    labelSec.appendChild(buildRow('Offset (X, Y)', offsetWrapper));
-
-    container.appendChild(labelSec);
+    container.appendChild(labelCard);
+    panel.appendChild(container);
+    return;
   }
 
-  // Text alignment & font (for text nodes)
+  // -------------------------------------------------------------
+  // 4. BOX / COMPONENT SELECTED
+  // -------------------------------------------------------------
+  if (el.t === 'box') {
+    const shapeLabel = (lines(el.text)[0] || el.shape || 'Component');
+    const header = document.createElement('div');
+    header.className = 'prop-header-bar';
+    header.innerHTML = `
+      <h3 class="inspector-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px;">${shapeLabel}</h3>
+      <span class="prop-badge">${el.shape || 'box'}</span>
+    `;
+    container.appendChild(header);
+
+    // Quick Action Bar
+    const actBar = document.createElement('div');
+    actBar.className = 'prop-action-bar';
+    actBar.innerHTML = `
+      <button class="btn btn-primary" id="b-conn" title="Click to connect this component to another">🔗 Connect</button>
+      <button class="btn" id="b-dup">Duplicate</button>
+      <button class="btn" id="b-front">Front</button>
+      <button class="btn" id="b-back">Back</button>
+      <button class="btn btn-danger-soft" id="b-del">Delete</button>
+    `;
+    actBar.querySelector('#b-conn').addEventListener('click', () => {
+      state.connectSourceId = el.id;
+      state.connectSourcePort = 'auto';
+      state.connectHoverShape = null;
+      setTool('line');
+      showToast('Click target component to connect');
+      renderCanvas();
+    });
+    actBar.querySelector('#b-dup').addEventListener('click', duplicateSelected);
+    actBar.querySelector('#b-front').addEventListener('click', () => changeZOrder(true));
+    actBar.querySelector('#b-back').addEventListener('click', () => changeZOrder(false));
+    actBar.querySelector('#b-del').addEventListener('click', deleteSelected);
+    container.appendChild(actBar);
+
+    // Shape Type Selector (Categorized)
+    const shapeCard = document.createElement('div');
+    shapeCard.className = 'prop-card';
+    shapeCard.innerHTML = `<div class="prop-card-title">Shape / Component Type</div>`;
+
+    const shapeSelect = document.createElement('select');
+    shapeSelect.className = 'prop-select';
+    SHAPE_CATEGORIES.forEach(cat => {
+      const optgroup = document.createElement('optgroup');
+      optgroup.label = cat.group;
+      cat.options.forEach(([val, label]) => {
+        const opt = document.createElement('option');
+        opt.value = val;
+        opt.textContent = label;
+        if (el.shape === val) opt.selected = true;
+        optgroup.appendChild(opt);
+      });
+      shapeSelect.appendChild(optgroup);
+    });
+    shapeSelect.addEventListener('change', e => {
+      setProp('shape', e.target.value, true);
+      renderPropertiesPanel();
+    });
+    shapeCard.appendChild(shapeSelect);
+    container.appendChild(shapeCard);
+
+    // Appearance Card: Fill, Stroke, Width, Dash
+    const appCard = document.createElement('div');
+    appCard.className = 'prop-card';
+    appCard.innerHTML = `<div class="prop-card-title">Appearance</div>`;
+
+    appCard.appendChild(buildColorControl('Fill', 'fill', true));
+    appCard.appendChild(buildColorControl('Stroke', 'stroke'));
+
+    // Stroke width
+    const swRange = document.createElement('input');
+    swRange.type = 'range';
+    swRange.className = 'prop-range';
+    swRange.min = '0.5';
+    swRange.max = '6';
+    swRange.step = '0.2';
+    swRange.value = String(el.sw || 1.2);
+    swRange.addEventListener('input', e => setProp('sw', +e.target.value));
+    swRange.addEventListener('change', () => commit());
+    appCard.appendChild(buildRow('Border', swRange));
+
+    // Dash Style
+    const dashSelect = document.createElement('select');
+    dashSelect.className = 'prop-select';
+    [
+      ['', 'Solid Border'],
+      ['4 3', 'Dashed (4 3)'],
+      ['dashed', 'Dashed (6 4)'],
+      ['dotted', 'Dotted (2 4)']
+    ].forEach(([val, label]) => {
+      const opt = document.createElement('option');
+      opt.value = val;
+      opt.textContent = label;
+      if (el.dash === val) opt.selected = true;
+      dashSelect.appendChild(opt);
+    });
+    dashSelect.addEventListener('change', e => setProp('dash', e.target.value, true));
+    appCard.appendChild(buildRow('Style', dashSelect));
+
+    container.appendChild(appCard);
+
+    // Text & Typography Card
+    const textCard = document.createElement('div');
+    textCard.className = 'prop-card';
+    textCard.innerHTML = `<div class="prop-card-title">Text & Label</div>`;
+
+    const editBtn = document.createElement('button');
+    editBtn.className = 'btn';
+    editBtn.style.width = '100%';
+    editBtn.textContent = '✏️ Edit Text Content';
+    editBtn.title = 'Or double-click on canvas';
+    editBtn.addEventListener('click', () => openInlineEditor(el));
+    textCard.appendChild(editBtn);
+
+    textCard.appendChild(buildColorControl('Text Color', 'tc'));
+
+    const fsInput = document.createElement('input');
+    fsInput.type = 'number';
+    fsInput.className = 'prop-input';
+    fsInput.min = '8';
+    fsInput.max = '48';
+    fsInput.value = String(el.fs || 12);
+    fsInput.addEventListener('input', e => setProp('fs', +e.target.value));
+    fsInput.addEventListener('change', () => commit());
+    textCard.appendChild(buildRow('Font Size', fsInput));
+
+    container.appendChild(textCard);
+    panel.appendChild(container);
+    return;
+  }
+
+  // -------------------------------------------------------------
+  // 5. TEXT / LEGEND / OTHER ELEMENT SELECTED
+  // -------------------------------------------------------------
+  const header = document.createElement('div');
+  header.className = 'prop-header-bar';
+  header.innerHTML = `
+    <h3 class="inspector-title">${el.t === 'text' ? 'Text Note' : (el.t === 'legend' ? 'Legend' : 'Element')}</h3>
+    <span class="prop-badge">${el.t}</span>
+  `;
+  container.appendChild(header);
+
+  const actBar = document.createElement('div');
+  actBar.className = 'prop-action-bar';
+  actBar.innerHTML = `
+    <button class="btn" id="o-dup">Duplicate</button>
+    <button class="btn btn-danger-soft" id="o-del">Delete</button>
+  `;
+  actBar.querySelector('#o-dup').addEventListener('click', duplicateSelected);
+  actBar.querySelector('#o-del').addEventListener('click', deleteSelected);
+  container.appendChild(actBar);
+
   if (el.t === 'text') {
+    const editBtn = document.createElement('button');
+    editBtn.className = 'btn';
+    editBtn.style.width = '100%';
+    editBtn.textContent = '✏️ Edit Text Content';
+    editBtn.addEventListener('click', () => openInlineEditor(el));
+    container.appendChild(editBtn);
+
+    container.appendChild(buildColorControl('Color', 'tc'));
+
+    const fsInput = document.createElement('input');
+    fsInput.type = 'number';
+    fsInput.className = 'prop-input';
+    fsInput.min = '8';
+    fsInput.max = '64';
+    fsInput.value = String(el.fs || 13);
+    fsInput.addEventListener('input', e => setProp('fs', +e.target.value));
+    fsInput.addEventListener('change', () => commit());
+    container.appendChild(buildRow('Size', fsInput));
+
     const alignSelect = document.createElement('select');
     alignSelect.className = 'prop-select';
-    [
-      ['start', 'Left'],
-      ['middle', 'Center'],
-      ['end', 'Right']
-    ].forEach(([val, label]) => {
+    [['start', 'Left'], ['middle', 'Center'], ['end', 'Right']].forEach(([val, label]) => {
       const opt = document.createElement('option');
       opt.value = val;
       opt.textContent = label;
@@ -1061,17 +1186,10 @@ export function renderPropertiesPanel() {
     });
     alignSelect.addEventListener('change', e => setProp('anchor', e.target.value, true));
     container.appendChild(buildRow('Align', alignSelect));
-  }
-
-  // Legend Items editor
-  if (el.t === 'legend') {
-    const legendSec = document.createElement('div');
-    legendSec.className = 'inspector-section';
-
-    const legTitle = document.createElement('h4');
-    legTitle.className = 'inspector-section-heading';
-    legTitle.textContent = 'Legend Items';
-    legendSec.appendChild(legTitle);
+  } else if (el.t === 'legend') {
+    const legCard = document.createElement('div');
+    legCard.className = 'prop-card';
+    legCard.innerHTML = `<div class="prop-card-title">Legend Items</div>`;
 
     (el.items || []).forEach((it, idx) => {
       const legRow = document.createElement('div');
@@ -1110,7 +1228,7 @@ export function renderPropertiesPanel() {
       legRow.appendChild(colInp);
       legRow.appendChild(lblInp);
       legRow.appendChild(delBtn);
-      legendSec.appendChild(legRow);
+      legCard.appendChild(legRow);
     });
 
     const addLegBtn = document.createElement('button');
@@ -1123,77 +1241,9 @@ export function renderPropertiesPanel() {
       renderCanvas();
       renderPropertiesPanel();
     });
-    legendSec.appendChild(addLegBtn);
-    container.appendChild(legendSec);
+    legCard.appendChild(addLegBtn);
+    container.appendChild(legCard);
   }
-
-  // Action Buttons: Edit text, Reverse (for line), Bring to Front, Send to Back, Duplicate, Delete
-  const actionGroup = document.createElement('div');
-  actionGroup.className = 'prop-button-group';
-
-  if (!isLine || el.label) {
-    const editBtn = document.createElement('button');
-    editBtn.className = 'btn';
-    editBtn.textContent = 'Edit Text';
-    editBtn.addEventListener('click', () => openInlineEditor(el));
-    actionGroup.appendChild(editBtn);
-  }
-
-  if (!isLine) {
-    const connBtn = document.createElement('button');
-    connBtn.className = 'btn';
-    connBtn.textContent = '🔗 Connect';
-    connBtn.title = 'Click to connect to another component';
-    connBtn.addEventListener('click', () => {
-      state.connectSourceId = el.id;
-      state.connectHoverShape = null;
-      setTool('line');
-      showToast('Click target component to connect');
-      renderCanvas();
-    });
-    actionGroup.appendChild(connBtn);
-  }
-
-  if (isLine) {
-    const revBtn = document.createElement('button');
-    revBtn.className = 'btn';
-    revBtn.textContent = 'Reverse';
-    revBtn.addEventListener('click', () => {
-      [el.a, el.b] = [el.b, el.a];
-      [el.h1, el.h2] = [el.h2, el.h1];
-      el.p.reverse();
-      if (el.mid != null) el.mid = 1 - el.mid;
-      commit();
-      renderCanvas();
-    });
-    actionGroup.appendChild(revBtn);
-  }
-
-  const dupBtn = document.createElement('button');
-  dupBtn.className = 'btn';
-  dupBtn.textContent = 'Duplicate';
-  dupBtn.addEventListener('click', duplicateSelected);
-  actionGroup.appendChild(dupBtn);
-
-  const frontBtn = document.createElement('button');
-  frontBtn.className = 'btn';
-  frontBtn.textContent = 'Front';
-  frontBtn.addEventListener('click', () => changeZOrder(true));
-  actionGroup.appendChild(frontBtn);
-
-  const backBtn = document.createElement('button');
-  backBtn.className = 'btn';
-  backBtn.textContent = 'Back';
-  backBtn.addEventListener('click', () => changeZOrder(false));
-  actionGroup.appendChild(backBtn);
-
-  const delBtn = document.createElement('button');
-  delBtn.className = 'btn btn-danger-soft';
-  delBtn.textContent = 'Delete';
-  delBtn.addEventListener('click', deleteSelected);
-  actionGroup.appendChild(delBtn);
-
-  container.appendChild(actionGroup);
 
   panel.appendChild(container);
 }

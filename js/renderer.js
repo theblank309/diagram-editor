@@ -3,7 +3,7 @@
  * Renders all shapes, tables, lifelines, connectors, markers, and editor UI overlay handles
  */
 import { K, ST, F1, F2, F3, DS, MKD, esc, lines } from './config.js';
-import { G, route } from './geometry.js';
+import { G, route, getPortList } from './geometry.js';
 
 // Cache for SVG markers used in current render cycle
 export const markerDefs = new Map();
@@ -910,23 +910,16 @@ export function renderOverlayUI(elements, selectedSet, viewport, state) {
       out += handle('s', r.x + r.w / 2, r.y + r.h);
     }
 
-    // 4 Cardinal Middle Connection Anchor Ports on single selected element
+    // 3 Connection Anchor Ports per side (12 ports total: middle + 2 quarter points)
     if (el.t !== 'line' && el.shape !== 'zone') {
-      const r = G(el);
-      const cx = r.x + r.w / 2;
-      const cy = r.y + r.h / 2;
-      const pr = 5 * invZoom;
-      const psw = 1.8 * invZoom;
+      const portItems = getPortList(el);
+      const prMid = 5.2 * invZoom;
+      const prSide = 4.0 * invZoom;
+      const psw = 1.6 * invZoom;
 
-      const ports = [
-        ['top', cx, r.y],
-        ['right', r.x + r.w, cy],
-        ['bottom', cx, r.y + r.h],
-        ['left', r.x, cy]
-      ];
-
-      ports.forEach(([pName, px, py]) => {
-        out += `<circle data-hd="port" data-id="${el.id}" data-port="${pName}" cx="${px}" cy="${py}" r="${pr}" fill="#ffffff" stroke="#eb6c36" stroke-width="${psw}" style="cursor:crosshair" title="Connect from ${pName} port"/>`;
+      portItems.forEach(p => {
+        const pr = p.isMid ? prMid : prSide;
+        out += `<circle data-hd="port" data-id="${el.id}" data-port="${p.id}" cx="${p.x}" cy="${p.y}" r="${pr}" fill="#ffffff" stroke="#eb6c36" stroke-width="${psw}" style="cursor:crosshair" title="Connect from ${p.label}"/>`;
       });
     }
 
@@ -978,25 +971,18 @@ export function renderOverlayUI(elements, selectedSet, viewport, state) {
     const srcEl = getEl(state.connectSourceId);
     if (srcEl) {
       const r = G(srcEl);
-      const cx = r.x + r.w / 2;
-      const cy = r.y + r.h / 2;
+      const cx = r.x + r.w / 2;      const cy = r.y + r.h / 2;
       out += `<rect x="${r.x - 4 * invZoom}" y="${r.y - 4 * invZoom}" width="${r.w + 8 * invZoom}" height="${r.h + 8 * invZoom}" fill="none" stroke="#eb6c36" stroke-width="${2 * invZoom}" stroke-dasharray="${5 * invZoom} ${3 * invZoom}"/>`;
       out += `<text x="${cx}" y="${r.y - 8 * invZoom}" text-anchor="middle" font-family="${F1}" font-size="${11 * invZoom}" font-weight="600" fill="#eb6c36">Click any port or component to connect</text>`;
 
-      const ports = [
-        ['top', cx, r.y],
-        ['right', r.x + r.w, cy],
-        ['bottom', cx, r.y + r.h],
-        ['left', r.x, cy]
-      ];
-
+      const portItems = getPortList(srcEl);
       let startPt = [cx, cy];
-      ports.forEach(([pName, px, py]) => {
-        const isSrcPort = state.connectSourcePort === pName;
-        if (isSrcPort) startPt = [px, py];
-        const pr = (isSrcPort ? 7 : 4.5) * invZoom;
+      portItems.forEach(p => {
+        const isSrcPort = state.connectSourcePort === p.id;
+        if (isSrcPort) startPt = [p.x, p.y];
+        const pr = (isSrcPort ? 7 : (p.isMid ? 5 : 3.8)) * invZoom;
         const pFill = isSrcPort ? '#eb6c36' : '#ffffff';
-        out += `<circle data-hd="port" data-id="${srcEl.id}" data-port="${pName}" cx="${px}" cy="${py}" r="${pr}" fill="${pFill}" stroke="#eb6c36" stroke-width="${1.8 * invZoom}"/>`;
+        out += `<circle data-hd="port" data-id="${srcEl.id}" data-port="${p.id}" cx="${p.x}" cy="${p.y}" r="${pr}" fill="${pFill}" stroke="#eb6c36" stroke-width="${1.8 * invZoom}" style="cursor:crosshair" title="Connect from ${p.label}"/>`;
       });
 
       if (state.connectCurrentPoint) {
@@ -1009,24 +995,16 @@ export function renderOverlayUI(elements, selectedSet, viewport, state) {
   // Hovered target shape in connect mode
   if (state && state.connectHoverShape) {
     const hr = G(state.connectHoverShape);
-    const hcx = hr.x + hr.w / 2;
-    const hcy = hr.y + hr.h / 2;
     out += `<rect x="${hr.x - 4 * invZoom}" y="${hr.y - 4 * invZoom}" width="${hr.w + 8 * invZoom}" height="${hr.h + 8 * invZoom}" fill="none" stroke="#10b981" stroke-width="${2 * invZoom}" stroke-dasharray="${4 * invZoom} ${2 * invZoom}"/>`;
 
-    const ports = [
-      ['top', hcx, hr.y],
-      ['right', hr.x + hr.w, hcy],
-      ['bottom', hcx, hr.y + hr.h],
-      ['left', hr.x, hcy]
-    ];
-
-    ports.forEach(([pName, px, py]) => {
-      const isHovered = state.connectHoverPort === pName;
-      const pr = (isHovered ? 7.5 : 5) * invZoom;
+    const targetPorts = getPortList(state.connectHoverShape);
+    targetPorts.forEach(p => {
+      const isHovered = state.connectHoverPort === p.id;
+      const pr = (isHovered ? 7.5 : (p.isMid ? 5 : 3.8)) * invZoom;
       const pFill = isHovered ? '#10b981' : '#ffffff';
-      out += `<circle data-hd="port" data-id="${state.connectHoverShape.id}" data-port="${pName}" cx="${px}" cy="${py}" r="${pr}" fill="${pFill}" stroke="#10b981" stroke-width="${2 * invZoom}" style="cursor:crosshair"/>`;
+      out += `<circle data-hd="port" data-id="${state.connectHoverShape.id}" data-port="${p.id}" cx="${p.x}" cy="${p.y}" r="${pr}" fill="${pFill}" stroke="#10b981" stroke-width="${2 * invZoom}" style="cursor:crosshair" title="Attach to ${p.label}"/>`;
       if (isHovered) {
-        out += `<circle cx="${px}" cy="${py}" r="${11 * invZoom}" fill="none" stroke="#10b981" stroke-width="${1.5 * invZoom}" stroke-dasharray="${3 * invZoom} ${2 * invZoom}"/>`;
+        out += `<circle cx="${p.x}" cy="${p.y}" r="${11 * invZoom}" fill="none" stroke="#10b981" stroke-width="${1.5 * invZoom}" stroke-dasharray="${3 * invZoom} ${2 * invZoom}"/>`;
       }
     });
   }

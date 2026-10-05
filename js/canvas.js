@@ -517,11 +517,20 @@ export function initCanvasEvents() {
         }
         break;
 
-      case 'ln':
-        st.el.p[1] = [sn(p[0]), sn(p[1])];
-        st.hv = shapeAt(p, state.scene.els, st.el.id);
+      case 'ln': {
+        const hoverShape = shapeAt(p, state.scene.els, st.el.id);
+        st.hv = hoverShape;
+        if (hoverShape) {
+          const closest = getClosestPort(hoverShape, p);
+          st.el.p[1] = closest.pt;
+          st.targetPort = closest.port;
+        } else {
+          st.el.p[1] = [sn(p[0]), sn(p[1])];
+          st.targetPort = null;
+        }
         st.moved = true;
         break;
+      }
 
       case 'mv': {
         const dx = sn(p[0] - st.s[0]);
@@ -558,9 +567,17 @@ export function initCanvasEvents() {
 
       case 'ep': {
         const l = st.el;
+        const target = shapeAt(p, state.scene.els, l.id);
+        st.hv = target;
+        if (target) {
+          const closest = getClosestPort(target, p);
+          l.p[st.j] = closest.pt;
+          st.targetPort = closest.port;
+        } else {
+          l.p[st.j] = [sn(p[0]), sn(p[1])];
+          st.targetPort = null;
+        }
         l[st.side] = null;
-        l.p[st.j] = [sn(p[0]), sn(p[1])];
-        st.hv = shapeAt(p, state.scene.els, l.id);
         st.moved = true;
         break;
       }
@@ -656,8 +673,11 @@ export function initCanvasEvents() {
         state.scene.els = state.scene.els.filter(x => x !== l);
         state.selectedIds = new Set();
       } else {
-        const target = shapeAt(p, state.scene.els, l.id);
+        const target = st.hv || shapeAt(p, state.scene.els, l.id);
         l.b = target ? target.id : null;
+        if (target) {
+          l.bPort = st.targetPort || 'auto';
+        }
         commit();
       }
       setTool('sel');
@@ -666,10 +686,19 @@ export function initCanvasEvents() {
       const target = st.hv;
       if (target) {
         l[st.side] = target.id;
+        if (st.side === 'a') {
+          l.aPort = st.targetPort || 'auto';
+        } else if (st.side === 'b') {
+          l.bPort = st.targetPort || 'auto';
+        }
         if (l.route === 'poly') {
           const n = l.p.length;
           l.p[st.j] = edge(target, l.p[st.j ? n - 2 : 1]);
         }
+      } else {
+        l[st.side] = null;
+        if (st.side === 'a') l.aPort = 'auto';
+        if (st.side === 'b') l.bPort = 'auto';
       }
       commit();
     } else if (st.moved) {
@@ -755,13 +784,22 @@ function handleToolDraw(p) {
 
   if (tool === 'line') {
     const src = shapeAt(p, state.scene.els);
+    let srcPort = 'auto';
+    let startPt = [...q];
+    if (src) {
+      const closest = getClosestPort(src, p);
+      srcPort = closest.port;
+      startPt = closest.pt;
+    }
     const el = {
       t: 'line',
       id: 'e' + Date.now(),
       route: 'elbow',
       a: src ? src.id : null,
       b: null,
-      p: [src ? [0, 0] : [...q], [...q]],
+      aPort: srcPort,
+      bPort: 'auto',
+      p: [startPt, [...q]],
       stroke: '#64748b',
       sw: 1.2,
       dash: '',
@@ -772,7 +810,7 @@ function handleToolDraw(p) {
     };
     state.scene.els.push(el);
     state.selectedIds = new Set([el.id]);
-    state.interaction = { k: 'ln', el, hv: src };
+    state.interaction = { k: 'ln', el, hv: src, srcPort };
     renderCanvas();
     return;
   }

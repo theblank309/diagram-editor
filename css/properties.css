@@ -302,3 +302,150 @@ input[type="color"].prop-color-input {
   border-radius: 50%;
   border: 1px solid rgba(0, 0, 0, 0.1);
 }
+
+/* ==========================================================================
+   Simplified & Modern Inspector Controls
+   ========================================================================== */
+
+.prop-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--panel-border-subtle);
+}
+
+.prop-badge {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
+  background: var(--bg-app);
+  color: var(--text-muted);
+  border: 1px solid var(--panel-border-subtle);
+}
+
+.prop-action-bar {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+}
+
+.prop-action-bar .btn {
+  flex: 1;
+  padding: 5px 6px;
+  font-size: 11px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.prop-card {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border-subtle);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+}
+
+.prop-card-title {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Segmented Control (iOS/macOS style) */
+.segmented-control {
+  display: flex;
+  background: var(--bg-app);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+  gap: 2px;
+  width: 100%;
+}
+
+.segmented-btn {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 5px 4px;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  text-align: center;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+
+.segmented-btn:hover {
+  color: var(--text-primary);
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.segmented-btn.active {
+  background: var(--panel-bg);
+  color: var(--accent-primary);
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* Compact Theme Switcher */
+.theme-selector-compact {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.theme-pill-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-app);
+  border: 1px solid var(--panel-border-subtle);
+}
+
+.theme-swatches-pill {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+/* Compact 2-Column Shortcuts Grid */
+.shortcuts-grid-compact {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 8px;
+}
+
+.shortcut-cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  background: var(--bg-app);
+  padding: 3px 6px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--panel-border-subtle);
+}
+

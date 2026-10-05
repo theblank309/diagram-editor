@@ -98,8 +98,9 @@ export function edge(e, q) {
 }
 
 /**
- * Get the 4 Cardinal Middle Anchor Connection Ports of an element:
- * 'top', 'right', 'bottom', 'left'
+ * Get the 3 Connection Anchor Ports per side (12 ports total):
+ * 1 in the middle (50%) and 2 at equal distance between middle and corner (25% and 75%).
+ * Fully backward-compatible with legacy 'top', 'right', 'bottom', 'left'.
  */
 export function getAnchorPorts(e) {
   if (!e) {
@@ -113,29 +114,98 @@ export function getAnchorPorts(e) {
   const r = G(e);
   const cx = r.x + r.w / 2;
   const cy = r.y + r.h / 2;
+
+  // 25% and 75% marks (equal distance from middle and corner)
+  const x1 = r.x + r.w * 0.25;
+  const x3 = r.x + r.w * 0.75;
+  const y1 = r.y + r.h * 0.25;
+  const y3 = r.y + r.h * 0.75;
+
   return {
+    // Legacy / canonical middle anchor points
     top: [cx, r.y],
     right: [r.x + r.w, cy],
     bottom: [cx, r.y + r.h],
-    left: [r.x, cy]
+    left: [r.x, cy],
+
+    // Top side: 3 points
+    'top-left': [x1, r.y],
+    'top-mid': [cx, r.y],
+    'top-right': [x3, r.y],
+
+    // Right side: 3 points
+    'right-top': [r.x + r.w, y1],
+    'right-mid': [r.x + r.w, cy],
+    'right-bottom': [r.x + r.w, y3],
+
+    // Bottom side: 3 points
+    'bottom-left': [x1, r.y + r.h],
+    'bottom-mid': [cx, r.y + r.h],
+    'bottom-right': [x3, r.y + r.h],
+
+    // Left side: 3 points
+    'left-top': [r.x, y1],
+    'left-mid': [r.x, cy],
+    'left-bottom': [r.x, y3]
   };
 }
 
 /**
- * Find the closest of the 4 middle ports on element `e` to external point `pt`
+ * Get ordered list of all 12 ports on an element (3 on each of the 4 sides)
+ */
+export function getPortList(e) {
+  if (!e) return [];
+  const r = G(e);
+  const cx = r.x + r.w / 2;
+  const cy = r.y + r.h / 2;
+  const x1 = r.x + r.w * 0.25;
+  const x3 = r.x + r.w * 0.75;
+  const y1 = r.y + r.h * 0.25;
+  const y3 = r.y + r.h * 0.75;
+
+  return [
+    // Top side (3 points)
+    { id: 'top-left', x: x1, y: r.y, label: 'Top Left (25%)', side: 'top', isMid: false },
+    { id: 'top', x: cx, y: r.y, label: 'Top Middle (50%)', side: 'top', isMid: true },
+    { id: 'top-right', x: x3, y: r.y, label: 'Top Right (75%)', side: 'top', isMid: false },
+
+    // Right side (3 points)
+    { id: 'right-top', x: r.x + r.w, y: y1, label: 'Right Top (25%)', side: 'right', isMid: false },
+    { id: 'right', x: r.x + r.w, y: cy, label: 'Right Middle (50%)', side: 'right', isMid: true },
+    { id: 'right-bottom', x: r.x + r.w, y: y3, label: 'Right Bottom (75%)', side: 'right', isMid: false },
+
+    // Bottom side (3 points)
+    { id: 'bottom-left', x: x1, y: r.y + r.h, label: 'Bottom Left (25%)', side: 'bottom', isMid: false },
+    { id: 'bottom', x: cx, y: r.y + r.h, label: 'Bottom Middle (50%)', side: 'bottom', isMid: true },
+    { id: 'bottom-right', x: x3, y: r.y + r.h, label: 'Bottom Right (75%)', side: 'bottom', isMid: false },
+
+    // Left side (3 points)
+    { id: 'left-top', x: r.x, y: y1, label: 'Left Top (25%)', side: 'left', isMid: false },
+    { id: 'left', x: r.x, y: cy, label: 'Left Middle (50%)', side: 'left', isMid: true },
+    { id: 'left-bottom', x: r.x, y: y3, label: 'Left Bottom (75%)', side: 'left', isMid: false }
+  ];
+}
+
+/**
+ * Find the closest of the 12 ports on element `e` to external point `pt`
  */
 export function getClosestPort(e, pt) {
-  const ports = getAnchorPorts(e);
-  let bestPort = 'right';
+  const ports = getPortList(e);
+  if (!ports.length) {
+    const portsMap = getAnchorPorts(e);
+    return { port: 'right', pt: portsMap.right || [0, 0], dist: 0, side: 'right' };
+  }
+
+  let best = ports[0];
   let bestDist = Infinity;
-  for (const [pName, coord] of Object.entries(ports)) {
-    const d = Math.hypot(coord[0] - pt[0], coord[1] - pt[1]);
+  for (const p of ports) {
+    const d = Math.hypot(p.x - pt[0], p.y - pt[1]);
     if (d < bestDist) {
       bestDist = d;
-      bestPort = pName;
+      best = p;
     }
   }
-  return { port: bestPort, pt: ports[bestPort], dist: bestDist };
+  return { port: best.id, pt: [best.x, best.y], dist: bestDist, side: best.side, isMid: best.isMid };
 }
 
 /**
@@ -249,13 +319,12 @@ export function buildCurvedSplinePath(pts) {
  */
 export function calculateOrthogonalPath(s, t, portA = 'right', portB = 'left', m = 0.5, ra = null, rb = null) {
   const getNormal = pName => {
-    switch (pName) {
-      case 'top': return [0, -1];
-      case 'right': return [1, 0];
-      case 'bottom': return [0, 1];
-      case 'left': return [-1, 0];
-      default: return [1, 0];
-    }
+    if (!pName) return [1, 0];
+    if (pName.startsWith('top')) return [0, -1];
+    if (pName.startsWith('right')) return [1, 0];
+    if (pName.startsWith('bottom')) return [0, 1];
+    if (pName.startsWith('left')) return [-1, 0];
+    return [1, 0];
   };
 
   const nA = getNormal(portA);
@@ -268,11 +337,11 @@ export function calculateOrthogonalPath(s, t, portA = 'right', portB = 'left', m
 
   // Case 1: Both ports Horizontal (e.g. right -> left, right -> right, left -> left)
   if (isHorizA && isHorizB) {
-    if (Math.abs(s[1] - t[1]) < 1) {
-      return [s, t];
-    }
     const isNatural = (nA[0] > 0 && t[0] >= s[0] + stub * 1.5) || (nA[0] < 0 && t[0] <= s[0] - stub * 1.5);
     if (isNatural && nA[0] !== nB[0]) {
+      if (Math.abs(s[1] - t[1]) < 1) {
+        return [s, t];
+      }
       // Normal opposite horizontal ports with clearance (e.g. right -> left)
       const midX = s[0] + (t[0] - s[0]) * m;
       return [s, [midX, s[1]], [midX, t[1]], t];
@@ -292,11 +361,11 @@ export function calculateOrthogonalPath(s, t, portA = 'right', portB = 'left', m
 
   // Case 2: Both ports Vertical (e.g. bottom -> top, top -> bottom, bottom -> bottom)
   if (!isHorizA && !isHorizB) {
-    if (Math.abs(s[0] - t[0]) < 1) {
-      return [s, t];
-    }
     const isNatural = (nA[1] > 0 && t[1] >= s[1] + stub * 1.5) || (nA[1] < 0 && t[1] <= s[1] - stub * 1.5);
     if (isNatural && nA[1] !== nB[1]) {
+      if (Math.abs(s[0] - t[0]) < 1) {
+        return [s, t];
+      }
       // Normal opposite vertical ports
       const midY = s[1] + (t[1] - s[1]) * m;
       return [s, [s[0], midY], [t[0], midY], t];
