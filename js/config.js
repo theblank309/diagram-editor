@@ -130,7 +130,7 @@ export const LINE_PRESETS = [
   { id: 'internal', name: 'Internal Call', stroke: '#5a5a5a', sw: 1.0, dash: '4 3', h1: 'none', h2: 'arrow', route: 'elbow' },
   { id: 'return', name: 'Return / Resp', stroke: '#5a5a5a', sw: 1.0, dash: '4 3', h1: 'none', h2: 'open', route: 'elbow' },
   { id: 'sync', name: 'Bi-directional', stroke: '#1f3a5f', sw: 1.2, dash: '', h1: 'arrow', h2: 'arrow', route: 'elbow' },
-  { id: 'dataflow', name: 'Data Pipeline', stroke: '#eb6c36', sw: 2.0, dash: '', h1: 'none', h2: 'arrow', route: 'elbow' },
+  { id: 'dataflow', name: 'Data Pipeline', stroke: '#c8102e', sw: 2.0, dash: '', h1: 'none', h2: 'arrow', route: 'elbow' },
   { id: 'relation', name: '1:N Relation', stroke: '#1a1a1a', sw: 1.2, dash: '', h1: 'bar', h2: 'crow', route: 'elbow' },
   { id: 'dependency', name: 'Dependency', stroke: '#5a5a5a', sw: 1.0, dash: '2 4', h1: 'none', h2: 'open', route: 'straight' },
   { id: 'generalization', name: 'UML Inherits', stroke: '#1a1a1a', sw: 1.2, dash: '', h1: 'none', h2: 'tri', route: 'step' }

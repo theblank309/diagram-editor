@@ -3,6 +3,7 @@
  */
 import { K, norm, css, lines, MARKER_OPTIONS, DS, COLOR_THEMES, LINE_PRESETS } from './config.js';
 import { bounds, route } from './geometry.js';
+import { DIAGRAM_TYPES } from './shape-definitions.js';
 import {
   state,
   commit,
@@ -353,118 +354,53 @@ function buildPortSelect(label, currentVal, onChange) {
   return buildRow(label, select);
 }
 
-const SHAPE_CATEGORIES = [
-  {
-    group: 'AWS Compute',
-    options: [
-      ['lambda-box', 'AWS Lambda (λ)'],
-      ['ec2-box', 'Amazon EC2 Instance'],
-      ['ecs-box', 'Amazon ECS Container'],
-      ['eks-box', 'Amazon EKS (K8s)'],
-      ['fargate-box', 'AWS Fargate Serverless']
-    ]
-  },
-  {
-    group: 'AWS Networking & CDN',
-    options: [
-      ['vpc-box', 'Amazon VPC Network'],
-      ['route53-box', 'Amazon Route 53 (DNS)'],
-      ['cloudfront-box', 'CloudFront (CDN)'],
-      ['alb-box', 'Application Load Balancer (ALB)'],
-      ['gateway-box', 'Amazon API Gateway'],
-      ['nat-box', 'NAT Gateway'],
-      ['vpce-box', 'AWS VPC Endpoint / PrivateLink'],
-      ['igw-box', 'Internet Gateway (IGW)']
-    ]
-  },
-  {
-    group: 'AWS Storage',
-    options: [
-      ['s3-box', 'Amazon S3 Simple Storage'],
-      ['ebs-box', 'Amazon EBS Block Storage'],
-      ['efs-box', 'Amazon EFS Elastic File System']
-    ]
-  },
-  {
-    group: 'AWS Databases',
-    options: [
-      ['dynamo-box', 'Amazon DynamoDB NoSQL'],
-      ['rds-box', 'Amazon RDS Database'],
-      ['aurora-box', 'Amazon Aurora Cluster'],
-      ['cache-box', 'Amazon ElastiCache Redis'],
-      ['opensearch-box', 'OpenSearch Service']
-    ]
-  },
-  {
-    group: 'AWS Security & Identity',
-    options: [
-      ['iam-box', 'AWS IAM Identity & Access'],
-      ['kms-box', 'AWS KMS Key Management'],
-      ['secrets-box', 'AWS Secrets Manager'],
-      ['waf-box', 'AWS WAF Firewall'],
-      ['shield-box', 'AWS Shield DDoS Protection'],
-      ['cognito-box', 'Amazon Cognito User Pool'],
-      ['acm-box', 'AWS Certificate Manager (ACM)']
-    ]
-  },
-  {
-    group: 'AWS Messaging & Integration',
-    options: [
-      ['sqs-box', 'Amazon SQS Message Queue'],
-      ['sns-box', 'Amazon SNS Topic'],
-      ['eventbridge-box', 'Amazon EventBridge Event Bus'],
-      ['stepfunc-box', 'AWS Step Functions Workflow'],
-      ['mq-box', 'Amazon MQ Managed Broker']
-    ]
-  },
-  {
-    group: 'AWS Monitoring, AI & Analytics',
-    options: [
-      ['cloudwatch-box', 'Amazon CloudWatch'],
-      ['cloudtrail-box', 'AWS CloudTrail Audit'],
-      ['xray-box', 'AWS X-Ray Tracing'],
-      ['agentcore-box', 'Bedrock AgentCore Engine'],
-      ['ai-box', 'Amazon Bedrock (LLM)'],
-      ['sagemaker-box', 'Amazon SageMaker (ML)'],
-      ['etl-box', 'AWS Glue ETL Pipeline']
-    ]
-  },
-  {
-    group: 'Basic Geometric Shapes',
-    options: [
-      ['rect', 'Rectangle'],
-      ['round', 'Rounded Pill / Capsule'],
-      ['ellipse', 'Oval / Ellipse'],
-      ['diamond', 'Decision Diamond'],
-      ['parallelogram', 'Parallelogram (I/O)'],
-      ['cyl', 'Database Cylinder'],
-      ['queue', 'Queue / FIFO Slots'],
-      ['storage', 'Object Storage Bucket'],
-      ['client', 'Client / Browser Display'],
-      ['zone', 'Zone / VPC Boundary']
-    ]
-  },
-  {
-    group: 'Architecture & Modeling',
-    options: [
-      ['c4-person', 'C4 Person'],
-      ['c4-system', 'C4 Software System'],
-      ['c4-external', 'C4 External System'],
-      ['c4-container', 'C4 Container'],
-      ['bpmn-start', 'BPMN Start Event'],
-      ['bpmn-intermediate', 'BPMN Intermediate Event'],
-      ['bpmn-end', 'BPMN End Event'],
-      ['bpmn-user-task', 'BPMN User Task'],
-      ['bpmn-service-task', 'BPMN Service Task'],
-      ['bpmn-gateway-xor', 'BPMN Gateway (XOR)'],
-      ['bpmn-gateway-and', 'BPMN Gateway (AND)'],
-      ['document', 'Document'],
-      ['subroutine', 'Subroutine'],
-      ['package', 'UML Package'],
-      ['callout', 'Note / Callout']
-    ]
+/**
+ * Dynamically extract shape/component categories scoped strictly to the current diagram type
+ */
+function getShapesForCurrentDiagram(diagramTypeId, currentShape) {
+  const currentDef = DIAGRAM_TYPES[diagramTypeId] || DIAGRAM_TYPES.architecture;
+  const groupsMap = new Map();
+  const seenShapes = new Set();
+
+  (currentDef.components || []).forEach(comp => {
+    // Only components that represent shapes (t === 'box' or has shape)
+    const sample = comp.create(0, 0);
+    if (sample.t === 'box' || sample.shape) {
+      const sh = sample.shape || 'rect';
+      const grp = comp.group || 'Components';
+      if (!groupsMap.has(grp)) {
+        groupsMap.set(grp, []);
+      }
+      const grpList = groupsMap.get(grp);
+      if (!grpList.some(([v]) => v === sh)) {
+        grpList.push([sh, comp.name]);
+      }
+      seenShapes.add(sh);
+    }
+  });
+
+  const categories = [];
+  for (const [group, options] of groupsMap.entries()) {
+    if (options.length > 0) {
+      categories.push({ group, options });
+    }
   }
-];
+
+  // If the current element's shape is not in this diagram type's components
+  // (e.g. pasted or diagram type switched), preserve it in a dedicated optgroup so it stays selected
+  if (currentShape && !seenShapes.has(currentShape)) {
+    const formatted = currentShape
+      .split('-')
+      .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(' ');
+    categories.push({
+      group: 'Current Shape',
+      options: [[currentShape, formatted]]
+    });
+  }
+
+  return categories;
+}
 
 /**
  * Main render function for properties panel (Streamlined & Simple)
@@ -798,6 +734,34 @@ export function renderPropertiesPanel() {
     styleCard.className = 'prop-card';
     styleCard.innerHTML = `<div class="prop-card-title">Style & Arrowheads</div>`;
 
+    const presetSelect = document.createElement('select');
+    presetSelect.className = 'prop-select';
+    const defOpt = document.createElement('option');
+    defOpt.value = '';
+    defOpt.textContent = 'Custom / Line Presets...';
+    presetSelect.appendChild(defOpt);
+    LINE_PRESETS.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = p.name;
+      presetSelect.appendChild(opt);
+    });
+    presetSelect.addEventListener('change', e => {
+      const p = LINE_PRESETS.find(x => x.id === e.target.value);
+      if (p) {
+        el.stroke = p.stroke;
+        el.sw = p.sw;
+        el.dash = p.dash;
+        el.h1 = p.h1;
+        el.h2 = p.h2;
+        if (p.route) el.route = p.route;
+        commit();
+        renderCanvas();
+        renderPropertiesPanel();
+      }
+    });
+    styleCard.appendChild(buildRow('Preset', presetSelect));
+
     styleCard.appendChild(buildColorControl('Color', 'stroke'));
 
     // Stroke width
@@ -1045,7 +1009,8 @@ export function renderPropertiesPanel() {
 
     const shapeSelect = document.createElement('select');
     shapeSelect.className = 'prop-select';
-    SHAPE_CATEGORIES.forEach(cat => {
+    const shapeCategories = getShapesForCurrentDiagram(state.currentDiagramType, el.shape);
+    shapeCategories.forEach(cat => {
       const optgroup = document.createElement('optgroup');
       optgroup.label = cat.group;
       cat.options.forEach(([val, label]) => {
@@ -1130,6 +1095,176 @@ export function renderPropertiesPanel() {
     textCard.appendChild(buildRow('Font Size', fsInput));
 
     container.appendChild(textCard);
+    panel.appendChild(container);
+    return;
+  }
+
+  // -------------------------------------------------------------
+  // 4b. TABLE ELEMENT SELECTED (Database Schema / ER Models)
+  // -------------------------------------------------------------
+  if (el.t === 'table') {
+    const firstLine = lines(el.text)[0] || 'Database Table';
+    const header = document.createElement('div');
+    header.className = 'prop-header-bar';
+    header.innerHTML = `
+      <h3 class="inspector-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px;">${firstLine}</h3>
+      <span class="prop-badge">Table</span>
+    `;
+    container.appendChild(header);
+
+    // Quick Action Bar
+    const actBar = document.createElement('div');
+    actBar.className = 'prop-action-bar';
+    actBar.innerHTML = `
+      <button class="btn btn-primary" id="t-conn" title="Click to connect this table to another">🔗 Connect</button>
+      <button class="btn" id="t-dup">Duplicate</button>
+      <button class="btn" id="t-front">Front</button>
+      <button class="btn" id="t-back">Back</button>
+      <button class="btn btn-danger-soft" id="t-del">Delete</button>
+    `;
+    actBar.querySelector('#t-conn').addEventListener('click', () => {
+      state.connectSourceId = el.id;
+      state.connectSourcePort = 'auto';
+      state.connectHoverShape = null;
+      setTool('line');
+      showToast('Click target component or table to connect');
+      renderCanvas();
+    });
+    actBar.querySelector('#t-dup').addEventListener('click', duplicateSelected);
+    actBar.querySelector('#t-front').addEventListener('click', () => changeZOrder(true));
+    actBar.querySelector('#t-back').addEventListener('click', () => changeZOrder(false));
+    actBar.querySelector('#t-del').addEventListener('click', deleteSelected);
+    container.appendChild(actBar);
+
+    // Text & Schema Card
+    const textCard = document.createElement('div');
+    textCard.className = 'prop-card';
+    textCard.innerHTML = `<div class="prop-card-title">Columns & Schema</div>`;
+
+    const editBtn = document.createElement('button');
+    editBtn.className = 'btn';
+    editBtn.style.width = '100%';
+    editBtn.textContent = '✏️ Edit Table Columns & Schema';
+    editBtn.title = 'Double-click table on canvas to edit inline';
+    editBtn.addEventListener('click', () => openInlineEditor(el));
+    textCard.appendChild(editBtn);
+
+    textCard.appendChild(buildColorControl('Text Color', 'tc'));
+
+    const fsInput = document.createElement('input');
+    fsInput.type = 'number';
+    fsInput.className = 'prop-input';
+    fsInput.min = '8';
+    fsInput.max = '24';
+    fsInput.value = String(el.fs || 12);
+    fsInput.addEventListener('input', e => setProp('fs', +e.target.value));
+    fsInput.addEventListener('change', () => commit());
+    textCard.appendChild(buildRow('Font Size', fsInput));
+    container.appendChild(textCard);
+
+    // Appearance Card
+    const appCard = document.createElement('div');
+    appCard.className = 'prop-card';
+    appCard.innerHTML = `<div class="prop-card-title">Appearance</div>`;
+    appCard.appendChild(buildColorControl('Header Fill', 'fill', true));
+    appCard.appendChild(buildColorControl('Border Stroke', 'stroke'));
+
+    const swRange = document.createElement('input');
+    swRange.type = 'range';
+    swRange.className = 'prop-range';
+    swRange.min = '0.5';
+    swRange.max = '6';
+    swRange.step = '0.2';
+    swRange.value = String(el.sw || 1.2);
+    swRange.addEventListener('input', e => setProp('sw', +e.target.value));
+    swRange.addEventListener('change', () => commit());
+    appCard.appendChild(buildRow('Border Width', swRange));
+    container.appendChild(appCard);
+
+    panel.appendChild(container);
+    return;
+  }
+
+  // -------------------------------------------------------------
+  // 4c. LIFELINE ELEMENT SELECTED (Sequence Diagrams)
+  // -------------------------------------------------------------
+  if (el.t === 'life') {
+    const firstLine = lines(el.text)[0] || 'Lifeline';
+    const header = document.createElement('div');
+    header.className = 'prop-header-bar';
+    header.innerHTML = `
+      <h3 class="inspector-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px;">${firstLine}</h3>
+      <span class="prop-badge">Lifeline</span>
+    `;
+    container.appendChild(header);
+
+    const actBar = document.createElement('div');
+    actBar.className = 'prop-action-bar';
+    actBar.innerHTML = `
+      <button class="btn btn-primary" id="li-conn" title="Click to connect message from this lifeline">🔗 Connect</button>
+      <button class="btn" id="li-dup">Duplicate</button>
+      <button class="btn" id="li-front">Front</button>
+      <button class="btn" id="li-back">Back</button>
+      <button class="btn btn-danger-soft" id="li-del">Delete</button>
+    `;
+    actBar.querySelector('#li-conn').addEventListener('click', () => {
+      state.connectSourceId = el.id;
+      state.connectSourcePort = 'auto';
+      state.connectHoverShape = null;
+      setTool('line');
+      showToast('Click target lifeline to send message');
+      renderCanvas();
+    });
+    actBar.querySelector('#li-dup').addEventListener('click', duplicateSelected);
+    actBar.querySelector('#li-front').addEventListener('click', () => changeZOrder(true));
+    actBar.querySelector('#li-back').addEventListener('click', () => changeZOrder(false));
+    actBar.querySelector('#li-del').addEventListener('click', deleteSelected);
+    container.appendChild(actBar);
+
+    // Label Card
+    const textCard = document.createElement('div');
+    textCard.className = 'prop-card';
+    textCard.innerHTML = `<div class="prop-card-title">Participant Label</div>`;
+
+    const editBtn = document.createElement('button');
+    editBtn.className = 'btn';
+    editBtn.style.width = '100%';
+    editBtn.textContent = '✏️ Edit Participant Name';
+    editBtn.addEventListener('click', () => openInlineEditor(el));
+    textCard.appendChild(editBtn);
+
+    textCard.appendChild(buildColorControl('Text Color', 'tc'));
+
+    const fsInput = document.createElement('input');
+    fsInput.type = 'number';
+    fsInput.className = 'prop-input';
+    fsInput.min = '8';
+    fsInput.max = '24';
+    fsInput.value = String(el.fs || 12);
+    fsInput.addEventListener('input', e => setProp('fs', +e.target.value));
+    fsInput.addEventListener('change', () => commit());
+    textCard.appendChild(buildRow('Font Size', fsInput));
+    container.appendChild(textCard);
+
+    // Appearance Card
+    const appCard = document.createElement('div');
+    appCard.className = 'prop-card';
+    appCard.innerHTML = `<div class="prop-card-title">Appearance</div>`;
+    appCard.appendChild(buildColorControl('Header Box Fill', 'fill', true));
+    appCard.appendChild(buildColorControl('Stroke Color', 'stroke'));
+
+    const swRange = document.createElement('input');
+    swRange.type = 'range';
+    swRange.className = 'prop-range';
+    swRange.min = '0.5';
+    swRange.max = '6';
+    swRange.step = '0.2';
+    swRange.value = String(el.sw || 1.2);
+    swRange.addEventListener('input', e => setProp('sw', +e.target.value));
+    swRange.addEventListener('change', () => commit());
+    appCard.appendChild(buildRow('Stroke Width', swRange));
+    container.appendChild(appCard);
+
     panel.appendChild(container);
     return;
   }

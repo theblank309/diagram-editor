@@ -148,6 +148,17 @@ export function loadScene(newScene) {
     setDiagramTitle(newScene.title);
   }
 
+  if (newScene.diagramType) {
+    state.currentDiagramType = newScene.diagramType;
+    if (typeof document !== 'undefined') {
+      const typeSelect = document.getElementById('diagram-type-select');
+      if (typeSelect && typeSelect.value !== newScene.diagramType) {
+        typeSelect.value = newScene.diagramType;
+      }
+    }
+    emit('palette');
+  }
+
   // Update uid counter to prevent collision
   let maxId = 0;
   state.scene.els.forEach(e => {

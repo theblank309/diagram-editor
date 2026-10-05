@@ -81,6 +81,7 @@ export function switchDiagramType(typeId) {
   }
 
   renderPaletteItems();
+  emit('panel');
   showToast(`Switched to ${DIAGRAM_TYPES[typeId].name}`);
 }
 
@@ -141,6 +142,7 @@ export function renderPaletteItems() {
       loadScene({
         bg: '#faf9f7',
         theme: 'red-focus',
+        diagramType: currentDef.id,
         els: TEMPLATES[currentDef.templateKey]()
       });
       showToast(`${currentDef.name} template loaded`);
