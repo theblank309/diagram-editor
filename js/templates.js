@@ -156,7 +156,7 @@ export const TEMPLATES = {
       fill: 'rgba(90,90,90,0.08)'
     });
 
-    const okta = B(380, 30, 160, 64, 'Okta\nIdentity provider (OIDC)', 'rect', {
+    const okta = B(380, 130, 160, 64, 'Okta\nIdentity provider (OIDC)', 'rect', {
       stroke: '#5a5a5a',
       fill: 'rgba(26,26,26,0.03)'
     });
@@ -229,10 +229,10 @@ export const TEMPLATES = {
       // User & CloudFront & S3
       L(user, cloudfront, { p: [[140, 362], [220, 362]], stroke: '#1f3a5f', label: 'loads app' }),
       L(cloudfront, s3, { p: [[300, 394], [300, 470]], stroke: '#5a5a5a', dash: '4 3', label: 'serves build' }),
-      // Auth flow: User to Okta (routes along bottom under CloudFront and turns up into Okta)
-      L(user, okta, { p: [[140, 362], [460, 362], [460, 94]], aPort: 'right', bPort: 'bottom', stroke: '#1f3a5f', label: 'OIDC login', route: 'elbow' }),
-      // Okta to Authorizer (routes horizontally along top to x=815 and turns down into Authorizer)
-      L(okta, authorizer, { p: [[540, 62], [815, 62], [815, 330]], aPort: 'right', bPort: 'top', stroke: '#1f3a5f', label: 'validate JWT (JWKS)', route: 'elbow' }),
+      // Auth flow: User to Okta (routes up from user top at x=85 and turns into Okta left)
+      L(user, okta, { p: [[85, 330], [85, 162], [380, 162]], aPort: 'top', bPort: 'left', stroke: '#1f3a5f', label: 'OIDC login', route: 'elbow' }),
+      // Okta to Authorizer (routes horizontally along y=162 to x=815 and turns down into Authorizer top)
+      L(okta, authorizer, { p: [[540, 162], [815, 162], [815, 330]], aPort: 'right', bPort: 'top', stroke: '#1f3a5f', label: 'validate JWT (JWKS)', route: 'elbow' }),
       // API call & authorize
       L(cloudfront, apiGateway, { p: [[380, 362], [460, 362]], stroke: '#1f3a5f', label: 'fetch /chat' }),
       L(apiGateway, authorizer, { p: [[620, 362], [730, 362]], stroke: '#1f3a5f', label: 'authorize request', sw: 1.4 }),
