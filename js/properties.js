@@ -13,7 +13,9 @@ import {
   DEFAULT_COLOR_THEMES,
   isDefaultTheme,
   addCustomTheme,
-  deleteCustomTheme
+  deleteCustomTheme,
+  FONT_OPTIONS,
+  getFontConfig
 } from './config.js';
 import { bounds, route } from './geometry.js';
 import { DIAGRAM_TYPES } from './shape-definitions.js';
@@ -223,6 +225,44 @@ function buildRow(label, ...controls) {
   row.appendChild(ctrlWrap);
 
   return row;
+}
+
+/**
+ * Helper to build font family dropdown row
+ */
+function buildFontSelect(label, currentFont, onChange) {
+  const select = document.createElement('select');
+  select.className = 'prop-select';
+
+  const activeSceneFont = getFontConfig(state.scene.font);
+  const defOpt = document.createElement('option');
+  defOpt.value = '';
+  defOpt.textContent = `Diagram Default (${activeSceneFont.name})`;
+  if (!currentFont) defOpt.selected = true;
+  select.appendChild(defOpt);
+
+  const groupHtml = document.createElement('optgroup');
+  groupHtml.label = 'Architecture Template (From HTML)';
+  const groupPopular = document.createElement('optgroup');
+  groupPopular.label = 'Popular Web Fonts (10 Choices)';
+
+  FONT_OPTIONS.forEach(f => {
+    const opt = document.createElement('option');
+    opt.value = f.id;
+    opt.textContent = `${f.name} — ${f.category}`;
+    if (currentFont === f.id) opt.selected = true;
+    if (f.isHtmlDefault || f.id === 'instrument-serif') {
+      groupHtml.appendChild(opt);
+    } else {
+      groupPopular.appendChild(opt);
+    }
+  });
+
+  select.appendChild(groupHtml);
+  select.appendChild(groupPopular);
+  select.addEventListener('change', e => onChange(e.target.value));
+
+  return buildRow(label, select);
 }
 
 /**
@@ -613,6 +653,69 @@ export function renderPropertiesPanel() {
     themeCard.appendChild(btnAddJsonTheme);
     themeCard.appendChild(jsonForm);
     container.appendChild(themeCard);
+
+    // Diagram Typography / Font Selection Card
+    const fontCard = document.createElement('div');
+    fontCard.className = 'prop-card';
+    const activeFont = getFontConfig(state.scene.font);
+    fontCard.innerHTML = `
+      <div class="prop-card-title" style="display:flex;justify-content:space-between;align-items:center;">
+        <span>Diagram Font</span>
+        <span class="prop-badge" style="font-size:9px;padding:2px 6px;border-radius:4px;background:rgba(37,99,235,0.1);color:#2563eb;">${activeFont.category || 'Font'}</span>
+      </div>
+    `;
+
+    const fontSelect = document.createElement('select');
+    fontSelect.className = 'prop-select';
+
+    const groupHtml = document.createElement('optgroup');
+    groupHtml.label = 'Architecture Template (From HTML)';
+    const groupPopular = document.createElement('optgroup');
+    groupPopular.label = 'Popular Web & Diagram Fonts (10 Choices)';
+
+    FONT_OPTIONS.forEach(f => {
+      const opt = document.createElement('option');
+      opt.value = f.id;
+      opt.textContent = `${f.name} — ${f.category}`;
+      if (f.id === activeFont.id) opt.selected = true;
+      if (f.isHtmlDefault || f.id === 'instrument-serif') {
+        groupHtml.appendChild(opt);
+      } else {
+        groupPopular.appendChild(opt);
+      }
+    });
+
+    fontSelect.appendChild(groupHtml);
+    fontSelect.appendChild(groupPopular);
+
+    fontSelect.addEventListener('change', e => {
+      state.scene.font = e.target.value;
+      commit();
+      renderCanvas();
+      renderPropertiesPanel();
+      const updated = getFontConfig(e.target.value);
+      showToast(`Diagram font changed to "${updated.name}"`);
+    });
+    fontCard.appendChild(fontSelect);
+
+    // Font Live Preview
+    const fontPreview = document.createElement('div');
+    fontPreview.style.marginTop = '6px';
+    fontPreview.style.padding = '8px';
+    fontPreview.style.background = 'var(--bg-app)';
+    fontPreview.style.borderRadius = 'var(--radius-sm)';
+    fontPreview.style.border = '1px solid var(--panel-border-subtle)';
+    fontPreview.innerHTML = `
+      <div style="font-size:10px;color:var(--text-muted);font-weight:600;margin-bottom:2px;">Live Preview</div>
+      <div style="font-family:${activeFont.f1};font-size:13px;font-weight:600;color:var(--text-primary);line-height:1.2;">
+        React + Lambda Chatbot Architecture
+      </div>
+      <div style="font-family:${activeFont.f2};font-size:10.5px;color:var(--text-secondary);margin-top:2px;">
+        VPC · Private Subnet · (Browser) · 12345
+      </div>
+    `;
+    fontCard.appendChild(fontPreview);
+    container.appendChild(fontCard);
 
     // Canvas Background
     const bgInput = document.createElement('input');
@@ -1101,6 +1204,12 @@ export function renderPropertiesPanel() {
     });
     fsInput.addEventListener('change', () => commit());
     labelCard.appendChild(buildRow('Font Size', fsInput));
+    labelCard.appendChild(buildFontSelect('Font', el.font, val => {
+      el.font = val || undefined;
+      commit();
+      renderCanvas();
+      renderPropertiesPanel();
+    }));
 
     container.appendChild(labelCard);
     panel.appendChild(container);
@@ -1237,6 +1346,12 @@ export function renderPropertiesPanel() {
     fsInput.addEventListener('input', e => setProp('fs', +e.target.value));
     fsInput.addEventListener('change', () => commit());
     textCard.appendChild(buildRow('Font Size', fsInput));
+    textCard.appendChild(buildFontSelect('Font', el.font, val => {
+      el.font = val || undefined;
+      commit();
+      renderCanvas();
+      renderPropertiesPanel();
+    }));
 
     container.appendChild(textCard);
     panel.appendChild(container);
@@ -1306,6 +1421,12 @@ export function renderPropertiesPanel() {
     fsInput.addEventListener('input', e => setProp('fs', +e.target.value));
     fsInput.addEventListener('change', () => commit());
     textCard.appendChild(buildRow('Font Size', fsInput));
+    textCard.appendChild(buildFontSelect('Font', el.font, val => {
+      el.font = val || undefined;
+      commit();
+      renderCanvas();
+      renderPropertiesPanel();
+    }));
     container.appendChild(textCard);
 
     // Appearance Card
@@ -1469,6 +1590,12 @@ export function renderPropertiesPanel() {
     });
     alignSelect.addEventListener('change', e => setProp('anchor', e.target.value, true));
     container.appendChild(buildRow('Align', alignSelect));
+    container.appendChild(buildFontSelect('Font', el.font, val => {
+      el.font = val || undefined;
+      commit();
+      renderCanvas();
+      renderPropertiesPanel();
+    }));
   } else if (el.t === 'legend') {
     const legCard = document.createElement('div');
     legCard.className = 'prop-card';

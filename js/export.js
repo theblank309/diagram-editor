@@ -4,7 +4,7 @@
 import { bounds } from './geometry.js';
 import { drawElement, markerDefs } from './renderer.js';
 import { state, loadScene, showToast, setDiagramTitle } from './state.js';
-import { nid, K, esc } from './config.js';
+import { nid, K, esc, getFontConfig } from './config.js';
 
 /**
  * Generate sanitized filename based on diagram title
@@ -58,6 +58,7 @@ export function generateSVGString(scale = 1) {
   const padding = 40;
   const w = b.w + 2 * padding;
   const h = b.h + 2 * padding;
+  const activeFont = getFontConfig(state.scene.font);
 
   markerDefs.clear();
   const getEl = id => state.scene.els.find(x => x.id === id);
@@ -71,8 +72,8 @@ export function generateSVGString(scale = 1) {
      height="${h * scale}">
   <defs>
     <style>
-      @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap');
-      text { font-family: 'Geist', system-ui, -apple-system, sans-serif; }
+      @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&amp;family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500;600&amp;family=Instrument+Serif:ital@0;1&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Lato:wght@400;700&amp;family=Montserrat:wght@400;500;600;700&amp;family=Open+Sans:wght@400;500;600;700&amp;family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&amp;family=Poppins:wght@400;500;600;700&amp;family=Roboto:wght@400;500;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap');
+      text { font-family: ${activeFont.f1}; }
     </style>
     ${defsContent}
   </defs>
@@ -137,13 +138,14 @@ export function exportPNG(scale = 2) {
  */
 export function exportHTML() {
   const svgStr = generateSVGString(1);
+  const activeFont = getFontConfig(state.scene.font);
   const htmlContent = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${esc(state.diagramTitle || 'Exported Diagram')}</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Lato:wght@400;700&family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Poppins:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Source+Sans+3:wght@400;600;700&display=swap">
   <style>
     body {
       margin: 0;
@@ -154,7 +156,7 @@ export function exportHTML() {
       align-items: center;
       min-height: 100vh;
       box-sizing: border-box;
-      font-family: 'Geist', system-ui, sans-serif;
+      font-family: ${activeFont.f1};
     }
     .diagram-container {
       max-width: 1400px;

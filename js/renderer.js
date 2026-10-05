@@ -2,11 +2,20 @@
  * renderer.js - SVG Rendering Engine
  * Renders all shapes, tables, lifelines, connectors, markers, and editor UI overlay handles
  */
-import { K, ST, F1, F2, F3, DS, MKD, esc, lines } from './config.js';
+import { K, ST, F1, F2, F3, DS, MKD, esc, lines, getFontConfig } from './config.js';
 import { G, route, getPortList } from './geometry.js';
+import { state } from './state.js';
 
 // Cache for SVG markers used in current render cycle
 export const markerDefs = new Map();
+
+/**
+ * Resolve font configuration for an element or canvas scene
+ */
+export function resolveFont(e) {
+  const fontId = (e && e.font) || (typeof state !== 'undefined' && state && state.scene && state.scene.font) || 'geist';
+  return getFontConfig(fontId);
+}
 
 /**
  * Generate marker ID and store <marker> element in defs cache
@@ -42,11 +51,12 @@ function renderBoxText(e, r) {
   const y0 = r.y + r.h / 2 - totalHeight / 2 + f * 0.85;
   const cx = r.x + r.w / 2;
   const textColor = e.tc || K.ink;
+  const fnt = resolveFont(e);
 
-  let out = `<text x="${cx}" y="${y0}" text-anchor="middle" font-family="${F1}" font-size="${f}" font-weight="600" fill="${textColor}">${esc(lns[0])}</text>`;
+  let out = `<text x="${cx}" y="${y0}" text-anchor="middle" font-family="${fnt.f1}" font-size="${f}" font-weight="600" fill="${textColor}">${esc(lns[0])}</text>`;
   
   sub.forEach((line, i) => {
-    out += `<text x="${cx}" y="${y0 + f * 0.3 + (i + 1) * f * 0.9}" text-anchor="middle" font-family="${F2}" font-size="${f * 0.78}" fill="${e.tc ? textColor : K.mu}">${esc(line)}</text>`;
+    out += `<text x="${cx}" y="${y0 + f * 0.3 + (i + 1) * f * 0.9}" text-anchor="middle" font-family="${fnt.f2}" font-size="${f * 0.78}" fill="${e.tc ? textColor : K.mu}">${esc(line)}</text>`;
   });
   return out;
 }
@@ -57,6 +67,7 @@ function renderBoxText(e, r) {
 export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
   const r = G(e);
   const dashAttr = e.dash ? ` stroke-dasharray="${DS[e.dash] || e.dash}"` : '';
+  const fnt = resolveFont(e);
   let content = '';
 
   if (e.t === 'box') {
@@ -221,13 +232,13 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
       case 'package':
         const tabW = Math.min(80, w * 0.4);
         content = `<path d="M${x},${y + 14} v${h - 14} h${w} v${-(h - 14)} h${-(w - tabW)} l-6 -14 h${-(tabW - 6)} v14 z" ${commonOpts}/>
-                   <text x="${x + 10}" y="${y + 10}" font-family="${F2}" font-size="9" font-weight="600" fill="${stroke}">${esc(lines(e.text)[0] || 'package')}</text>`;
+                   <text x="${x + 10}" y="${y + 10}" font-family="${fnt.f2}" font-size="9" font-weight="600" fill="${stroke}">${esc(lines(e.text)[0] || 'package')}</text>`;
         break;
 
       case 'frame':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" ${commonOpts}/>
                    <path d="M${x},${y} h50 l8 16 h-58 z" fill="${stroke}" fill-opacity="0.1"/>
-                   <text x="${x + 8}" y="${y + 12}" font-family="${F2}" font-size="9" font-weight="700" fill="${stroke}">${esc(lines(e.text)[0] || 'frame')}</text>`;
+                   <text x="${x + 8}" y="${y + 12}" font-family="${fnt.f2}" font-size="9" font-weight="700" fill="${stroke}">${esc(lines(e.text)[0] || 'frame')}</text>`;
         break;
 
       case 'callout':
@@ -239,13 +250,13 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
         const firstLine = lines(e.text)[0] || '';
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" ${commonOpts} pointer-events="stroke"/>
                    <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="transparent" stroke-width="14" pointer-events="stroke"/>
-                   <text x="${x + 14}" y="${y + 20}" font-family="${F2}" font-size="9" font-weight="700" letter-spacing="1.2" fill="${e.tc || 'rgba(30,41,59,0.5)'}">${esc(firstLine.toUpperCase())}</text>`;
+                   <text x="${x + 14}" y="${y + 20}" font-family="${fnt.f2}" font-size="9" font-weight="700" letter-spacing="1.2" fill="${e.tc || 'rgba(30,41,59,0.5)'}">${esc(firstLine.toUpperCase())}</text>`;
         break;
 
       case 'lambda-box':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
                    <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <text x="${x + 20}" y="${iy + 5}" font-family="${F1}" font-size="15" font-weight="700" fill="${stroke}" text-anchor="middle">λ</text>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
+                   <text x="${x + 20}" y="${iy + 5}" font-family="${fnt.f1}" font-size="15" font-weight="700" fill="${stroke}" text-anchor="middle">λ</text>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         break;
 
       case 'agentcore-box':
@@ -776,7 +787,7 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
       <rect x="${x}" y="${y}" width="${w}" height="${headerHeight}" rx="6" fill="${e.fill || 'rgba(37,99,235,0.1)'}"/>
       <rect x="${x}" y="${y + headerHeight - 6}" width="${w}" height="6" fill="${e.fill || 'rgba(37,99,235,0.1)'}"/>
       <line x1="${x}" y1="${y + headerHeight}" x2="${x + w}" y2="${y + headerHeight}" stroke="${stroke}" stroke-width="${sw}"/>
-      <text x="${x + 12}" y="${y + 18}" font-family="${F1}" font-size="${fs}" font-weight="700" fill="${e.tc || K.ink}">${esc(headerTitle)}</text>
+      <text x="${x + 12}" y="${y + 18}" font-family="${fnt.f1}" font-size="${fs}" font-weight="700" fill="${e.tc || K.ink}">${esc(headerTitle)}</text>
     `;
 
     let curY = y + headerHeight;
@@ -791,15 +802,15 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
         const col2 = parts[1] || '';
         const col3 = parts[2] || '';
 
-        content += `<text x="${x + 12}" y="${curY + 15}" font-family="${F2}" font-size="${fs * 0.8}" font-weight="500" fill="${e.tc || K.ink}">${esc(col1)}</text>`;
+        content += `<text x="${x + 12}" y="${curY + 15}" font-family="${fnt.f2}" font-size="${fs * 0.8}" font-weight="500" fill="${e.tc || K.ink}">${esc(col1)}</text>`;
         if (col2) {
-          content += `<text x="${x + w * 0.52}" y="${curY + 15}" font-family="${F2}" font-size="${fs * 0.74}" fill="${K.mu}">${esc(col2)}</text>`;
+          content += `<text x="${x + w * 0.52}" y="${curY + 15}" font-family="${fnt.f2}" font-size="${fs * 0.74}" fill="${K.mu}">${esc(col2)}</text>`;
         }
         if (col3) {
           const isPK = col3.includes('PK');
           const isFK = col3.includes('FK');
           const badgeColor = isPK ? '#f59e0b' : isFK ? '#2563eb' : K.mu;
-          content += `<text x="${x + w - 12}" y="${curY + 15}" text-anchor="end" font-family="${F2}" font-size="${fs * 0.72}" font-weight="700" fill="${badgeColor}">${esc(col3)}</text>`;
+          content += `<text x="${x + w - 12}" y="${curY + 15}" text-anchor="end" font-family="${fnt.f2}" font-size="${fs * 0.72}" font-weight="700" fill="${badgeColor}">${esc(col3)}</text>`;
         }
         curY += 22;
       }
@@ -816,12 +827,12 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
       <line x1="${cx}" y1="${y + headerHeight}" x2="${cx}" y2="${y + h}" stroke="${K.mu}" stroke-width="1.2" stroke-dasharray="4 3"/>
       <rect x="${cx - 10}" y="${y + headerHeight}" width="20" height="${h - headerHeight}" fill="transparent"/>
       <rect x="${x}" y="${y}" width="${w}" height="${headerHeight}" rx="6" fill="${e.fill || '#ffffff'}" stroke="${stroke}" stroke-width="${e.sw || 1.2}"${dashAttr}/>
-      <text x="${cx}" y="${y + 22}" text-anchor="middle" font-family="${F1}" font-size="${e.fs || 12}" font-weight="600" fill="${e.tc || K.ink}">${esc(lines(e.text)[0] || 'Actor')}</text>
+      <text x="${cx}" y="${y + 22}" text-anchor="middle" font-family="${fnt.f1}" font-size="${e.fs || 12}" font-weight="600" fill="${e.tc || K.ink}">${esc(lines(e.text)[0] || 'Actor')}</text>
     `;
   } else if (e.t === 'text') {
     const lns = lines(e.text);
     const fs = e.fs || 12;
-    const fontFam = e.mono ? F2 : (e.serif || (fs >= 16 && !e.mono)) ? F3 : F1;
+    const fontFam = e.font ? resolveFont(e).f1 : (e.mono ? fnt.f2 : (e.serif || (fs >= 16 && !e.mono)) ? fnt.f3 : fnt.f1);
     const weight = e.bold ? '600' : '400';
     const fill = e.tc || K.ink;
 
@@ -838,7 +849,7 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
       (e.items || []).forEach(([color, label]) => {
         content += `
           <rect x="${e.x + 2}" y="${curY - 6}" width="12" height="12" rx="3" fill="${color}"/>
-          <text x="${e.x + 20}" y="${curY + 4}" font-family="${F2}" font-size="10" font-weight="500" fill="${K.mu}">${esc(label)}</text>
+          <text x="${e.x + 20}" y="${curY + 4}" font-family="${fnt.f2}" font-size="10" font-weight="500" fill="${K.mu}">${esc(label)}</text>
         `;
         curY += 22;
       });
@@ -847,7 +858,7 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
       (e.items || []).forEach(([color, label]) => {
         content += `
           <rect x="${curX}" y="${e.y - 6}" width="12" height="12" rx="3" fill="${color}"/>
-          <text x="${curX + 18}" y="${e.y + 4}" font-family="${F2}" font-size="10" font-weight="500" fill="${K.mu}">${esc(label)}</text>
+          <text x="${curX + 18}" y="${e.y + 4}" font-family="${fnt.f2}" font-size="10" font-weight="500" fill="${K.mu}">${esc(label)}</text>
         `;
         curX += 18 + label.length * 5.6 + 22;
       });
@@ -873,8 +884,9 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
       const fs = e.fs || e.labelFs || 10;
       const lx = R.lp[0] + (e.lx || 0);
       const ly = R.lp[1] + 3 + (e.ly || 0);
+      const labelFont = e.font ? resolveFont(e).f1 : fnt.f2;
       content += `
-        <text x="${lx}" y="${ly}" text-anchor="middle" font-family="${F2}" font-size="${fs}" font-weight="600" fill="${color}" stroke="${canvasBg}" stroke-width="${Math.max(4, fs * 0.45)}" paint-order="stroke">
+        <text x="${lx}" y="${ly}" text-anchor="middle" font-family="${labelFont}" font-size="${fs}" font-weight="600" fill="${color}" stroke="${canvasBg}" stroke-width="${Math.max(4, fs * 0.45)}" paint-order="stroke">
           ${esc(e.label)}
         </text>
       `;

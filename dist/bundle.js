@@ -242,9 +242,125 @@
     }
     return { success: true };
   }
-  var F1 = "'Geist', system-ui, -apple-system, sans-serif";
-  var F2 = "'Geist Mono', ui-monospace, monospace";
-  var F3 = "'Instrument Serif', 'Noto Serif', serif";
+  var FONT_OPTIONS = Object.freeze([
+    {
+      id: "geist",
+      name: "Geist (Architecture v2)",
+      category: "Architecture Default",
+      description: "Exact typography from react-lambda-chatbot-architecture-v2.html",
+      f1: "'Geist', system-ui, -apple-system, sans-serif",
+      f2: "'Geist Mono', ui-monospace, monospace",
+      f3: "'Instrument Serif', 'Noto Serif', serif",
+      isHtmlDefault: true
+    },
+    {
+      id: "inter",
+      name: "Inter",
+      category: "Popular UI",
+      description: "Hyper-clean, versatile modern web interface sans",
+      f1: "'Inter', system-ui, -apple-system, sans-serif",
+      f2: "'JetBrains Mono', ui-monospace, monospace",
+      f3: "'Playfair Display', serif"
+    },
+    {
+      id: "roboto",
+      name: "Roboto",
+      category: "Popular Sans",
+      description: "Google Material standard geometric sans-serif",
+      f1: "'Roboto', system-ui, -apple-system, sans-serif",
+      f2: "'Roboto Mono', monospace",
+      f3: "'Playfair Display', serif"
+    },
+    {
+      id: "open-sans",
+      name: "Open Sans",
+      category: "Popular Neutral",
+      description: "Friendly, highly legible neutral humanist sans-serif",
+      f1: "'Open Sans', system-ui, sans-serif",
+      f2: "'Geist Mono', monospace",
+      f3: "'Instrument Serif', serif"
+    },
+    {
+      id: "poppins",
+      name: "Poppins",
+      category: "Popular Geometric",
+      description: "Modern geometric display font with smooth curves",
+      f1: "'Poppins', system-ui, sans-serif",
+      f2: "'Fira Code', monospace",
+      f3: "'Playfair Display', serif"
+    },
+    {
+      id: "montserrat",
+      name: "Montserrat",
+      category: "Popular Architectural",
+      description: "Distinctive architectural urban sans-serif",
+      f1: "'Montserrat', system-ui, sans-serif",
+      f2: "'Geist Mono', monospace",
+      f3: "'Instrument Serif', serif"
+    },
+    {
+      id: "lato",
+      name: "Lato",
+      category: "Popular Humanist",
+      description: "Warm, balanced humanist corporate sans",
+      f1: "'Lato', system-ui, sans-serif",
+      f2: "'Geist Mono', monospace",
+      f3: "'Instrument Serif', serif"
+    },
+    {
+      id: "source-sans",
+      name: "Source Sans 3",
+      category: "Popular Technical",
+      description: "Adobe standard technical documentation sans",
+      f1: "'Source Sans 3', system-ui, sans-serif",
+      f2: "'Fira Code', monospace",
+      f3: "'Instrument Serif', serif"
+    },
+    {
+      id: "jetbrains-mono",
+      name: "JetBrains Mono",
+      category: "Popular Developer Mono",
+      description: "Designed specifically for developers & technical charts",
+      f1: "'JetBrains Mono', monospace",
+      f2: "'JetBrains Mono', monospace",
+      f3: "'Instrument Serif', serif"
+    },
+    {
+      id: "fira-code",
+      name: "Fira Code",
+      category: "Popular Engineering",
+      description: "Monospaced engineering font with technical precision",
+      f1: "'Fira Code', monospace",
+      f2: "'Fira Code', monospace",
+      f3: "'Instrument Serif', serif"
+    },
+    {
+      id: "instrument-serif",
+      name: "Instrument Serif",
+      category: "Architecture Headline Serif",
+      description: "Editorial serif from react-lambda-chatbot-architecture-v2.html",
+      f1: "'Instrument Serif', 'Noto Serif', serif",
+      f2: "'Geist Mono', monospace",
+      f3: "'Instrument Serif', serif"
+    },
+    {
+      id: "playfair",
+      name: "Playfair Display",
+      category: "Popular Editorial Serif",
+      description: "High-contrast classic editorial headline serif",
+      f1: "'Playfair Display', serif",
+      f2: "'Geist Mono', monospace",
+      f3: "'Playfair Display', serif"
+    }
+  ]);
+  function getFontConfig(fontId) {
+    if (!fontId) return FONT_OPTIONS[0];
+    const fid = String(fontId).toLowerCase().trim();
+    return FONT_OPTIONS.find((f) => f.id === fid || f.name.toLowerCase() === fid) || FONT_OPTIONS[0];
+  }
+  var F1 = FONT_OPTIONS[0].f1;
+  var F2 = FONT_OPTIONS[0].f2;
+  var F3 = FONT_OPTIONS[0].f3;
   var DS = {
     dashed: "4 3",
     "4 3": "4 3",
@@ -834,6 +950,7 @@
     scene: {
       bg: "#faf9f7",
       theme: "red-focus",
+      font: "geist",
       els: []
     },
     // Active diagram category in dropdown
@@ -929,6 +1046,7 @@
     state.scene = {
       ...newScene,
       theme: newScene.theme || state.scene?.theme || "red-focus",
+      font: newScene.font || state.scene?.font || "geist",
       bg: newScene.bg || "#faf9f7"
     };
     if (newScene.title) {
@@ -1004,6 +1122,10 @@
 
   // js/renderer.js
   var markerDefs = /* @__PURE__ */ new Map();
+  function resolveFont(e) {
+    const fontId = e && e.font || typeof state !== "undefined" && state && state.scene && state.scene.font || "geist";
+    return getFontConfig(fontId);
+  }
   function getMarkerId(type, color, canvasBg = "#faf9f7") {
     if (!type || type === "none" || !MKD[type]) return null;
     const safeColor = color.replace(/[^\w]/g, "");
@@ -1029,15 +1151,17 @@
     const y0 = r.y + r.h / 2 - totalHeight / 2 + f * 0.85;
     const cx2 = r.x + r.w / 2;
     const textColor = e.tc || K.ink;
-    let out = `<text x="${cx2}" y="${y0}" text-anchor="middle" font-family="${F1}" font-size="${f}" font-weight="600" fill="${textColor}">${esc(lns[0])}</text>`;
+    const fnt = resolveFont(e);
+    let out = `<text x="${cx2}" y="${y0}" text-anchor="middle" font-family="${fnt.f1}" font-size="${f}" font-weight="600" fill="${textColor}">${esc(lns[0])}</text>`;
     sub.forEach((line, i) => {
-      out += `<text x="${cx2}" y="${y0 + f * 0.3 + (i + 1) * f * 0.9}" text-anchor="middle" font-family="${F2}" font-size="${f * 0.78}" fill="${e.tc ? textColor : K.mu}">${esc(line)}</text>`;
+      out += `<text x="${cx2}" y="${y0 + f * 0.3 + (i + 1) * f * 0.9}" text-anchor="middle" font-family="${fnt.f2}" font-size="${f * 0.78}" fill="${e.tc ? textColor : K.mu}">${esc(line)}</text>`;
     });
     return out;
   }
   function drawElement(e, canvasBg = "#fafbfc", getEl = () => null) {
     const r = G(e);
     const dashAttr = e.dash ? ` stroke-dasharray="${DS[e.dash] || e.dash}"` : "";
+    const fnt = resolveFont(e);
     let content = "";
     if (e.t === "box") {
       const { x, y, w, h } = r;
@@ -1171,12 +1295,12 @@
         case "package":
           const tabW = Math.min(80, w * 0.4);
           content = `<path d="M${x},${y + 14} v${h - 14} h${w} v${-(h - 14)} h${-(w - tabW)} l-6 -14 h${-(tabW - 6)} v14 z" ${commonOpts}/>
-                   <text x="${x + 10}" y="${y + 10}" font-family="${F2}" font-size="9" font-weight="600" fill="${stroke}">${esc(lines(e.text)[0] || "package")}</text>`;
+                   <text x="${x + 10}" y="${y + 10}" font-family="${fnt.f2}" font-size="9" font-weight="600" fill="${stroke}">${esc(lines(e.text)[0] || "package")}</text>`;
           break;
         case "frame":
           content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" ${commonOpts}/>
                    <path d="M${x},${y} h50 l8 16 h-58 z" fill="${stroke}" fill-opacity="0.1"/>
-                   <text x="${x + 8}" y="${y + 12}" font-family="${F2}" font-size="9" font-weight="700" fill="${stroke}">${esc(lines(e.text)[0] || "frame")}</text>`;
+                   <text x="${x + 8}" y="${y + 12}" font-family="${fnt.f2}" font-size="9" font-weight="700" fill="${stroke}">${esc(lines(e.text)[0] || "frame")}</text>`;
           break;
         case "callout":
           content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
@@ -1186,12 +1310,12 @@
           const firstLine = lines(e.text)[0] || "";
           content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" ${commonOpts} pointer-events="stroke"/>
                    <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="transparent" stroke-width="14" pointer-events="stroke"/>
-                   <text x="${x + 14}" y="${y + 20}" font-family="${F2}" font-size="9" font-weight="700" letter-spacing="1.2" fill="${e.tc || "rgba(30,41,59,0.5)"}">${esc(firstLine.toUpperCase())}</text>`;
+                   <text x="${x + 14}" y="${y + 20}" font-family="${fnt.f2}" font-size="9" font-weight="700" letter-spacing="1.2" fill="${e.tc || "rgba(30,41,59,0.5)"}">${esc(firstLine.toUpperCase())}</text>`;
           break;
         case "lambda-box":
           content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
                    <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4" fill="${stroke}" fill-opacity="0.08"/>
-                   <text x="${x + 20}" y="${iy + 5}" font-family="${F1}" font-size="15" font-weight="700" fill="${stroke}" text-anchor="middle">\u03BB</text>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
+                   <text x="${x + 20}" y="${iy + 5}" font-family="${fnt.f1}" font-size="15" font-weight="700" fill="${stroke}" text-anchor="middle">\u03BB</text>` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
           break;
         case "agentcore-box":
           content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
@@ -1653,7 +1777,7 @@
       <rect x="${x}" y="${y}" width="${w}" height="${headerHeight}" rx="6" fill="${e.fill || "rgba(37,99,235,0.1)"}"/>
       <rect x="${x}" y="${y + headerHeight - 6}" width="${w}" height="6" fill="${e.fill || "rgba(37,99,235,0.1)"}"/>
       <line x1="${x}" y1="${y + headerHeight}" x2="${x + w}" y2="${y + headerHeight}" stroke="${stroke}" stroke-width="${sw}"/>
-      <text x="${x + 12}" y="${y + 18}" font-family="${F1}" font-size="${fs}" font-weight="700" fill="${e.tc || K.ink}">${esc(headerTitle)}</text>
+      <text x="${x + 12}" y="${y + 18}" font-family="${fnt.f1}" font-size="${fs}" font-weight="700" fill="${e.tc || K.ink}">${esc(headerTitle)}</text>
     `;
       let curY = y + headerHeight;
       lns.slice(1).forEach((row) => {
@@ -1666,15 +1790,15 @@
           const col1 = parts[0] || "";
           const col2 = parts[1] || "";
           const col3 = parts[2] || "";
-          content += `<text x="${x + 12}" y="${curY + 15}" font-family="${F2}" font-size="${fs * 0.8}" font-weight="500" fill="${e.tc || K.ink}">${esc(col1)}</text>`;
+          content += `<text x="${x + 12}" y="${curY + 15}" font-family="${fnt.f2}" font-size="${fs * 0.8}" font-weight="500" fill="${e.tc || K.ink}">${esc(col1)}</text>`;
           if (col2) {
-            content += `<text x="${x + w * 0.52}" y="${curY + 15}" font-family="${F2}" font-size="${fs * 0.74}" fill="${K.mu}">${esc(col2)}</text>`;
+            content += `<text x="${x + w * 0.52}" y="${curY + 15}" font-family="${fnt.f2}" font-size="${fs * 0.74}" fill="${K.mu}">${esc(col2)}</text>`;
           }
           if (col3) {
             const isPK = col3.includes("PK");
             const isFK = col3.includes("FK");
             const badgeColor = isPK ? "#f59e0b" : isFK ? "#2563eb" : K.mu;
-            content += `<text x="${x + w - 12}" y="${curY + 15}" text-anchor="end" font-family="${F2}" font-size="${fs * 0.72}" font-weight="700" fill="${badgeColor}">${esc(col3)}</text>`;
+            content += `<text x="${x + w - 12}" y="${curY + 15}" text-anchor="end" font-family="${fnt.f2}" font-size="${fs * 0.72}" font-weight="700" fill="${badgeColor}">${esc(col3)}</text>`;
           }
           curY += 22;
         }
@@ -1689,12 +1813,12 @@
       <line x1="${cx2}" y1="${y + headerHeight}" x2="${cx2}" y2="${y + h}" stroke="${K.mu}" stroke-width="1.2" stroke-dasharray="4 3"/>
       <rect x="${cx2 - 10}" y="${y + headerHeight}" width="20" height="${h - headerHeight}" fill="transparent"/>
       <rect x="${x}" y="${y}" width="${w}" height="${headerHeight}" rx="6" fill="${e.fill || "#ffffff"}" stroke="${stroke}" stroke-width="${e.sw || 1.2}"${dashAttr}/>
-      <text x="${cx2}" y="${y + 22}" text-anchor="middle" font-family="${F1}" font-size="${e.fs || 12}" font-weight="600" fill="${e.tc || K.ink}">${esc(lines(e.text)[0] || "Actor")}</text>
+      <text x="${cx2}" y="${y + 22}" text-anchor="middle" font-family="${fnt.f1}" font-size="${e.fs || 12}" font-weight="600" fill="${e.tc || K.ink}">${esc(lines(e.text)[0] || "Actor")}</text>
     `;
     } else if (e.t === "text") {
       const lns = lines(e.text);
       const fs = e.fs || 12;
-      const fontFam = e.mono ? F2 : e.serif || fs >= 16 && !e.mono ? F3 : F1;
+      const fontFam = e.font ? resolveFont(e).f1 : e.mono ? fnt.f2 : e.serif || fs >= 16 && !e.mono ? fnt.f3 : fnt.f1;
       const weight = e.bold ? "600" : "400";
       const fill = e.tc || K.ink;
       content = `
@@ -1710,7 +1834,7 @@
         (e.items || []).forEach(([color, label]) => {
           content += `
           <rect x="${e.x + 2}" y="${curY - 6}" width="12" height="12" rx="3" fill="${color}"/>
-          <text x="${e.x + 20}" y="${curY + 4}" font-family="${F2}" font-size="10" font-weight="500" fill="${K.mu}">${esc(label)}</text>
+          <text x="${e.x + 20}" y="${curY + 4}" font-family="${fnt.f2}" font-size="10" font-weight="500" fill="${K.mu}">${esc(label)}</text>
         `;
           curY += 22;
         });
@@ -1719,7 +1843,7 @@
         (e.items || []).forEach(([color, label]) => {
           content += `
           <rect x="${curX}" y="${e.y - 6}" width="12" height="12" rx="3" fill="${color}"/>
-          <text x="${curX + 18}" y="${e.y + 4}" font-family="${F2}" font-size="10" font-weight="500" fill="${K.mu}">${esc(label)}</text>
+          <text x="${curX + 18}" y="${e.y + 4}" font-family="${fnt.f2}" font-size="10" font-weight="500" fill="${K.mu}">${esc(label)}</text>
         `;
           curX += 18 + label.length * 5.6 + 22;
         });
@@ -1741,8 +1865,9 @@
         const fs = e.fs || e.labelFs || 10;
         const lx = R.lp[0] + (e.lx || 0);
         const ly = R.lp[1] + 3 + (e.ly || 0);
+        const labelFont = e.font ? resolveFont(e).f1 : fnt.f2;
         content += `
-        <text x="${lx}" y="${ly}" text-anchor="middle" font-family="${F2}" font-size="${fs}" font-weight="600" fill="${color}" stroke="${canvasBg}" stroke-width="${Math.max(4, fs * 0.45)}" paint-order="stroke">
+        <text x="${lx}" y="${ly}" text-anchor="middle" font-family="${labelFont}" font-size="${fs}" font-weight="600" fill="${color}" stroke="${canvasBg}" stroke-width="${Math.max(4, fs * 0.45)}" paint-order="stroke">
           ${esc(e.label)}
         </text>
       `;
@@ -5570,6 +5695,35 @@
     row.appendChild(ctrlWrap);
     return row;
   }
+  function buildFontSelect(label, currentFont, onChange) {
+    const select = document.createElement("select");
+    select.className = "prop-select";
+    const activeSceneFont = getFontConfig(state.scene.font);
+    const defOpt = document.createElement("option");
+    defOpt.value = "";
+    defOpt.textContent = `Diagram Default (${activeSceneFont.name})`;
+    if (!currentFont) defOpt.selected = true;
+    select.appendChild(defOpt);
+    const groupHtml = document.createElement("optgroup");
+    groupHtml.label = "Architecture Template (From HTML)";
+    const groupPopular = document.createElement("optgroup");
+    groupPopular.label = "Popular Web Fonts (10 Choices)";
+    FONT_OPTIONS.forEach((f) => {
+      const opt = document.createElement("option");
+      opt.value = f.id;
+      opt.textContent = `${f.name} \u2014 ${f.category}`;
+      if (currentFont === f.id) opt.selected = true;
+      if (f.isHtmlDefault || f.id === "instrument-serif") {
+        groupHtml.appendChild(opt);
+      } else {
+        groupPopular.appendChild(opt);
+      }
+    });
+    select.appendChild(groupHtml);
+    select.appendChild(groupPopular);
+    select.addEventListener("change", (e) => onChange(e.target.value));
+    return buildRow(label, select);
+  }
   function buildColorControl(label, prop, withOpacity = false) {
     const selected = getSelectedElements()[0];
     const val = selected ? selected[prop] || "none" : "none";
@@ -5887,6 +6041,60 @@
       themeCard.appendChild(btnAddJsonTheme);
       themeCard.appendChild(jsonForm);
       container.appendChild(themeCard);
+      const fontCard = document.createElement("div");
+      fontCard.className = "prop-card";
+      const activeFont = getFontConfig(state.scene.font);
+      fontCard.innerHTML = `
+      <div class="prop-card-title" style="display:flex;justify-content:space-between;align-items:center;">
+        <span>Diagram Font</span>
+        <span class="prop-badge" style="font-size:9px;padding:2px 6px;border-radius:4px;background:rgba(37,99,235,0.1);color:#2563eb;">${activeFont.category || "Font"}</span>
+      </div>
+    `;
+      const fontSelect = document.createElement("select");
+      fontSelect.className = "prop-select";
+      const groupHtml = document.createElement("optgroup");
+      groupHtml.label = "Architecture Template (From HTML)";
+      const groupPopular = document.createElement("optgroup");
+      groupPopular.label = "Popular Web & Diagram Fonts (10 Choices)";
+      FONT_OPTIONS.forEach((f) => {
+        const opt = document.createElement("option");
+        opt.value = f.id;
+        opt.textContent = `${f.name} \u2014 ${f.category}`;
+        if (f.id === activeFont.id) opt.selected = true;
+        if (f.isHtmlDefault || f.id === "instrument-serif") {
+          groupHtml.appendChild(opt);
+        } else {
+          groupPopular.appendChild(opt);
+        }
+      });
+      fontSelect.appendChild(groupHtml);
+      fontSelect.appendChild(groupPopular);
+      fontSelect.addEventListener("change", (e) => {
+        state.scene.font = e.target.value;
+        commit();
+        renderCanvas();
+        renderPropertiesPanel();
+        const updated = getFontConfig(e.target.value);
+        showToast(`Diagram font changed to "${updated.name}"`);
+      });
+      fontCard.appendChild(fontSelect);
+      const fontPreview = document.createElement("div");
+      fontPreview.style.marginTop = "6px";
+      fontPreview.style.padding = "8px";
+      fontPreview.style.background = "var(--bg-app)";
+      fontPreview.style.borderRadius = "var(--radius-sm)";
+      fontPreview.style.border = "1px solid var(--panel-border-subtle)";
+      fontPreview.innerHTML = `
+      <div style="font-size:10px;color:var(--text-muted);font-weight:600;margin-bottom:2px;">Live Preview</div>
+      <div style="font-family:${activeFont.f1};font-size:13px;font-weight:600;color:var(--text-primary);line-height:1.2;">
+        React + Lambda Chatbot Architecture
+      </div>
+      <div style="font-family:${activeFont.f2};font-size:10.5px;color:var(--text-secondary);margin-top:2px;">
+        VPC \xB7 Private Subnet \xB7 (Browser) \xB7 12345
+      </div>
+    `;
+      fontCard.appendChild(fontPreview);
+      container.appendChild(fontCard);
       const bgInput = document.createElement("input");
       bgInput.type = "color";
       bgInput.className = "prop-color-input";
@@ -6302,6 +6510,12 @@
       });
       fsInput.addEventListener("change", () => commit());
       labelCard.appendChild(buildRow("Font Size", fsInput));
+      labelCard.appendChild(buildFontSelect("Font", el.font, (val) => {
+        el.font = val || void 0;
+        commit();
+        renderCanvas();
+        renderPropertiesPanel();
+      }));
       container.appendChild(labelCard);
       panel.appendChild(container);
       return;
@@ -6415,6 +6629,12 @@
       fsInput.addEventListener("input", (e) => setProp("fs", +e.target.value));
       fsInput.addEventListener("change", () => commit());
       textCard.appendChild(buildRow("Font Size", fsInput));
+      textCard.appendChild(buildFontSelect("Font", el.font, (val) => {
+        el.font = val || void 0;
+        commit();
+        renderCanvas();
+        renderPropertiesPanel();
+      }));
       container.appendChild(textCard);
       panel.appendChild(container);
       return;
@@ -6472,6 +6692,12 @@
       fsInput.addEventListener("input", (e) => setProp("fs", +e.target.value));
       fsInput.addEventListener("change", () => commit());
       textCard.appendChild(buildRow("Font Size", fsInput));
+      textCard.appendChild(buildFontSelect("Font", el.font, (val) => {
+        el.font = val || void 0;
+        commit();
+        renderCanvas();
+        renderPropertiesPanel();
+      }));
       container.appendChild(textCard);
       const appCard = document.createElement("div");
       appCard.className = "prop-card";
@@ -6608,6 +6834,12 @@
       });
       alignSelect.addEventListener("change", (e) => setProp("anchor", e.target.value, true));
       container.appendChild(buildRow("Align", alignSelect));
+      container.appendChild(buildFontSelect("Font", el.font, (val) => {
+        el.font = val || void 0;
+        commit();
+        renderCanvas();
+        renderPropertiesPanel();
+      }));
     } else if (el.t === "legend") {
       const legCard = document.createElement("div");
       legCard.className = "prop-card";
@@ -6740,6 +6972,7 @@
     const padding = 40;
     const w = b.w + 2 * padding;
     const h = b.h + 2 * padding;
+    const activeFont = getFontConfig(state.scene.font);
     markerDefs.clear();
     const getEl = (id) => state.scene.els.find((x) => x.id === id);
     const elementsBody = state.scene.els.map((el) => drawElement(el, state.scene.bg, getEl)).join("\n");
@@ -6751,8 +6984,8 @@
      height="${h * scale}">
   <defs>
     <style>
-      @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap');
-      text { font-family: 'Geist', system-ui, -apple-system, sans-serif; }
+      @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&amp;family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500;600&amp;family=Instrument+Serif:ital@0;1&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Lato:wght@400;700&amp;family=Montserrat:wght@400;500;600;700&amp;family=Open+Sans:wght@400;500;600;700&amp;family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&amp;family=Poppins:wght@400;500;600;700&amp;family=Roboto:wght@400;500;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap');
+      text { font-family: ${activeFont.f1}; }
     </style>
     ${defsContent}
   </defs>
@@ -6797,13 +7030,14 @@
   }
   function exportHTML() {
     const svgStr = generateSVGString(1);
+    const activeFont = getFontConfig(state.scene.font);
     const htmlContent = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${esc(state.diagramTitle || "Exported Diagram")}</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Lato:wght@400;700&family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Poppins:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Source+Sans+3:wght@400;600;700&display=swap">
   <style>
     body {
       margin: 0;
@@ -6814,7 +7048,7 @@
       align-items: center;
       min-height: 100vh;
       box-sizing: border-box;
-      font-family: 'Geist', system-ui, sans-serif;
+      font-family: ${activeFont.f1};
     }
     .diagram-container {
       max-width: 1400px;

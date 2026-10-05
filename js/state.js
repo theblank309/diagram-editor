@@ -9,6 +9,7 @@ export const state = {
   scene: {
     bg: '#faf9f7',
     theme: 'red-focus',
+    font: 'geist',
     els: []
   },
 
@@ -141,6 +142,7 @@ export function loadScene(newScene) {
   state.scene = {
     ...newScene,
     theme: newScene.theme || state.scene?.theme || 'red-focus',
+    font: newScene.font || state.scene?.font || 'geist',
     bg: newScene.bg || '#faf9f7'
   };
 

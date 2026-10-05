@@ -309,10 +309,129 @@ export function deleteCustomTheme(themeId) {
   return { success: true };
 }
 
-// Fonts matching React Lambda Architecture HTML
-export const F1 = "'Geist', system-ui, -apple-system, sans-serif";
-export const F2 = "'Geist Mono', ui-monospace, monospace";
-export const F3 = "'Instrument Serif', 'Noto Serif', serif";
+// 10 Popular Web/Diagram Fonts + 11th Architecture Font (from react-lambda-chatbot-architecture-v2.html)
+export const FONT_OPTIONS = Object.freeze([
+  {
+    id: 'geist',
+    name: 'Geist (Architecture v2)',
+    category: 'Architecture Default',
+    description: 'Exact typography from react-lambda-chatbot-architecture-v2.html',
+    f1: "'Geist', system-ui, -apple-system, sans-serif",
+    f2: "'Geist Mono', ui-monospace, monospace",
+    f3: "'Instrument Serif', 'Noto Serif', serif",
+    isHtmlDefault: true
+  },
+  {
+    id: 'inter',
+    name: 'Inter',
+    category: 'Popular UI',
+    description: 'Hyper-clean, versatile modern web interface sans',
+    f1: "'Inter', system-ui, -apple-system, sans-serif",
+    f2: "'JetBrains Mono', ui-monospace, monospace",
+    f3: "'Playfair Display', serif"
+  },
+  {
+    id: 'roboto',
+    name: 'Roboto',
+    category: 'Popular Sans',
+    description: 'Google Material standard geometric sans-serif',
+    f1: "'Roboto', system-ui, -apple-system, sans-serif",
+    f2: "'Roboto Mono', monospace",
+    f3: "'Playfair Display', serif"
+  },
+  {
+    id: 'open-sans',
+    name: 'Open Sans',
+    category: 'Popular Neutral',
+    description: 'Friendly, highly legible neutral humanist sans-serif',
+    f1: "'Open Sans', system-ui, sans-serif",
+    f2: "'Geist Mono', monospace",
+    f3: "'Instrument Serif', serif"
+  },
+  {
+    id: 'poppins',
+    name: 'Poppins',
+    category: 'Popular Geometric',
+    description: 'Modern geometric display font with smooth curves',
+    f1: "'Poppins', system-ui, sans-serif",
+    f2: "'Fira Code', monospace",
+    f3: "'Playfair Display', serif"
+  },
+  {
+    id: 'montserrat',
+    name: 'Montserrat',
+    category: 'Popular Architectural',
+    description: 'Distinctive architectural urban sans-serif',
+    f1: "'Montserrat', system-ui, sans-serif",
+    f2: "'Geist Mono', monospace",
+    f3: "'Instrument Serif', serif"
+  },
+  {
+    id: 'lato',
+    name: 'Lato',
+    category: 'Popular Humanist',
+    description: 'Warm, balanced humanist corporate sans',
+    f1: "'Lato', system-ui, sans-serif",
+    f2: "'Geist Mono', monospace",
+    f3: "'Instrument Serif', serif"
+  },
+  {
+    id: 'source-sans',
+    name: 'Source Sans 3',
+    category: 'Popular Technical',
+    description: 'Adobe standard technical documentation sans',
+    f1: "'Source Sans 3', system-ui, sans-serif",
+    f2: "'Fira Code', monospace",
+    f3: "'Instrument Serif', serif"
+  },
+  {
+    id: 'jetbrains-mono',
+    name: 'JetBrains Mono',
+    category: 'Popular Developer Mono',
+    description: 'Designed specifically for developers & technical charts',
+    f1: "'JetBrains Mono', monospace",
+    f2: "'JetBrains Mono', monospace",
+    f3: "'Instrument Serif', serif"
+  },
+  {
+    id: 'fira-code',
+    name: 'Fira Code',
+    category: 'Popular Engineering',
+    description: 'Monospaced engineering font with technical precision',
+    f1: "'Fira Code', monospace",
+    f2: "'Fira Code', monospace",
+    f3: "'Instrument Serif', serif"
+  },
+  {
+    id: 'instrument-serif',
+    name: 'Instrument Serif',
+    category: 'Architecture Headline Serif',
+    description: 'Editorial serif from react-lambda-chatbot-architecture-v2.html',
+    f1: "'Instrument Serif', 'Noto Serif', serif",
+    f2: "'Geist Mono', monospace",
+    f3: "'Instrument Serif', serif"
+  },
+  {
+    id: 'playfair',
+    name: 'Playfair Display',
+    category: 'Popular Editorial Serif',
+    description: 'High-contrast classic editorial headline serif',
+    f1: "'Playfair Display', serif",
+    f2: "'Geist Mono', monospace",
+    f3: "'Playfair Display', serif"
+  }
+]);
+
+export function getFontConfig(fontId) {
+  if (!fontId) return FONT_OPTIONS[0];
+  const fid = String(fontId).toLowerCase().trim();
+  return FONT_OPTIONS.find(f => f.id === fid || f.name.toLowerCase() === fid) || FONT_OPTIONS[0];
+}
+
+// Default fonts matching React Lambda Architecture HTML (Geist)
+export const F1 = FONT_OPTIONS[0].f1;
+export const F2 = FONT_OPTIONS[0].f2;
+export const F3 = FONT_OPTIONS[0].f3;
 
 // Stroke dash arrays
 export const DS = {
