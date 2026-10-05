@@ -749,6 +749,14 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
                    <polygon points="${cx},${cy - 7} ${cx + 7},${cy - 2} ${cx + 4},${cy + 7} ${cx - 4},${cy + 7} ${cx - 7},${cy - 2}" fill="none" stroke="${stroke}" stroke-width="1.2"/>` + renderBoxText(e, r);
         break;
 
+      case 'offpage':
+        content = `<polygon points="${x},${y} ${x + w},${y} ${x + w},${y + h * 0.65} ${cx},${y + h} ${x},${y + h * 0.65}" ${commonOpts}/>` + renderBoxText(e, { ...r, h: r.h * 0.75 });
+        break;
+
+      case 'destruction':
+        content = `<path d="M${x + 4} ${y + 4} L${x + w - 4} ${y + h - 4} M${x + w - 4} ${y + 4} L${x + 4} ${y + h - 4}" stroke="${stroke}" stroke-width="${Math.max(2.5, sw * 2)}" stroke-linecap="round"/>`;
+        break;
+
       default:
         // Default standard rectangle
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>` + renderBoxText(e, r);

@@ -968,6 +968,19 @@ export const DIAGRAM_TYPES = {
           tc: '#1a1a1a',
           sw: 1.2
         })
+      },
+      {
+        id: 'flow-offpage',
+        name: 'Off-Page Connector',
+        group: 'Connectors',
+        preview: `<polygon points="18,8 42,8 42,22 30,32 18,22" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/>`,
+        create: (x, y) => createBox(x, y, 70, 60, 'Page 2\n[A]', 'offpage', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2,
+          fs: 11
+        })
       }
     ]
   },
@@ -1007,6 +1020,30 @@ export const DIAGRAM_TYPES = {
         create: (x, y) => createLifeline(x, y, 'Database', 360, {
           stroke: '#1a1a1a',
           fill: '#ffffff'
+        })
+      },
+      {
+        id: 'seq-activation',
+        name: 'Activation Bar',
+        group: 'Participants',
+        preview: `<line x1="30" y1="4" x2="30" y2="34" stroke="#1a1a1a" stroke-width="1.2" stroke-dasharray="3 2"/><rect x="25" y="10" width="10" height="18" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/>`,
+        create: (x, y) => createBox(x, y, 16, 120, '', 'rect', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'seq-destruction',
+        name: 'Destruction Marker (✕)',
+        group: 'Participants',
+        preview: `<line x1="30" y1="4" x2="30" y2="20" stroke="#1a1a1a" stroke-width="1.2" stroke-dasharray="3 2"/><path d="M22 22l16 16M38 22l-16 16" stroke="#1a1a1a" stroke-width="2"/>`,
+        create: (x, y) => createBox(x, y, 28, 28, '', 'destruction', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.5
         })
       },
       {
@@ -1645,6 +1682,17 @@ export const DIAGRAM_TYPES = {
         })
       },
       {
+        id: 'hl-cache',
+        name: 'Cache / In-Memory Store',
+        group: 'Storage & Query',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M13 16h6M13 13h6M13 19h4" stroke="#1a1a1a" stroke-width="1" stroke-linecap="round"/>`,
+        create: (x, y) => createBox(x, y, 180, 64, 'Redis Cache\nIn-memory key/value', 'cache-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a'
+        })
+      },
+      {
         id: 'hl-dashboard',
         name: 'Analytics / BI Dashboard',
         group: 'Presentation',
@@ -1673,6 +1721,16 @@ export const DIAGRAM_TYPES = {
         group: 'Boundaries',
         preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="none" stroke="#1a1a1a" stroke-width="1.2" stroke-dasharray="3 2"/><text x="10" y="15" font-size="6" font-weight="600" fill="#1a1a1a">ZONE</text>`,
         create: (x, y) => createZone(x, y, 520, 260, 'SYSTEM BOUNDARY · PLATFORM CORE')
+      },
+      {
+        id: 'hl-security-zone',
+        name: 'Security / Auth Perimeter',
+        group: 'Boundaries',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="none" stroke="#1a1a1a" stroke-width="1.2" stroke-dasharray="4 2"/><text x="10" y="15" font-size="6" font-weight="600" fill="#1a1a1a">SEC ZONE</text>`,
+        create: (x, y) => createZone(x, y, 520, 260, 'SECURE PERIMETER · DMZ / AUTH', {
+          stroke: 'rgba(26, 26, 26, 0.25)',
+          dash: 'dashed'
+        })
       }
     ]
   },
@@ -1725,11 +1783,57 @@ export const DIAGRAM_TYPES = {
         })
       },
       {
+        id: 'proc-parallel',
+        name: 'Parallel Gateway (AND)',
+        group: 'Gateways',
+        preview: `<polygon points="30,8 52,19 30,30 8,19" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><path d="M30 13v12M24 19h12" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round"/>`,
+        create: (x, y) => createBox(x, y, 70, 70, '', 'bpmn-gateway-and', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a'
+        })
+      },
+      {
+        id: 'proc-exclusive',
+        name: 'Exclusive Gateway (XOR)',
+        group: 'Gateways',
+        preview: `<polygon points="30,8 52,19 30,30 8,19" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><path d="M25 14l10 10M35 14l-10 10" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round"/>`,
+        create: (x, y) => createBox(x, y, 70, 70, '', 'bpmn-gateway-xor', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a'
+        })
+      },
+      {
         id: 'proc-start',
         name: 'Start Event',
         group: 'Events',
         preview: `<circle cx="30" cy="19" r="11" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.8"/><circle cx="30" cy="19" r="4" fill="#1a1a1a"/>`,
         create: (x, y) => createBox(x, y, 54, 54, 'Order\nReceived', 'bpmn-start', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          fs: 10
+        })
+      },
+      {
+        id: 'proc-intermediate',
+        name: 'Intermediate Event',
+        group: 'Events',
+        preview: `<circle cx="30" cy="19" r="13" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><circle cx="30" cy="19" r="10" fill="none" stroke="#1a1a1a" stroke-width="1.2"/>`,
+        create: (x, y) => createBox(x, y, 60, 60, 'Catch Event\nSignal / Msg', 'bpmn-intermediate', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          fs: 10
+        })
+      },
+      {
+        id: 'proc-timer',
+        name: 'Timer Catch Event',
+        group: 'Events',
+        preview: `<circle cx="30" cy="19" r="13" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><circle cx="30" cy="19" r="10" fill="none" stroke="#1a1a1a" stroke-width="1.2"/><path d="M30 13v6l4 3" stroke="#1a1a1a" stroke-width="1.2" stroke-linecap="round"/>`,
+        create: (x, y) => createBox(x, y, 60, 60, 'Wait Timer\n24 Hours', 'bpmn-timer', {
           stroke: '#1a1a1a',
           fill: '#ffffff',
           tc: '#1a1a1a',
