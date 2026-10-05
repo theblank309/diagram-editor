@@ -9,7 +9,8 @@ import {
   loadScene,
   setTool,
   showToast,
-  on
+  on,
+  emit
 } from './state.js';
 import { renderCanvas, openInlineEditor } from './canvas.js';
 import { sn } from './config.js';

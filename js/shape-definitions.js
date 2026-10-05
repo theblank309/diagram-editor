@@ -113,7 +113,602 @@ export const DIAGRAM_TYPES = {
     description: 'Cloud infrastructure, microservices, and system architecture diagrams',
     templateKey: 'Architecture',
     components: [
-      // Standard & Basic Shapes (for general purposes)
+      // 1. Networking
+      {
+        id: 'arch-vpc-box',
+        name: 'Amazon VPC',
+        group: 'Networking',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><rect x="13" y="13" width="6" height="6" rx="1" fill="none" stroke="#1a1a1a" stroke-width="0.9"/><circle cx="16" cy="16" r="1.2" fill="#1a1a1a"/>`,
+        create: (x, y) => createBox(x, y, 160, 64, 'Amazon VPC\nIsolated Cloud Network', 'vpc-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-route53',
+        name: 'Route 53',
+        group: 'Networking',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="16" cy="16" r="4.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><polygon points="16,13 18,16 16,19 14,16" fill="#1a1a1a"/>`,
+        create: (x, y) => createBox(x, y, 150, 60, 'Route 53\nGlobal DNS & Traffic', 'route53-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-cloudfront',
+        name: 'CloudFront',
+        group: 'Networking',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="16" cy="16" r="4.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><ellipse cx="16" cy="16" rx="2" ry="4.5" fill="none" stroke="#1a1a1a" stroke-width="0.8"/>`,
+        create: (x, y) => createBox(x, y, 160, 64, 'Amazon CloudFront\nGlobal Edge CDN', 'cloudfront-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-load-balancer',
+        name: 'Application Load Balancer (ALB)',
+        group: 'Networking',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="13" cy="16" r="1.5" fill="#1a1a1a"/><circle cx="19" cy="13" r="1.5" fill="#1a1a1a"/><circle cx="19" cy="19" r="1.5" fill="#1a1a1a"/><path d="M14,16 h2 q2,0 2,-3 h1 M16,16 q2,0 2,3 h1" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
+        create: (x, y) => createBox(x, y, 160, 60, 'Application Load Balancer\nAWS ALB · SSL Offload', 'alb-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-gateway',
+        name: 'API Gateway',
+        group: 'Networking',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M12,16 h8 M17,13 l3,3 -3,3" fill="none" stroke="#1a1a1a" stroke-width="1.2" stroke-linecap="round"/><line x1="12" y1="13" x2="12" y2="19" stroke="#1a1a1a" stroke-width="1.2"/>`,
+        create: (x, y) => createBox(x, y, 160, 64, 'Amazon API Gateway\nREST / WebSocket Ingress', 'gateway-box', {
+          fill: '#ffffff',
+          stroke: '#1a1a1a',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-nat',
+        name: 'NAT Gateway',
+        group: 'Networking',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="13" cy="16" r="2" fill="none" stroke="#1a1a1a"/><circle cx="19" cy="16" r="2" fill="none" stroke="#1a1a1a"/><path d="M14 15h4m-1-2l2 2-2 2" stroke="#1a1a1a" stroke-width="0.8"/>`,
+        create: (x, y) => createBox(x, y, 160, 60, 'NAT Gateway\nOutbound IPv4 Subnet Egress', 'nat-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-vpc-endpoint',
+        name: 'VPC Endpoint',
+        group: 'Networking',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="16" cy="16" r="4.5" fill="none" stroke="#1a1a1a" stroke-width="1" stroke-dasharray="2 1"/><circle cx="16" cy="16" r="2" fill="#1a1a1a"/>`,
+        create: (x, y) => createBox(x, y, 160, 60, 'VPC Endpoint\nAWS PrivateLink', 'vpc-endpoint-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-igw',
+        name: 'Internet Gateway',
+        group: 'Networking',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><rect x="12" y="12" width="8" height="8" rx="1" fill="none" stroke="#1a1a1a" stroke-width="0.8"/><line x1="14" y1="12" x2="14" y2="20" stroke="#1a1a1a" stroke-width="0.8"/><line x1="18" y1="12" x2="18" y2="20" stroke="#1a1a1a" stroke-width="0.8"/>`,
+        create: (x, y) => createBox(x, y, 160, 60, 'Internet Gateway\nVPC Ingress & Egress', 'igw-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-appsync',
+        name: 'Amazon AppSync (GraphQL)',
+        group: 'Networking',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><polygon points="16,11 20,13.5 20,18.5 16,21 12,18.5 12,13.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><circle cx="16" cy="16" r="1.5" fill="#1a1a1a"/>`,
+        create: (x, y) => createBox(x, y, 160, 64, 'Amazon AppSync\nGraphQL API · Real-time', 'appsync-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+
+      // 2. Compute
+      {
+        id: 'arch-ec2',
+        name: 'EC2',
+        group: 'Compute',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><rect x="13" y="13" width="6" height="6" rx="1" fill="none" stroke="#1a1a1a" stroke-width="1"/><line x1="14" y1="11" x2="14" y2="13" stroke="#1a1a1a"/><line x1="18" y1="11" x2="18" y2="13" stroke="#1a1a1a"/><line x1="14" y1="19" x2="14" y2="21" stroke="#1a1a1a"/><line x1="18" y1="19" x2="18" y2="21" stroke="#1a1a1a"/>`,
+        create: (x, y) => createBox(x, y, 160, 64, 'Amazon EC2\nLinux / Windows VM', 'ec2-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-lambda',
+        name: 'Lambda',
+        group: 'Compute',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><text x="16" y="20" font-size="10" font-weight="700" fill="#1a1a1a" text-anchor="middle">λ</text>`,
+        create: (x, y) => createBox(x, y, 160, 68, 'AWS Lambda\nServerless Function', 'lambda-box', {
+          fill: '#ffffff',
+          stroke: '#1a1a1a',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-ecs',
+        name: 'ECS',
+        group: 'Compute',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><polygon points="16,11 20,13 20,17 16,19 12,17 12,13" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
+        create: (x, y) => createBox(x, y, 160, 68, 'Amazon ECS Task\nElastic Container Service', 'ecs-box', {
+          fill: '#ffffff',
+          stroke: '#1a1a1a',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-eks',
+        name: 'EKS',
+        group: 'Compute',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="16" cy="16" r="4.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><circle cx="16" cy="16" r="1.5" fill="#1a1a1a"/><line x1="16" y1="10" x2="16" y2="22" stroke="#1a1a1a" stroke-width="1"/><line x1="11" y1="13" x2="21" y2="19" stroke="#1a1a1a" stroke-width="1"/>`,
+        create: (x, y) => createBox(x, y, 160, 68, 'Amazon EKS\nManaged Kubernetes', 'eks-box', {
+          fill: '#ffffff',
+          stroke: '#1a1a1a',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-fargate',
+        name: 'Fargate',
+        group: 'Compute',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><polygon points="16,11 20,13.5 20,18.5 16,21 12,18.5 12,13.5" fill="none" stroke="#1a1a1a" stroke-width="0.8" stroke-dasharray="2 1"/><path d="M17 12 l-2 4 h2 l-1 4 3 -5 h-2 z" fill="#1a1a1a"/>`,
+        create: (x, y) => createBox(x, y, 160, 68, 'AWS Fargate\nServerless Container Compute', 'fargate-box', {
+          fill: '#ffffff',
+          stroke: '#1a1a1a',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+
+      // 3. Storage
+      {
+        id: 'arch-storage',
+        name: 'S3',
+        group: 'Storage',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M13 13 h6 l-1 6 h-4 z" fill="none" stroke="#1a1a1a" stroke-width="1"/><ellipse cx="16" cy="13" rx="3" ry="1" fill="none" stroke="#1a1a1a" stroke-width="0.8"/>`,
+        create: (x, y) => createBox(x, y, 150, 65, 'Amazon S3\nSimple Storage Service', 's3-box', {
+          fill: '#ffffff',
+          stroke: '#1a1a1a',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-ebs',
+        name: 'EBS',
+        group: 'Storage',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><rect x="12" y="12" width="8" height="2.5" rx="0.5" fill="none" stroke="#1a1a1a" stroke-width="0.8"/><rect x="12" y="15" width="8" height="2.5" rx="0.5" fill="none" stroke="#1a1a1a" stroke-width="0.8"/><rect x="12" y="18" width="8" height="2.5" rx="0.5" fill="none" stroke="#1a1a1a" stroke-width="0.8"/>`,
+        create: (x, y) => createBox(x, y, 150, 65, 'Amazon EBS\nElastic Block Store Volume', 'ebs-box', {
+          fill: '#ffffff',
+          stroke: '#1a1a1a',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-efs',
+        name: 'EFS',
+        group: 'Storage',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M12 12 h3 l1.5 1.5 h4.5 a1 1 0 0 1 1 1 v5 a1 1 0 0 1 -1 1 h-9 a1 1 0 0 1 -1 -1 z" fill="none" stroke="#1a1a1a" stroke-width="0.9"/>`,
+        create: (x, y) => createBox(x, y, 150, 65, 'Amazon EFS\nElastic File System (NFS)', 'efs-box', {
+          fill: '#ffffff',
+          stroke: '#1a1a1a',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+
+      // 4. Databases
+      {
+        id: 'arch-rds',
+        name: 'RDS',
+        group: 'Databases',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M12 13a3 1.5 0 0 1 6 0v5a3 1.5 0 0 1 -6 0z" fill="none" stroke="#1a1a1a" stroke-width="1"/><path d="M17 15a2 1 0 0 1 4 0v4a2 1 0 0 1 -4 0z" fill="none" stroke="#1a1a1a" stroke-width="0.8"/>`,
+        create: (x, y) => createBox(x, y, 160, 70, 'Amazon RDS\nPostgreSQL / MySQL Multi-AZ', 'rds-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-aurora',
+        name: 'Aurora',
+        group: 'Databases',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M12 13a3 1.5 0 0 1 6 0v5a3 1.5 0 0 1 -6 0z" fill="none" stroke="#1a1a1a" stroke-width="0.9"/><path d="M19 12 l-2 4 h2 l-1.5 4 3.5 -5 h-2 z" fill="#1a1a1a"/>`,
+        create: (x, y) => createBox(x, y, 160, 70, 'Amazon Aurora\nServerless Distributed DB', 'aurora-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-dynamodb',
+        name: 'DynamoDB',
+        group: 'Databases',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><rect x="12" y="12" width="8" height="2" rx="0.5" fill="#1a1a1a"/><rect x="12" y="15" width="8" height="2" rx="0.5" fill="#1a1a1a"/><rect x="12" y="18" width="8" height="2" rx="0.5" fill="#1a1a1a"/>`,
+        create: (x, y) => createBox(x, y, 160, 70, 'Amazon DynamoDB\nNoSQL Key-Value Store', 'dynamo-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-cache',
+        name: 'ElastiCache',
+        group: 'Databases',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M17,11 l-3,5 h3 l-1.5,5 5,-6 h-3.5 z" fill="#1a1a1a"/>`,
+        create: (x, y) => createBox(x, y, 150, 70, 'Amazon ElastiCache\nRedis / Memcached In-Memory', 'elasticache-box', {
+          fill: '#ffffff',
+          stroke: '#1a1a1a',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-opensearch',
+        name: 'OpenSearch Service',
+        group: 'Databases',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="15" cy="15" r="3.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><line x1="18" y1="18" x2="21" y2="21" stroke="#1a1a1a" stroke-width="1.2"/>`,
+        create: (x, y) => createBox(x, y, 160, 68, 'Amazon OpenSearch\nSearch & Vector Analytics', 'opensearch-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-database',
+        name: 'Database (Generic Cylinder)',
+        group: 'Databases',
+        preview: `<path d="M12 12a18 5 0 0 1 36 0v16a18 5 0 0 1 -36 0z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><path d="M12 12a18 5 0 0 0 36 0" fill="none" stroke="#1a1a1a" stroke-width="1.2"/>`,
+        create: (x, y) => createBox(x, y, 160, 75, 'Database\nGeneric Database', 'cyl', {
+          fill: '#ffffff',
+          stroke: '#1a1a1a',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-redshift',
+        name: 'Amazon Redshift',
+        group: 'Databases',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><rect x="12" y="12" width="3.5" height="3" rx="0.5" fill="#1a1a1a"/><rect x="17" y="12" width="3.5" height="3" rx="0.5" fill="#1a1a1a"/><rect x="12" y="17" width="3.5" height="3" rx="0.5" fill="#1a1a1a"/><rect x="17" y="17" width="3.5" height="3" rx="0.5" fill="#1a1a1a"/>`,
+        create: (x, y) => createBox(x, y, 160, 68, 'Amazon Redshift\nServerless Data Warehouse', 'warehouse-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-glue',
+        name: 'AWS Glue (ETL)',
+        group: 'Databases',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><polygon points="12,12 20,12 18,17 18,20 15,19 15,17" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
+        create: (x, y) => createBox(x, y, 160, 64, 'AWS Glue ETL\nData Catalog & Pipeline', 'etl-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+
+      // 5. Security
+      {
+        id: 'arch-iam',
+        name: 'IAM',
+        group: 'Security',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="16" cy="14" r="2.5" fill="none" stroke="#1a1a1a" stroke-width="0.9"/><path d="M13 20 c0 -2 1.5 -3 3 -3 s3 1 3 3" fill="none" stroke="#1a1a1a" stroke-width="0.9"/><circle cx="19" cy="18" r="1" fill="#1a1a1a"/>`,
+        create: (x, y) => createBox(x, y, 160, 64, 'AWS IAM\nIdentity & Access Management', 'iam-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-kms',
+        name: 'KMS',
+        group: 'Security',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><rect x="13" y="14" width="7" height="6" rx="1" fill="none" stroke="#1a1a1a" stroke-width="1"/><path d="M14.5 14v-2.5a2 2 0 0 1 4 0v2.5" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
+        create: (x, y) => createBox(x, y, 160, 64, 'AWS KMS\nKey Management Service', 'kms-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-secrets',
+        name: 'Secrets Manager',
+        group: 'Security',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="16" cy="16" r="4.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><circle cx="16" cy="16" r="1.5" fill="none" stroke="#1a1a1a" stroke-width="0.8"/><line x1="16" y1="11.5" x2="16" y2="13" stroke="#1a1a1a" stroke-width="0.9"/><line x1="16" y1="19" x2="16" y2="20.5" stroke="#1a1a1a" stroke-width="0.9"/>`,
+        create: (x, y) => createBox(x, y, 160, 64, 'AWS Secrets Manager\nRotated Credentials & Keys', 'secrets-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-waf',
+        name: 'WAF',
+        group: 'Security',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M13 13 h6 l1.5 2 v3 c0 3 -3.5 5 -4.5 5 c-1 0 -4.5 -2 -4.5 -5 v-3 z" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
+        create: (x, y) => createBox(x, y, 150, 64, 'AWS WAF\nWeb Application Firewall', 'waf-box', {
+          fill: '#ffffff',
+          stroke: '#1a1a1a',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-shield',
+        name: 'Shield',
+        group: 'Security',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M13 12 h6 l1.5 2.5 c0 4 -3.5 6.5 -4.5 7.5 c-1 -1 -4.5 -3.5 -4.5 -7.5 z" fill="none" stroke="#1a1a1a" stroke-width="1"/><path d="M16 13 l-1 3 h1.5 l-1 3 2.5 -3.5 h-1.5 z" fill="#1a1a1a"/>`,
+        create: (x, y) => createBox(x, y, 150, 64, 'AWS Shield\nDDoS Protection Service', 'shield-box', {
+          fill: '#ffffff',
+          stroke: '#1a1a1a',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-cognito',
+        name: 'Cognito',
+        group: 'Security',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="15" cy="14" r="2" fill="none" stroke="#1a1a1a" stroke-width="0.8"/><circle cx="19" cy="14" r="1.8" fill="none" stroke="#1a1a1a" stroke-width="0.8"/><path d="M12 20 c0 -1.5 1.5 -2.5 3 -2.5 s3 1 3 2.5" fill="none" stroke="#1a1a1a" stroke-width="0.8"/>`,
+        create: (x, y) => createBox(x, y, 160, 64, 'Amazon Cognito\nUser Pools & Identity Pools', 'cognito-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-acm',
+        name: 'AWS Certificate Manager (ACM)',
+        group: 'Security',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><rect x="12" y="12" width="8" height="6.5" rx="1" fill="none" stroke="#1a1a1a" stroke-width="0.8"/><circle cx="16" cy="19" r="1.5" fill="none" stroke="#1a1a1a" stroke-width="0.8"/>`,
+        create: (x, y) => createBox(x, y, 160, 64, 'AWS Certificate Manager\nSSL/TLS Certificates (ACM)', 'acm-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+
+      // 6. Messaging / Integration
+      {
+        id: 'arch-sqs',
+        name: 'SQS',
+        group: 'Messaging / Integration',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><rect x="12" y="13" width="2" height="6" rx="0.5" fill="none" stroke="#1a1a1a" stroke-width="0.8"/><rect x="15" y="13" width="2" height="6" rx="0.5" fill="none" stroke="#1a1a1a" stroke-width="0.8"/><rect x="18" y="13" width="2" height="6" rx="0.5" fill="none" stroke="#1a1a1a" stroke-width="0.8"/>`,
+        create: (x, y) => createBox(x, y, 160, 60, 'Amazon SQS\nStandard / FIFO Queue', 'sqs-box', {
+          fill: '#ffffff',
+          stroke: '#1a1a1a',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-sns',
+        name: 'SNS',
+        group: 'Messaging / Integration',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><polygon points="13,14 17,12 17,20 13,18" fill="#1a1a1a"/><path d="M18 14a2.5 2.5 0 0 1 0 4m2-5a4.5 4.5 0 0 1 0 6" fill="none" stroke="#1a1a1a" stroke-width="0.8"/>`,
+        create: (x, y) => createBox(x, y, 160, 60, 'Amazon SNS\nPub/Sub Topic Fan-out', 'sns-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-eventbridge',
+        name: 'EventBridge',
+        group: 'Messaging / Integration',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="14" cy="16" r="2" fill="#1a1a1a"/><path d="M17 13 a4 4 0 0 1 0 6 M19 11 a7 7 0 0 1 0 10" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
+        create: (x, y) => createBox(x, y, 160, 60, 'Amazon EventBridge\nEvent-Driven Architecture', 'eventbridge-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-step-functions',
+        name: 'Step Functions',
+        group: 'Messaging / Integration',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="13" cy="13" r="1.5" fill="#1a1a1a"/><circle cx="19" cy="13" r="1.5" fill="#1a1a1a"/><circle cx="16" cy="19" r="1.5" fill="#1a1a1a"/><path d="M13,14 v2 h3 v2 M19,14 v2 h-3" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
+        create: (x, y) => createBox(x, y, 170, 70, 'AWS Step Functions\nServerless State Machine', 'stepfunc-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-amazonmq',
+        name: 'Amazon MQ',
+        group: 'Messaging / Integration',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="13" cy="14" r="1.5" fill="#1a1a1a"/><circle cx="13" cy="18" r="1.5" fill="#1a1a1a"/><circle cx="19" cy="16" r="1.8" fill="none" stroke="#1a1a1a" stroke-width="0.9"/>`,
+        create: (x, y) => createBox(x, y, 160, 60, 'Amazon MQ\nActiveMQ / RabbitMQ Broker', 'amazonmq-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-kinesis',
+        name: 'Amazon Kinesis',
+        group: 'Messaging / Integration',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M12 13h5l2.5 2-2.5 2h-5l2.5-2z" fill="none" stroke="#1a1a1a" stroke-width="0.9"/><path d="M12 17h5l2.5 2-2.5 2h-5l2.5-2z" fill="none" stroke="#1a1a1a" stroke-width="0.9"/>`,
+        create: (x, y) => createBox(x, y, 160, 64, 'Amazon Kinesis\nStreaming Real-Time Data', 'stream-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+
+      // 7. Monitoring
+      {
+        id: 'arch-cloudwatch',
+        name: 'CloudWatch',
+        group: 'Monitoring',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M12 17 h2 l1.5 -4 l2 7 l2 -5 l1.5 2 h2" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
+        create: (x, y) => createBox(x, y, 160, 64, 'Amazon CloudWatch\nMetrics, Logs & Alarms', 'cloudwatch-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-cloudtrail',
+        name: 'CloudTrail',
+        group: 'Monitoring',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><ellipse cx="15" cy="15" rx="1.5" ry="2.5" fill="#1a1a1a"/><ellipse cx="18" cy="17" rx="1.5" ry="2.5" fill="#1a1a1a"/>`,
+        create: (x, y) => createBox(x, y, 160, 64, 'AWS CloudTrail\nGovernance & Audit Logging', 'cloudtrail-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-xray',
+        name: 'AWS X-Ray',
+        group: 'Monitoring',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="13" cy="16" r="1.5" fill="#1a1a1a"/><circle cx="16" cy="13" r="1.5" fill="#1a1a1a"/><circle cx="16" cy="19" r="1.5" fill="#1a1a1a"/><circle cx="19" cy="16" r="1.5" fill="#1a1a1a"/><line x1="13" y1="16" x2="16" y2="13" stroke="#1a1a1a" stroke-width="0.8"/><line x1="13" y1="16" x2="16" y2="19" stroke="#1a1a1a" stroke-width="0.8"/><line x1="16" y1="13" x2="19" y2="16" stroke="#1a1a1a" stroke-width="0.8"/><line x1="16" y1="19" x2="19" y2="16" stroke="#1a1a1a" stroke-width="0.8"/>`,
+        create: (x, y) => createBox(x, y, 160, 64, 'AWS X-Ray\nDistributed Tracing & Service Map', 'xray-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+
+      // 8. GenAI & Intelligence
+      {
+        id: 'arch-bedrock-agent',
+        name: 'Bedrock AgentCore',
+        group: 'GenAI & Intelligence',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="13" cy="13" r="1.5" fill="#1a1a1a"/><circle cx="19" cy="13" r="1.5" fill="#1a1a1a"/><circle cx="16" cy="18" r="1.8" fill="#1a1a1a"/><line x1="13" y1="13" x2="16" y2="18" stroke="#1a1a1a" stroke-width="0.8"/><line x1="19" y1="13" x2="16" y2="18" stroke="#1a1a1a" stroke-width="0.8"/>`,
+        create: (x, y) => createBox(x, y, 180, 72, 'Bedrock AgentCore\nOrchestration & Action Groups', 'agentcore-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-bedrock',
+        name: 'Amazon Bedrock (LLM)',
+        group: 'GenAI & Intelligence',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M16,11 Q16,15 20,15 Q16,15 16,19 Q16,15 12,15 Q16,15 16,11" fill="#1a1a1a"/>`,
+        create: (x, y) => createBox(x, y, 170, 68, 'Amazon Bedrock\nClaude 3.5 Sonnet LLM', 'ai-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-sagemaker',
+        name: 'Amazon SageMaker (ML)',
+        group: 'GenAI & Intelligence',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="16" cy="16" r="4.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><polygon points="16,12 19,16 16,20 13,16" fill="#1a1a1a" fill-opacity="0.2" stroke="#1a1a1a" stroke-width="0.8"/>`,
+        create: (x, y) => createBox(x, y, 170, 68, 'Amazon SageMaker\nModel Training & Endpoint', 'sagemaker-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+
+      // 9. Clients & DevOps
+      {
+        id: 'arch-client',
+        name: 'Web / Mobile Client',
+        group: 'Clients & DevOps',
+        preview: `<rect x="10" y="8" width="40" height="22" rx="2" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><path d="M22 30h16 M30 30v-4" stroke="#1a1a1a" stroke-width="1.2"/>`,
+        create: (x, y) => createBox(x, y, 140, 64, 'Web Client\nReact / Next.js SPA', 'client', {
+          fill: '#ffffff',
+          stroke: '#1a1a1a',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-cicd',
+        name: 'CI/CD Pipeline',
+        group: 'Clients & DevOps',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="14" cy="16" r="2.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><circle cx="19" cy="16" r="2.5" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
+        create: (x, y) => createBox(x, y, 160, 64, 'CI/CD Pipeline\nCodePipeline / GitHub Actions', 'cicd-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-ssm',
+        name: 'AWS Systems Manager',
+        group: 'Clients & DevOps',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><line x1="12" y1="14" x2="20" y2="14" stroke="#1a1a1a"/><line x1="12" y1="18" x2="20" y2="18" stroke="#1a1a1a"/><circle cx="14" cy="14" r="1.5" fill="#1a1a1a"/><circle cx="18" cy="18" r="1.5" fill="#1a1a1a"/>`,
+        create: (x, y) => createBox(x, y, 160, 64, 'Systems Manager\nParameter Store & Config', 'ssm-box', {
+          stroke: '#1a1a1a',
+          fill: '#ffffff',
+          tc: '#1a1a1a',
+          sw: 1.2
+        })
+      },
+      {
+        id: 'arch-external',
+        name: 'External 3rd-Party API',
+        group: 'Clients & DevOps',
+        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#5a5a5a" stroke-width="1.2" stroke-dasharray="4 2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#5a5a5a" fill-opacity="0.08"/><path d="M14 17 a2.5 2.5 0 0 1 4 -2 a2 2 0 0 1 3 2 z" fill="none" stroke="#5a5a5a" stroke-width="0.8"/>`,
+        create: (x, y) => createBox(x, y, 160, 64, 'External SaaS API\nStripe / GitHub API', 'external-box', {
+          dash: '4 3',
+          stroke: '#5a5a5a',
+          fill: '#ffffff',
+          tc: '#5a5a5a',
+          sw: 1.0
+        })
+      },
+
+      // 10. Standard & Basic Shapes (for general purposes)
       {
         id: 'arch-rect',
         name: 'Rectangle (Generic)',
@@ -156,429 +751,6 @@ export const DIAGRAM_TYPES = {
           fill: 'rgba(26, 26, 26, 0.02)',
           stroke: 'rgba(26, 26, 26, 0.12)',
           tc: 'rgba(26, 26, 26, 0.55)'
-        })
-      },
-
-      // Compute & Orchestration (AWS)
-      {
-        id: 'arch-lambda',
-        name: 'AWS Lambda',
-        group: 'Compute & Orchestration',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><text x="16" y="20" font-size="10" font-weight="700" fill="#1a1a1a" text-anchor="middle">λ</text>`,
-        create: (x, y) => createBox(x, y, 160, 68, 'AWS Lambda\nNode.js 20.x · Serverless', 'lambda-box', {
-          fill: '#ffffff',
-          stroke: '#1a1a1a',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-      {
-        id: 'arch-ecs',
-        name: 'Amazon ECS / Fargate',
-        group: 'Compute & Orchestration',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><polygon points="16,11 20,13 20,17 16,19 12,17 12,13" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
-        create: (x, y) => createBox(x, y, 160, 68, 'Amazon ECS Task\nFargate Container', 'ecs-box', {
-          fill: '#ffffff',
-          stroke: '#1a1a1a',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-      {
-        id: 'arch-eks',
-        name: 'Amazon EKS (Kubernetes)',
-        group: 'Compute & Orchestration',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="16" cy="16" r="4.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><circle cx="16" cy="16" r="1.5" fill="#1a1a1a"/><line x1="16" y1="10" x2="16" y2="22" stroke="#1a1a1a" stroke-width="1"/><line x1="11" y1="13" x2="21" y2="19" stroke="#1a1a1a" stroke-width="1"/>`,
-        create: (x, y) => createBox(x, y, 160, 68, 'Amazon EKS\nManaged Kubernetes', 'eks-box', {
-          fill: '#ffffff',
-          stroke: '#1a1a1a',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-      {
-        id: 'arch-step-functions',
-        name: 'AWS Step Functions',
-        group: 'Compute & Orchestration',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="13" cy="13" r="1.5" fill="#1a1a1a"/><circle cx="19" cy="13" r="1.5" fill="#1a1a1a"/><circle cx="16" cy="19" r="1.5" fill="#1a1a1a"/><path d="M13,14 v2 h3 v2 M19,14 v2 h-3" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
-        create: (x, y) => createBox(x, y, 170, 70, 'Step Functions\nServerless State Machine', 'stepfunc-box', {
-          stroke: '#1a1a1a',
-          fill: '#ffffff',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-      {
-        id: 'arch-ec2',
-        name: 'Amazon EC2 Instance',
-        group: 'Compute & Orchestration',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><rect x="13" y="13" width="6" height="6" rx="1" fill="none" stroke="#1a1a1a" stroke-width="1"/><line x1="14" y1="11" x2="14" y2="13" stroke="#1a1a1a"/><line x1="18" y1="11" x2="18" y2="13" stroke="#1a1a1a"/><line x1="14" y1="19" x2="14" y2="21" stroke="#1a1a1a"/><line x1="18" y1="19" x2="18" y2="21" stroke="#1a1a1a"/>`,
-        create: (x, y) => createBox(x, y, 160, 64, 'Amazon EC2\nt4g.xlarge Linux VM', 'ec2-box', {
-          stroke: '#1a1a1a',
-          fill: '#ffffff',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-
-      // GenAI & Intelligence (AWS)
-      {
-        id: 'arch-bedrock-agent',
-        name: 'Bedrock AgentCore',
-        group: 'GenAI & Intelligence',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="13" cy="13" r="1.5" fill="#1a1a1a"/><circle cx="19" cy="13" r="1.5" fill="#1a1a1a"/><circle cx="16" cy="18" r="1.8" fill="#1a1a1a"/><line x1="13" y1="13" x2="16" y2="18" stroke="#1a1a1a" stroke-width="0.8"/><line x1="19" y1="13" x2="16" y2="18" stroke="#1a1a1a" stroke-width="0.8"/>`,
-        create: (x, y) => createBox(x, y, 180, 72, 'Bedrock AgentCore\nOrchestration & Action Groups', 'agentcore-box', {
-          stroke: '#1a1a1a',
-          fill: '#ffffff',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-      {
-        id: 'arch-bedrock',
-        name: 'Amazon Bedrock (LLM)',
-        group: 'GenAI & Intelligence',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M16,11 Q16,15 20,15 Q16,15 16,19 Q16,15 12,15 Q16,15 16,11" fill="#1a1a1a"/>`,
-        create: (x, y) => createBox(x, y, 170, 68, 'Amazon Bedrock\nClaude 3.5 Sonnet LLM', 'ai-box', {
-          stroke: '#1a1a1a',
-          fill: '#ffffff',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-      {
-        id: 'arch-sagemaker',
-        name: 'Amazon SageMaker (ML)',
-        group: 'GenAI & Intelligence',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="16" cy="16" r="4.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><polygon points="16,12 19,16 16,20 13,16" fill="#1a1a1a" fill-opacity="0.2" stroke="#1a1a1a" stroke-width="0.8"/>`,
-        create: (x, y) => createBox(x, y, 170, 68, 'Amazon SageMaker\nModel Training & Endpoint', 'sagemaker-box', {
-          stroke: '#1a1a1a',
-          fill: '#ffffff',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-
-      // Networking & Edge (AWS)
-      {
-        id: 'arch-gateway',
-        name: 'Amazon API Gateway',
-        group: 'Networking & Edge',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M12,16 h8 M17,13 l3,3 -3,3" fill="none" stroke="#1a1a1a" stroke-width="1.2" stroke-linecap="round"/><line x1="12" y1="13" x2="12" y2="19" stroke="#1a1a1a" stroke-width="1.2"/>`,
-        create: (x, y) => createBox(x, y, 160, 64, 'Amazon API Gateway\nREST / WebSocket Ingress', 'gateway-box', {
-          fill: '#ffffff',
-          stroke: '#1a1a1a',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-      {
-        id: 'arch-appsync',
-        name: 'Amazon AppSync (GraphQL)',
-        group: 'Networking & Edge',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><polygon points="16,11 20,13.5 20,18.5 16,21 12,18.5 12,13.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><circle cx="16" cy="16" r="1.5" fill="#1a1a1a"/>`,
-        create: (x, y) => createBox(x, y, 160, 64, 'Amazon AppSync\nGraphQL API · Real-time', 'appsync-box', {
-          stroke: '#1a1a1a',
-          fill: '#ffffff',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-      {
-        id: 'arch-cloudfront',
-        name: 'Amazon CloudFront (CDN)',
-        group: 'Networking & Edge',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="16" cy="16" r="4.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><ellipse cx="16" cy="16" rx="2" ry="4.5" fill="none" stroke="#1a1a1a" stroke-width="0.8"/>`,
-        create: (x, y) => createBox(x, y, 160, 64, 'Amazon CloudFront\nGlobal Edge CDN', 'cloudfront-box', {
-          stroke: '#1a1a1a',
-          fill: '#ffffff',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-      {
-        id: 'arch-load-balancer',
-        name: 'Load Balancer (ALB)',
-        group: 'Networking & Edge',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="13" cy="16" r="1.5" fill="#1a1a1a"/><circle cx="19" cy="13" r="1.5" fill="#1a1a1a"/><circle cx="19" cy="19" r="1.5" fill="#1a1a1a"/><path d="M14,16 h2 q2,0 2,-3 h1 M16,16 q2,0 2,3 h1" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
-        create: (x, y) => createBox(x, y, 160, 60, 'Application Load Balancer\nAWS ALB · SSL Termination', 'alb-box', {
-          stroke: '#1a1a1a',
-          fill: '#ffffff',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-      {
-        id: 'arch-route53',
-        name: 'Amazon Route 53 (DNS)',
-        group: 'Networking & Edge',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="16" cy="16" r="4.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><polygon points="16,13 18,16 16,19 14,16" fill="#1a1a1a"/>`,
-        create: (x, y) => createBox(x, y, 150, 60, 'Route 53\nGlobal DNS & Traffic', 'dns-box', {
-          stroke: '#1a1a1a',
-          fill: '#ffffff',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-      {
-        id: 'arch-nat',
-        name: 'NAT / Internet Gateway',
-        group: 'Networking & Edge',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="13" cy="16" r="2" fill="none" stroke="#1a1a1a"/><circle cx="19" cy="16" r="2" fill="none" stroke="#1a1a1a"/><path d="M14 15h4m-1-2l2 2-2 2" stroke="#1a1a1a" stroke-width="0.8"/>`,
-        create: (x, y) => createBox(x, y, 160, 60, 'NAT Gateway\nPrivate Egress & IGW', 'nat-box', {
-          stroke: '#1a1a1a',
-          fill: '#ffffff',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-
-      // Storage & Database (AWS)
-      {
-        id: 'arch-dynamodb',
-        name: 'Amazon DynamoDB (NoSQL)',
-        group: 'Storage & Database',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><rect x="12" y="12" width="8" height="2" rx="0.5" fill="#1a1a1a"/><rect x="12" y="15" width="8" height="2" rx="0.5" fill="#1a1a1a"/><rect x="12" y="18" width="8" height="2" rx="0.5" fill="#1a1a1a"/>`,
-        create: (x, y) => createBox(x, y, 160, 70, 'Amazon DynamoDB\nNoSQL · Single-digit ms', 'dynamo-box', {
-          stroke: '#1a1a1a',
-          fill: '#ffffff',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-      {
-        id: 'arch-rds',
-        name: 'Amazon Aurora / RDS',
-        group: 'Storage & Database',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M12 13a3 1.5 0 0 1 6 0v5a3 1.5 0 0 1 -6 0z" fill="none" stroke="#1a1a1a" stroke-width="1"/><path d="M17 15a2 1 0 0 1 4 0v4a2 1 0 0 1 -4 0z" fill="none" stroke="#1a1a1a" stroke-width="0.8"/>`,
-        create: (x, y) => createBox(x, y, 160, 70, 'Amazon Aurora RDS\nPostgreSQL Multi-AZ', 'rds-box', {
-          stroke: '#1a1a1a',
-          fill: '#ffffff',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-      {
-        id: 'arch-database',
-        name: 'Database / Storage',
-        group: 'Storage & Database',
-        preview: `<path d="M12 12a18 5 0 0 1 36 0v16a18 5 0 0 1 -36 0z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><path d="M12 12a18 5 0 0 0 36 0" fill="none" stroke="#1a1a1a" stroke-width="1.2"/>`,
-        create: (x, y) => createBox(x, y, 160, 75, 'Database\nPostgreSQL / DynamoDB', 'cyl', {
-          fill: '#ffffff',
-          stroke: '#1a1a1a',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-      {
-        id: 'arch-storage',
-        name: 'Amazon S3 (Bucket)',
-        group: 'Storage & Database',
-        preview: `<path d="M10 11h40v18a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2V11z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><path d="M8 11h44" stroke="#1a1a1a" stroke-width="1.5"/>`,
-        create: (x, y) => createBox(x, y, 150, 65, 'Amazon S3 Bucket\nStatic Assets / Objects', 'storage', {
-          fill: '#ffffff',
-          stroke: '#1a1a1a',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-      {
-        id: 'arch-cache',
-        name: 'Amazon ElastiCache',
-        group: 'Storage & Database',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M17,11 l-3,5 h3 l-1.5,5 5,-6 h-3.5 z" fill="#1a1a1a"/>`,
-        create: (x, y) => createBox(x, y, 150, 70, 'ElastiCache Redis\nIn-memory key/value', 'cache-box', {
-          fill: '#ffffff',
-          stroke: '#1a1a1a',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-      {
-        id: 'arch-opensearch',
-        name: 'Amazon OpenSearch',
-        group: 'Storage & Database',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="15" cy="15" r="3.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><line x1="18" y1="18" x2="21" y2="21" stroke="#1a1a1a" stroke-width="1.2"/>`,
-        create: (x, y) => createBox(x, y, 160, 68, 'Amazon OpenSearch\nVector DB & Search', 'search-box', {
-          stroke: '#1a1a1a',
-          fill: '#ffffff',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-      {
-        id: 'arch-redshift',
-        name: 'Amazon Redshift / Athena',
-        group: 'Storage & Database',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><rect x="12" y="12" width="3.5" height="3" rx="0.5" fill="#1a1a1a"/><rect x="17" y="12" width="3.5" height="3" rx="0.5" fill="#1a1a1a"/><rect x="12" y="17" width="3.5" height="3" rx="0.5" fill="#1a1a1a"/><rect x="17" y="17" width="3.5" height="3" rx="0.5" fill="#1a1a1a"/>`,
-        create: (x, y) => createBox(x, y, 160, 68, 'Amazon Redshift\nServerless Data Warehouse', 'warehouse-box', {
-          stroke: '#1a1a1a',
-          fill: '#ffffff',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-      {
-        id: 'arch-glue',
-        name: 'AWS Glue (ETL)',
-        group: 'Storage & Database',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><polygon points="12,12 20,12 18,17 18,20 15,19 15,17" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
-        create: (x, y) => createBox(x, y, 160, 64, 'AWS Glue ETL\nData Catalog & Pipeline', 'etl-box', {
-          stroke: '#1a1a1a',
-          fill: '#ffffff',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-
-      // Integration & Messaging (AWS)
-      {
-        id: 'arch-sqs',
-        name: 'Amazon SQS (Queue)',
-        group: 'Integration & Messaging',
-        preview: `<rect x="6" y="9" width="48" height="20" rx="10" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><line x1="22" y1="9" x2="22" y2="29" stroke="#1a1a1a" stroke-width="1"/><line x1="30" y1="9" x2="30" y2="29" stroke="#1a1a1a" stroke-width="1"/>`,
-        create: (x, y) => createBox(x, y, 160, 60, 'Amazon SQS\nFIFO Queue · DLQ', 'queue', {
-          fill: '#ffffff',
-          stroke: '#1a1a1a',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-      {
-        id: 'arch-sns',
-        name: 'Amazon SNS (Pub/Sub)',
-        group: 'Integration & Messaging',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><polygon points="13,14 17,12 17,20 13,18" fill="#1a1a1a"/><path d="M18 14a2.5 2.5 0 0 1 0 4m2-5a4.5 4.5 0 0 1 0 6" fill="none" stroke="#1a1a1a" stroke-width="0.8"/>`,
-        create: (x, y) => createBox(x, y, 160, 60, 'Amazon SNS\nPub/Sub Topic Fan-out', 'sns-box', {
-          stroke: '#1a1a1a',
-          fill: '#ffffff',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-      {
-        id: 'arch-kinesis',
-        name: 'Amazon Kinesis / MSK',
-        group: 'Integration & Messaging',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M12 13h5l2.5 2-2.5 2h-5l2.5-2z" fill="none" stroke="#1a1a1a" stroke-width="0.9"/><path d="M12 17h5l2.5 2-2.5 2h-5l2.5-2z" fill="none" stroke="#1a1a1a" stroke-width="0.9"/>`,
-        create: (x, y) => createBox(x, y, 160, 64, 'Amazon Kinesis\nStreaming Shards · MSK', 'stream-box', {
-          stroke: '#1a1a1a',
-          fill: '#ffffff',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-      {
-        id: 'arch-eventbridge',
-        name: 'EventBridge / SNS',
-        group: 'Integration & Messaging',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="14" cy="16" r="2" fill="#1a1a1a"/><path d="M17 13 a4 4 0 0 1 0 6 M19 11 a7 7 0 0 1 0 10" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
-        create: (x, y) => createBox(x, y, 160, 60, 'Amazon EventBridge\nEvent Bus & SNS Topics', 'eventbridge-box', {
-          stroke: '#1a1a1a',
-          fill: '#ffffff',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-
-      // Security & Observability (AWS)
-      {
-        id: 'arch-auth',
-        name: 'Cognito / IAM (Auth)',
-        group: 'Security & Governance',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="15" cy="15" r="2.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><path d="M15 17.5 v4 M15 19.5 h2" stroke="#1a1a1a" stroke-width="1"/>`,
-        create: (x, y) => createBox(x, y, 160, 64, 'AWS Cognito / IAM\nUser Pool & JWT Tokens', 'auth-box', {
-          stroke: '#1a1a1a',
-          fill: '#ffffff',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-      {
-        id: 'arch-kms',
-        name: 'AWS KMS & Secrets',
-        group: 'Security & Governance',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><rect x="13" y="14" width="7" height="6" rx="1" fill="none" stroke="#1a1a1a" stroke-width="1"/><path d="M14.5 14v-2.5a2 2 0 0 1 4 0v2.5" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
-        create: (x, y) => createBox(x, y, 160, 64, 'AWS KMS / Secrets\nEnvelope Encryption', 'kms-box', {
-          stroke: '#1a1a1a',
-          fill: '#ffffff',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-      {
-        id: 'arch-waf',
-        name: 'AWS WAF Shield',
-        group: 'Security & Governance',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M13 13 h6 l1.5 2 v3 c0 3 -3.5 5 -4.5 5 c-1 0 -4.5 -2 -4.5 -5 v-3 z" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
-        create: (x, y) => createBox(x, y, 150, 64, 'AWS WAF Shield\nRate Limiting & DDoS', 'waf-box', {
-          fill: '#ffffff',
-          stroke: '#1a1a1a',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-      {
-        id: 'arch-cloudwatch',
-        name: 'Amazon CloudWatch',
-        group: 'Security & Governance',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M12 17 h2 l1.5 -4 l2 7 l2 -5 l1.5 2 h2" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
-        create: (x, y) => createBox(x, y, 160, 64, 'Amazon CloudWatch\nAlarms, Metrics & Logs', 'cloudwatch-box', {
-          stroke: '#1a1a1a',
-          fill: '#ffffff',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-      {
-        id: 'arch-ssm',
-        name: 'AWS Systems Manager',
-        group: 'Security & Governance',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><line x1="12" y1="14" x2="20" y2="14" stroke="#1a1a1a"/><line x1="12" y1="18" x2="20" y2="18" stroke="#1a1a1a"/><circle cx="14" cy="14" r="1.5" fill="#1a1a1a"/><circle cx="18" cy="18" r="1.5" fill="#1a1a1a"/>`,
-        create: (x, y) => createBox(x, y, 160, 64, 'Systems Manager\nParameter Store & Config', 'ssm-box', {
-          stroke: '#1a1a1a',
-          fill: '#ffffff',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-
-      // Clients & DevOps
-      {
-        id: 'arch-client',
-        name: 'Web / Mobile Client',
-        group: 'Clients & 3rd Party',
-        preview: `<rect x="10" y="8" width="40" height="22" rx="2" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><path d="M22 30h16 M30 30v-4" stroke="#1a1a1a" stroke-width="1.2"/>`,
-        create: (x, y) => createBox(x, y, 140, 64, 'Web Client\nReact / Next.js SPA', 'client', {
-          fill: '#ffffff',
-          stroke: '#1a1a1a',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-      {
-        id: 'arch-cicd',
-        name: 'CI/CD Pipeline',
-        group: 'Clients & 3rd Party',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="14" cy="16" r="2.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><circle cx="19" cy="16" r="2.5" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
-        create: (x, y) => createBox(x, y, 160, 64, 'CI/CD Pipeline\nCodePipeline / GitHub Actions', 'cicd-box', {
-          stroke: '#1a1a1a',
-          fill: '#ffffff',
-          tc: '#1a1a1a',
-          sw: 1.2
-        })
-      },
-      {
-        id: 'arch-external',
-        name: 'External 3rd-Party API',
-        group: 'Clients & 3rd Party',
-        preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#5a5a5a" stroke-width="1.2" stroke-dasharray="4 2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#5a5a5a" fill-opacity="0.08"/><path d="M14 17 a2.5 2.5 0 0 1 4 -2 a2 2 0 0 1 3 2 z" fill="none" stroke="#5a5a5a" stroke-width="0.8"/>`,
-        create: (x, y) => createBox(x, y, 160, 64, 'External SaaS API\nStripe / GitHub API', 'external-box', {
-          dash: '4 3',
-          stroke: '#5a5a5a',
-          fill: '#ffffff',
-          tc: '#5a5a5a',
-          sw: 1.0
         })
       }
     ]
