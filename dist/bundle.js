@@ -12,7 +12,7 @@
     purple: "#8b5cf6",
     rose: "#c8102e"
   };
-  var COLOR_THEMES = [
+  var DEFAULT_COLOR_THEMES = Object.freeze([
     {
       id: "red-focus",
       name: "Red Focus (Default)",
@@ -27,7 +27,9 @@
       bg: "#faf9f7",
       // Paper canvas (--color-paper)
       accent: "#c8102e",
-      fill: "rgba(200, 16, 46, 0.08)"
+      fill: "rgba(200, 16, 46, 0.08)",
+      colors: ["#c8102e", "#1f3a5f", "#1a1a1a", "#5a5a5a", "#faf9f7"],
+      isDefault: true
     },
     {
       id: "editorial",
@@ -38,7 +40,9 @@
       mu: "#5a5a5a",
       bg: "#faf9f7",
       accent: "#eb6c36",
-      fill: "rgba(235, 108, 54, 0.08)"
+      fill: "rgba(235, 108, 54, 0.08)",
+      colors: ["#eb6c36", "#1f3a5f", "#1a1a1a", "#5a5a5a", "#faf9f7"],
+      isDefault: true
     },
     {
       id: "modern-blue",
@@ -49,7 +53,9 @@
       mu: "#64748b",
       bg: "#fafbfc",
       accent: "#2563eb",
-      fill: "rgba(37, 99, 235, 0.08)"
+      fill: "rgba(37, 99, 235, 0.08)",
+      colors: ["#2563eb", "#0284c7", "#1e293b", "#64748b", "#fafbfc"],
+      isDefault: true
     },
     {
       id: "slate-minimal",
@@ -60,7 +66,9 @@
       mu: "#64748b",
       bg: "#f8fafc",
       accent: "#475569",
-      fill: "rgba(51, 65, 85, 0.08)"
+      fill: "rgba(51, 65, 85, 0.08)",
+      colors: ["#334155", "#64748b", "#0f172a", "#475569", "#f8fafc"],
+      isDefault: true
     },
     {
       id: "emerald-tech",
@@ -71,7 +79,9 @@
       mu: "#047857",
       bg: "#f0fdf4",
       accent: "#059669",
-      fill: "rgba(5, 150, 105, 0.08)"
+      fill: "rgba(5, 150, 105, 0.08)",
+      colors: ["#059669", "#10b981", "#064e3b", "#047857", "#f0fdf4"],
+      isDefault: true
     },
     {
       id: "violet-cloud",
@@ -82,7 +92,9 @@
       mu: "#6d28d9",
       bg: "#faf5ff",
       accent: "#7c3aed",
-      fill: "rgba(124, 58, 237, 0.08)"
+      fill: "rgba(124, 58, 237, 0.08)",
+      colors: ["#7c3aed", "#8b5cf6", "#2e1065", "#6d28d9", "#faf5ff"],
+      isDefault: true
     },
     {
       id: "amber-glow",
@@ -93,9 +105,143 @@
       mu: "#b45309",
       bg: "#fffbeb",
       accent: "#d97706",
-      fill: "rgba(217, 119, 6, 0.08)"
+      fill: "rgba(217, 119, 6, 0.08)",
+      colors: ["#d97706", "#f59e0b", "#451a03", "#b45309", "#fffbeb"],
+      isDefault: true
     }
-  ];
+  ]);
+  var DEFAULT_THEME_IDS = new Set(DEFAULT_COLOR_THEMES.map((t) => t.id));
+  function loadCustomThemesFromStorage() {
+    if (typeof localStorage === "undefined") return [];
+    try {
+      const raw = localStorage.getItem("diagram_editor_custom_themes");
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  var COLOR_THEMES = [...DEFAULT_COLOR_THEMES, ...loadCustomThemesFromStorage()];
+  function isDefaultTheme(themeId) {
+    if (!themeId) return false;
+    const tid = String(themeId).toLowerCase().replace(/\s+/g, "-");
+    return DEFAULT_THEME_IDS.has(tid) || DEFAULT_COLOR_THEMES.some((t) => t.id === tid || t.name.toLowerCase() === String(themeId).toLowerCase());
+  }
+  function isValidThemeColor(str) {
+    if (typeof str !== "string") return false;
+    const s = str.trim();
+    if (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(s)) return true;
+    if (/^rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+(\s*,\s*[\d.]+\s*)?\)$/i.test(s)) return true;
+    if (/^rgba?\(\s*[\d.]+%?\s*,\s*[\d.]+%?\s*,\s*[\d.]+%?(\s*,\s*[\d.]+\s*)?\)$/i.test(s)) return true;
+    return false;
+  }
+  function validateAndFormatTheme(data) {
+    let obj = data;
+    if (typeof data === "string") {
+      try {
+        obj = JSON.parse(data);
+      } catch (err) {
+        return { valid: false, error: `Invalid JSON syntax: ${err.message}` };
+      }
+    }
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) {
+      return { valid: false, error: "Theme must be a valid JSON object." };
+    }
+    if (!obj.name || typeof obj.name !== "string" || !obj.name.trim()) {
+      return { valid: false, error: 'Theme "name" is required and must be a non-empty string.' };
+    }
+    const name = obj.name.trim();
+    const id = (obj.id || name.toLowerCase().replace(/[^a-z0-9_-]/g, "-")).toLowerCase();
+    if (isDefaultTheme(id) || isDefaultTheme(name)) {
+      return { valid: false, error: `Default color themes are protected and cannot be modified or overwritten ("${name}").` };
+    }
+    if (!obj.primary || !isValidThemeColor(obj.primary)) {
+      return { valid: false, error: 'Theme requires a valid "primary" color (e.g. "#2563eb" or "rgba(37,99,235,1)").' };
+    }
+    if (!obj.bg || !isValidThemeColor(obj.bg)) {
+      return { valid: false, error: 'Theme requires a valid "bg" (background) color (e.g. "#ffffff" or "#0f172a").' };
+    }
+    const rawColors = Array.isArray(obj.colors) ? obj.colors : Array.isArray(obj.palette) ? obj.palette : [];
+    if (rawColors.length > 8) {
+      return { valid: false, error: `Theme colors array exceeds maximum limit of 8 colors (found ${rawColors.length}). Maximum allowed is 8.` };
+    }
+    for (let i = 0; i < rawColors.length; i++) {
+      if (!isValidThemeColor(rawColors[i])) {
+        return { valid: false, error: `Invalid color at index ${i}: "${rawColors[i]}"` };
+      }
+    }
+    const primary = obj.primary.trim();
+    const bg = obj.bg.trim();
+    const secondary = obj.secondary && isValidThemeColor(obj.secondary) ? obj.secondary.trim() : rawColors[1] && isValidThemeColor(rawColors[1]) ? rawColors[1].trim() : primary;
+    const ink = obj.ink && isValidThemeColor(obj.ink) ? obj.ink.trim() : rawColors[2] && isValidThemeColor(rawColors[2]) ? rawColors[2].trim() : "#1a1a1a";
+    const mu = obj.mu && isValidThemeColor(obj.mu) ? obj.mu.trim() : rawColors[3] && isValidThemeColor(rawColors[3]) ? rawColors[3].trim() : "#5a5a5a";
+    const accent = obj.accent && isValidThemeColor(obj.accent) ? obj.accent.trim() : rawColors[4] && isValidThemeColor(rawColors[4]) ? rawColors[4].trim() : primary;
+    const fill = obj.fill && isValidThemeColor(obj.fill) ? obj.fill.trim() : `rgba(26, 26, 26, 0.08)`;
+    const colorSet = /* @__PURE__ */ new Set([
+      primary,
+      secondary,
+      ink,
+      mu,
+      bg,
+      accent,
+      ...rawColors.map((c) => c.trim())
+    ]);
+    if (colorSet.size > 8) {
+      return { valid: false, error: `Theme contains ${colorSet.size} unique colors, exceeding the maximum allowed limit of 8 colors.` };
+    }
+    const finalColors = rawColors.length > 0 ? rawColors.map((c) => c.trim()) : [...colorSet];
+    const theme = {
+      id,
+      name,
+      primary,
+      secondary,
+      ink,
+      mu,
+      bg,
+      accent,
+      fill,
+      colors: finalColors,
+      isDefault: false
+    };
+    return { valid: true, theme };
+  }
+  function addCustomTheme(input) {
+    const res = validateAndFormatTheme(input);
+    if (!res.valid) return res;
+    const newTheme = res.theme;
+    const customThemes = loadCustomThemesFromStorage();
+    const existingIdx = customThemes.findIndex((t) => t.id === newTheme.id);
+    if (existingIdx >= 0) {
+      customThemes[existingIdx] = newTheme;
+    } else {
+      customThemes.push(newTheme);
+    }
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem("diagram_editor_custom_themes", JSON.stringify(customThemes));
+    }
+    const inMemIdx = COLOR_THEMES.findIndex((t) => t.id === newTheme.id);
+    if (inMemIdx >= 0) {
+      COLOR_THEMES[inMemIdx] = newTheme;
+    } else {
+      COLOR_THEMES.push(newTheme);
+    }
+    return { valid: true, theme: newTheme };
+  }
+  function deleteCustomTheme(themeId) {
+    if (isDefaultTheme(themeId)) {
+      return { success: false, error: "Default color themes are protected and cannot be deleted." };
+    }
+    const customThemes = loadCustomThemesFromStorage().filter((t) => t.id !== themeId);
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem("diagram_editor_custom_themes", JSON.stringify(customThemes));
+    }
+    const inMemIdx = COLOR_THEMES.findIndex((t) => t.id === themeId);
+    if (inMemIdx >= 0) {
+      COLOR_THEMES.splice(inMemIdx, 1);
+    }
+    return { success: true };
+  }
   var F1 = "'Geist', system-ui, -apple-system, sans-serif";
   var F2 = "'Geist Mono', ui-monospace, monospace";
   var F3 = "'Instrument Serif', 'Noto Serif', serif";
@@ -200,6 +346,13 @@
       return { x, y: e.y - fs, w, h: Math.max(1, L2.length) * fs * 1.3 };
     }
     if (e.t === "legend") {
+      if (e.orient === "vertical") {
+        const items = e.items || [];
+        const maxLen = Math.max(4, ...items.map((i) => (i && i[1] || "").length));
+        const w = Math.max(90, 18 + maxLen * 6.5 + 24);
+        const h = Math.max(26, items.length * 22 + 10);
+        return { x: e.x - 4, y: e.y - 12, w, h };
+      }
       return { x: e.x - 4, y: e.y - 12, w: lw(e) + 12, h: 26 };
     }
     if (e.t === "line") {
@@ -1551,15 +1704,26 @@
       </text>
     `;
     } else if (e.t === "legend") {
-      let curX = e.x;
       content = `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="6" fill="${canvasBg}" stroke="rgba(100,116,139,0.2)" stroke-width="1"/>`;
-      (e.items || []).forEach(([color, label]) => {
-        content += `
-        <rect x="${curX}" y="${e.y - 6}" width="12" height="12" rx="3" fill="${color}"/>
-        <text x="${curX + 18}" y="${e.y + 4}" font-family="${F2}" font-size="10" font-weight="500" fill="${K.mu}">${esc(label)}</text>
-      `;
-        curX += 18 + label.length * 5.6 + 22;
-      });
+      if (e.orient === "vertical") {
+        let curY = e.y;
+        (e.items || []).forEach(([color, label]) => {
+          content += `
+          <rect x="${e.x + 2}" y="${curY - 6}" width="12" height="12" rx="3" fill="${color}"/>
+          <text x="${e.x + 20}" y="${curY + 4}" font-family="${F2}" font-size="10" font-weight="500" fill="${K.mu}">${esc(label)}</text>
+        `;
+          curY += 22;
+        });
+      } else {
+        let curX = e.x;
+        (e.items || []).forEach(([color, label]) => {
+          content += `
+          <rect x="${curX}" y="${e.y - 6}" width="12" height="12" rx="3" fill="${color}"/>
+          <text x="${curX + 18}" y="${e.y + 4}" font-family="${F2}" font-size="10" font-weight="500" fill="${K.mu}">${esc(label)}</text>
+        `;
+          curX += 18 + label.length * 5.6 + 22;
+        });
+      }
     } else if (e.t === "line") {
       const R = route(e, getEl);
       const color = e.stroke || K.mu;
@@ -5579,38 +5743,149 @@
       header2.querySelector("#btn-fit-screen").addEventListener("click", fitToScreen);
       container.appendChild(header2);
       const activeTheme = getActiveTheme();
+      const isDefault = isDefaultTheme(activeTheme.id || activeTheme.name);
       const themeCard = document.createElement("div");
       themeCard.className = "prop-card";
       const themeTitle = document.createElement("div");
       themeTitle.className = "prop-card-title";
-      themeTitle.innerHTML = `<span>Color Theme</span><span class="prop-badge">${activeTheme.name}</span>`;
+      themeTitle.innerHTML = `
+      <span>Color Theme</span>
+      <span class="prop-badge" style="font-size:9px;padding:2px 6px;border-radius:4px;background:${isDefault ? "rgba(0,0,0,0.06)" : "rgba(37,99,235,0.1)"};color:${isDefault ? "var(--text-secondary)" : "#2563eb"};">
+        ${isDefault ? "Protected" : "Custom"}
+      </span>
+    `;
       themeCard.appendChild(themeTitle);
       const themeSelect = document.createElement("select");
       themeSelect.className = "prop-select";
-      COLOR_THEMES.forEach((t) => {
+      const defaultGroup = document.createElement("optgroup");
+      defaultGroup.label = "Default Themes (Protected)";
+      DEFAULT_COLOR_THEMES.forEach((t) => {
         const opt = document.createElement("option");
-        opt.value = t.id || t.name.toLowerCase().replace(/\s+/g, "-");
-        opt.textContent = t.name;
+        opt.value = t.id;
+        opt.textContent = `${t.name} (Protected)`;
         if (t.id === activeTheme.id || t.name === activeTheme.name) opt.selected = true;
-        themeSelect.appendChild(opt);
+        defaultGroup.appendChild(opt);
       });
+      themeSelect.appendChild(defaultGroup);
+      const customThemes = COLOR_THEMES.filter((t) => !isDefaultTheme(t.id));
+      if (customThemes.length > 0) {
+        const customGroup = document.createElement("optgroup");
+        customGroup.label = "Custom Themes (User)";
+        customThemes.forEach((t) => {
+          const opt = document.createElement("option");
+          opt.value = t.id;
+          opt.textContent = t.name;
+          if (t.id === activeTheme.id || t.name === activeTheme.name) opt.selected = true;
+          customGroup.appendChild(opt);
+        });
+        themeSelect.appendChild(customGroup);
+      }
       themeSelect.addEventListener("change", (e) => {
         const selectedTheme = COLOR_THEMES.find((t) => (t.id || t.name.toLowerCase().replace(/\s+/g, "-")) === e.target.value);
         if (selectedTheme) applyColorTheme(selectedTheme);
       });
       themeCard.appendChild(themeSelect);
+      const themePalette = activeTheme.colors && activeTheme.colors.length > 0 ? activeTheme.colors.slice(0, 8) : [activeTheme.primary, activeTheme.secondary, activeTheme.ink, activeTheme.mu, activeTheme.bg].filter(Boolean).slice(0, 8);
       const swatchesPill = document.createElement("div");
       swatchesPill.className = "theme-pill-preview";
       swatchesPill.innerHTML = `
-      <span style="font-size:11px;color:var(--text-secondary);font-weight:500;">Palette Preview</span>
-      <div class="theme-swatches-pill">
-        <span class="theme-dot" style="background:${activeTheme.primary}" title="Primary"></span>
-        <span class="theme-dot" style="background:${activeTheme.secondary}" title="Secondary"></span>
-        <span class="theme-dot" style="background:${activeTheme.ink}" title="Ink"></span>
-        <span class="theme-dot" style="background:${activeTheme.bg}" title="Background"></span>
+      <span style="font-size:11px;color:var(--text-secondary);font-weight:500;">Theme Palette (${themePalette.length}/8 colors)</span>
+      <div class="theme-swatches-pill" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">
+        ${themePalette.map((c) => `<span class="theme-dot" style="background:${c};width:14px;height:14px;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,0.15);" title="${c}"></span>`).join("")}
       </div>
     `;
       themeCard.appendChild(swatchesPill);
+      if (isDefault) {
+        const lockedNotice = document.createElement("div");
+        lockedNotice.style.fontSize = "10.5px";
+        lockedNotice.style.color = "var(--text-muted)";
+        lockedNotice.style.marginTop = "2px";
+        lockedNotice.innerHTML = `<span>\u{1F512} Default color themes are protected and cannot be modified.</span>`;
+        themeCard.appendChild(lockedNotice);
+      } else {
+        const delThemeBtn = document.createElement("button");
+        delThemeBtn.className = "btn btn-sm btn-ghost";
+        delThemeBtn.style.color = "#dc2626";
+        delThemeBtn.style.alignSelf = "flex-start";
+        delThemeBtn.style.fontSize = "11px";
+        delThemeBtn.style.padding = "2px 6px";
+        delThemeBtn.textContent = "Delete Custom Theme";
+        delThemeBtn.addEventListener("click", () => {
+          if (confirm(`Delete custom theme "${activeTheme.name}"?`)) {
+            deleteCustomTheme(activeTheme.id);
+            applyColorTheme(DEFAULT_COLOR_THEMES[0]);
+            showToast(`Deleted theme "${activeTheme.name}"`);
+          }
+        });
+        themeCard.appendChild(delThemeBtn);
+      }
+      const btnAddJsonTheme = document.createElement("button");
+      btnAddJsonTheme.className = "btn btn-sm";
+      btnAddJsonTheme.style.width = "100%";
+      btnAddJsonTheme.style.marginTop = "4px";
+      btnAddJsonTheme.textContent = "+ Add Custom Theme (JSON)";
+      const jsonForm = document.createElement("div");
+      jsonForm.style.display = "none";
+      jsonForm.style.flexDirection = "column";
+      jsonForm.style.gap = "6px";
+      jsonForm.style.marginTop = "6px";
+      jsonForm.style.padding = "8px";
+      jsonForm.style.background = "var(--bg-app)";
+      jsonForm.style.borderRadius = "var(--radius-sm)";
+      jsonForm.style.border = "1px solid var(--panel-border-subtle)";
+      const sampleThemeJSON = JSON.stringify({
+        id: "brand-navy",
+        name: "Brand Navy",
+        primary: "#1d4ed8",
+        secondary: "#0284c7",
+        ink: "#0f172a",
+        mu: "#64748b",
+        bg: "#f8fafc",
+        colors: ["#1d4ed8", "#0284c7", "#0f172a", "#64748b", "#f8fafc"]
+      }, null, 2);
+      jsonForm.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text-muted);">Theme JSON (Max 8 colors)</span>
+        <button type="button" class="btn btn-xs" id="btn-load-sample-theme" style="padding:2px 6px;font-size:10px;">Load Template</button>
+      </div>
+      <textarea id="theme-json-textarea" class="prop-input" style="font-family:var(--font-mono, monospace);font-size:10px;height:115px;resize:vertical;" placeholder='Paste theme JSON here...'></textarea>
+      <div id="theme-json-error" style="color:#dc2626;font-size:10.5px;display:none;line-height:1.3;"></div>
+      <div style="display:flex;gap:4px;margin-top:2px;">
+        <button type="button" class="btn btn-sm btn-primary" id="btn-save-custom-theme" style="flex:1;">Save & Apply</button>
+        <button type="button" class="btn btn-sm btn-ghost" id="btn-cancel-custom-theme">Cancel</button>
+      </div>
+    `;
+      btnAddJsonTheme.addEventListener("click", () => {
+        const isVisible = jsonForm.style.display === "flex";
+        jsonForm.style.display = isVisible ? "none" : "flex";
+        btnAddJsonTheme.textContent = isVisible ? "+ Add Custom Theme (JSON)" : "\u25B2 Close Theme Editor";
+        if (!isVisible && !jsonForm.querySelector("#theme-json-textarea").value) {
+          jsonForm.querySelector("#theme-json-textarea").value = sampleThemeJSON;
+        }
+      });
+      jsonForm.querySelector("#btn-load-sample-theme").addEventListener("click", () => {
+        jsonForm.querySelector("#theme-json-textarea").value = sampleThemeJSON;
+        jsonForm.querySelector("#theme-json-error").style.display = "none";
+      });
+      jsonForm.querySelector("#btn-cancel-custom-theme").addEventListener("click", () => {
+        jsonForm.style.display = "none";
+        btnAddJsonTheme.textContent = "+ Add Custom Theme (JSON)";
+      });
+      jsonForm.querySelector("#btn-save-custom-theme").addEventListener("click", () => {
+        const val = jsonForm.querySelector("#theme-json-textarea").value;
+        const errBox = jsonForm.querySelector("#theme-json-error");
+        const res = addCustomTheme(val);
+        if (!res.valid) {
+          errBox.textContent = res.error;
+          errBox.style.display = "block";
+          return;
+        }
+        errBox.style.display = "none";
+        applyColorTheme(res.theme);
+        showToast(`Custom theme "${res.theme.name}" added successfully!`);
+      });
+      themeCard.appendChild(btnAddJsonTheme);
+      themeCard.appendChild(jsonForm);
       container.appendChild(themeCard);
       const bgInput = document.createElement("input");
       bgInput.type = "color";
@@ -6336,7 +6611,43 @@
     } else if (el.t === "legend") {
       const legCard = document.createElement("div");
       legCard.className = "prop-card";
-      legCard.innerHTML = `<div class="prop-card-title">Legend Items</div>`;
+      legCard.innerHTML = `<div class="prop-card-title">Legend Settings</div>`;
+      const orientRow = document.createElement("div");
+      orientRow.className = "prop-row";
+      orientRow.innerHTML = `<span class="prop-label">Layout</span>`;
+      const orientCtrl = document.createElement("div");
+      orientCtrl.className = "segmented-control";
+      const isVert = el.orient === "vertical";
+      const btnHoriz = document.createElement("button");
+      btnHoriz.className = `segmented-btn ${!isVert ? "active" : ""}`;
+      btnHoriz.textContent = "Horizontal";
+      btnHoriz.addEventListener("click", () => {
+        el.orient = "horizontal";
+        commit();
+        renderCanvas();
+        renderPropertiesPanel();
+      });
+      const btnVert = document.createElement("button");
+      btnVert.className = `segmented-btn ${isVert ? "active" : ""}`;
+      btnVert.textContent = "Vertical";
+      btnVert.addEventListener("click", () => {
+        el.orient = "vertical";
+        commit();
+        renderCanvas();
+        renderPropertiesPanel();
+      });
+      orientCtrl.appendChild(btnHoriz);
+      orientCtrl.appendChild(btnVert);
+      orientRow.appendChild(orientCtrl);
+      legCard.appendChild(orientRow);
+      const itemsTitle = document.createElement("div");
+      itemsTitle.style.fontSize = "10px";
+      itemsTitle.style.fontWeight = "700";
+      itemsTitle.style.textTransform = "uppercase";
+      itemsTitle.style.color = "var(--text-muted)";
+      itemsTitle.style.marginTop = "4px";
+      itemsTitle.textContent = "Legend Items";
+      legCard.appendChild(itemsTitle);
       (el.items || []).forEach((it, idx) => {
         const legRow = document.createElement("div");
         legRow.className = "legend-row";
@@ -7089,30 +7400,25 @@
     const themeDropdownMenu = document.getElementById("theme-dropdown-menu");
     const themeBtnSwatch = document.getElementById("theme-btn-swatch");
     const themeBtnLabel = document.getElementById("theme-btn-label");
-    function updateThemeButtonUI(theme) {
-      if (!theme) return;
-      if (themeBtnSwatch) themeBtnSwatch.style.background = theme.primary;
-      if (themeBtnLabel) themeBtnLabel.textContent = `Theme: ${theme.name}`;
-      if (themeDropdownMenu) {
-        themeDropdownMenu.querySelectorAll(".theme-menu-item").forEach((btn) => {
-          btn.classList.toggle("active", btn.dataset.themeId === theme.id);
-        });
-      }
-    }
-    if (themeDropdownMenu) {
+    function renderThemeDropdownItems() {
+      if (!themeDropdownMenu) return;
       themeDropdownMenu.innerHTML = "";
       const active = getActiveTheme();
       COLOR_THEMES.forEach((t) => {
         const item = document.createElement("button");
         item.className = "theme-menu-item" + (t.id === active.id ? " active" : "");
         item.dataset.themeId = t.id;
+        const isCustom = !t.isDefault;
         item.innerHTML = `
-        <span style="font-weight:600;">${t.name}</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="font-weight:600;">${t.name}</span>
+          ${isCustom ? '<span style="font-size:9.5px;padding:1px 4px;border-radius:3px;background:rgba(37,99,235,0.12);color:var(--primary);font-weight:700;">CUSTOM</span>' : ""}
+        </div>
         <div class="theme-menu-dots">
           <span class="theme-menu-dot" style="background:${t.primary}" title="Primary: ${t.primary}"></span>
-          <span class="theme-menu-dot" style="background:${t.secondary}" title="Secondary: ${t.secondary}"></span>
-          <span class="theme-menu-dot" style="background:${t.ink}" title="Ink: ${t.ink}"></span>
-          <span class="theme-menu-dot" style="background:${t.bg}" title="BG: ${t.bg}"></span>
+          <span class="theme-menu-dot" style="background:${t.secondary || t.primary}" title="Secondary: ${t.secondary}"></span>
+          <span class="theme-menu-dot" style="background:${t.ink || "#000"}" title="Ink: ${t.ink}"></span>
+          <span class="theme-menu-dot" style="background:${t.bg || "#fff"}" title="BG: ${t.bg}"></span>
         </div>
       `;
         item.addEventListener("click", () => {
@@ -7124,6 +7430,13 @@
         themeDropdownMenu.appendChild(item);
       });
     }
+    function updateThemeButtonUI(theme) {
+      if (!theme) return;
+      if (themeBtnSwatch) themeBtnSwatch.style.background = theme.primary;
+      if (themeBtnLabel) themeBtnLabel.textContent = `Theme: ${theme.name}`;
+      renderThemeDropdownItems();
+    }
+    renderThemeDropdownItems();
     if (btnChangeTheme && themeDropdownWrapper) {
       btnChangeTheme.addEventListener("click", (e) => {
         e.stopPropagation();

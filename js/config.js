@@ -27,8 +27,8 @@ export const ST = {
   dan: { fill: 'rgba(200, 16, 46, 0.08)', stroke: '#c8102e' }
 };
 
-// 1-Click Curated Diagram Color Themes
-export const COLOR_THEMES = [
+// 1-Click Curated Diagram Color Themes (Protected Defaults)
+export const DEFAULT_COLOR_THEMES = Object.freeze([
   {
     id: 'red-focus',
     name: 'Red Focus (Default)',
@@ -38,7 +38,9 @@ export const COLOR_THEMES = [
     mu: '#5a5a5a',          // Subtext & internal AWS calls
     bg: '#faf9f7',          // Paper canvas (--color-paper)
     accent: '#c8102e',
-    fill: 'rgba(200, 16, 46, 0.08)'
+    fill: 'rgba(200, 16, 46, 0.08)',
+    colors: ['#c8102e', '#1f3a5f', '#1a1a1a', '#5a5a5a', '#faf9f7'],
+    isDefault: true
   },
   {
     id: 'editorial',
@@ -49,7 +51,9 @@ export const COLOR_THEMES = [
     mu: '#5a5a5a',
     bg: '#faf9f7',
     accent: '#eb6c36',
-    fill: 'rgba(235, 108, 54, 0.08)'
+    fill: 'rgba(235, 108, 54, 0.08)',
+    colors: ['#eb6c36', '#1f3a5f', '#1a1a1a', '#5a5a5a', '#faf9f7'],
+    isDefault: true
   },
   {
     id: 'modern-blue',
@@ -60,7 +64,9 @@ export const COLOR_THEMES = [
     mu: '#64748b',
     bg: '#fafbfc',
     accent: '#2563eb',
-    fill: 'rgba(37, 99, 235, 0.08)'
+    fill: 'rgba(37, 99, 235, 0.08)',
+    colors: ['#2563eb', '#0284c7', '#1e293b', '#64748b', '#fafbfc'],
+    isDefault: true
   },
   {
     id: 'slate-minimal',
@@ -71,7 +77,9 @@ export const COLOR_THEMES = [
     mu: '#64748b',
     bg: '#f8fafc',
     accent: '#475569',
-    fill: 'rgba(51, 65, 85, 0.08)'
+    fill: 'rgba(51, 65, 85, 0.08)',
+    colors: ['#334155', '#64748b', '#0f172a', '#475569', '#f8fafc'],
+    isDefault: true
   },
   {
     id: 'emerald-tech',
@@ -82,7 +90,9 @@ export const COLOR_THEMES = [
     mu: '#047857',
     bg: '#f0fdf4',
     accent: '#059669',
-    fill: 'rgba(5, 150, 105, 0.08)'
+    fill: 'rgba(5, 150, 105, 0.08)',
+    colors: ['#059669', '#10b981', '#064e3b', '#047857', '#f0fdf4'],
+    isDefault: true
   },
   {
     id: 'violet-cloud',
@@ -93,7 +103,9 @@ export const COLOR_THEMES = [
     mu: '#6d28d9',
     bg: '#faf5ff',
     accent: '#7c3aed',
-    fill: 'rgba(124, 58, 237, 0.08)'
+    fill: 'rgba(124, 58, 237, 0.08)',
+    colors: ['#7c3aed', '#8b5cf6', '#2e1065', '#6d28d9', '#faf5ff'],
+    isDefault: true
   },
   {
     id: 'amber-glow',
@@ -104,9 +116,198 @@ export const COLOR_THEMES = [
     mu: '#b45309',
     bg: '#fffbeb',
     accent: '#d97706',
-    fill: 'rgba(217, 119, 6, 0.08)'
+    fill: 'rgba(217, 119, 6, 0.08)',
+    colors: ['#d97706', '#f59e0b', '#451a03', '#b45309', '#fffbeb'],
+    isDefault: true
   }
-];
+]);
+
+export const DEFAULT_THEME_IDS = new Set(DEFAULT_COLOR_THEMES.map(t => t.id));
+
+function loadCustomThemesFromStorage() {
+  if (typeof localStorage === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem('diagram_editor_custom_themes');
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+// Active array of themes (protected defaults + user customs)
+export const COLOR_THEMES = [...DEFAULT_COLOR_THEMES, ...loadCustomThemesFromStorage()];
+
+export function isDefaultTheme(themeId) {
+  if (!themeId) return false;
+  const tid = String(themeId).toLowerCase().replace(/\s+/g, '-');
+  return DEFAULT_THEME_IDS.has(tid) || DEFAULT_COLOR_THEMES.some(t => t.id === tid || t.name.toLowerCase() === String(themeId).toLowerCase());
+}
+
+/**
+ * Validate theme color string
+ */
+export function isValidThemeColor(str) {
+  if (typeof str !== 'string') return false;
+  const s = str.trim();
+  if (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(s)) return true;
+  if (/^rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+(\s*,\s*[\d.]+\s*)?\)$/i.test(s)) return true;
+  if (/^rgba?\(\s*[\d.]+%?\s*,\s*[\d.]+%?\s*,\s*[\d.]+%?(\s*,\s*[\d.]+\s*)?\)$/i.test(s)) return true;
+  return false;
+}
+
+/**
+ * Validate theme JSON/object structure & enforce max 8 colors limit
+ */
+export function validateAndFormatTheme(data) {
+  let obj = data;
+  if (typeof data === 'string') {
+    try {
+      obj = JSON.parse(data);
+    } catch (err) {
+      return { valid: false, error: `Invalid JSON syntax: ${err.message}` };
+    }
+  }
+
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+    return { valid: false, error: 'Theme must be a valid JSON object.' };
+  }
+
+  if (!obj.name || typeof obj.name !== 'string' || !obj.name.trim()) {
+    return { valid: false, error: 'Theme "name" is required and must be a non-empty string.' };
+  }
+
+  const name = obj.name.trim();
+  const id = (obj.id || name.toLowerCase().replace(/[^a-z0-9_-]/g, '-')).toLowerCase();
+
+  // Protect default themes: do not let user modify or overwrite default themes
+  if (isDefaultTheme(id) || isDefaultTheme(name)) {
+    return { valid: false, error: `Default color themes are protected and cannot be modified or overwritten ("${name}").` };
+  }
+
+  // Validate required primary & bg colors
+  if (!obj.primary || !isValidThemeColor(obj.primary)) {
+    return { valid: false, error: 'Theme requires a valid "primary" color (e.g. "#2563eb" or "rgba(37,99,235,1)").' };
+  }
+  if (!obj.bg || !isValidThemeColor(obj.bg)) {
+    return { valid: false, error: 'Theme requires a valid "bg" (background) color (e.g. "#ffffff" or "#0f172a").' };
+  }
+
+  // Check palette/colors array if provided
+  const rawColors = Array.isArray(obj.colors) ? obj.colors : (Array.isArray(obj.palette) ? obj.palette : []);
+  if (rawColors.length > 8) {
+    return { valid: false, error: `Theme colors array exceeds maximum limit of 8 colors (found ${rawColors.length}). Maximum allowed is 8.` };
+  }
+
+  for (let i = 0; i < rawColors.length; i++) {
+    if (!isValidThemeColor(rawColors[i])) {
+      return { valid: false, error: `Invalid color at index ${i}: "${rawColors[i]}"` };
+    }
+  }
+
+  const primary = obj.primary.trim();
+  const bg = obj.bg.trim();
+  const secondary = (obj.secondary && isValidThemeColor(obj.secondary))
+    ? obj.secondary.trim()
+    : (rawColors[1] && isValidThemeColor(rawColors[1]) ? rawColors[1].trim() : primary);
+  const ink = (obj.ink && isValidThemeColor(obj.ink))
+    ? obj.ink.trim()
+    : (rawColors[2] && isValidThemeColor(rawColors[2]) ? rawColors[2].trim() : '#1a1a1a');
+  const mu = (obj.mu && isValidThemeColor(obj.mu))
+    ? obj.mu.trim()
+    : (rawColors[3] && isValidThemeColor(rawColors[3]) ? rawColors[3].trim() : '#5a5a5a');
+  const accent = (obj.accent && isValidThemeColor(obj.accent))
+    ? obj.accent.trim()
+    : (rawColors[4] && isValidThemeColor(rawColors[4]) ? rawColors[4].trim() : primary);
+  const fill = (obj.fill && isValidThemeColor(obj.fill))
+    ? obj.fill.trim()
+    : `rgba(26, 26, 26, 0.08)`;
+
+  // Enforce max 8 unique colors limit across theme
+  const colorSet = new Set([
+    primary,
+    secondary,
+    ink,
+    mu,
+    bg,
+    accent,
+    ...rawColors.map(c => c.trim())
+  ]);
+
+  if (colorSet.size > 8) {
+    return { valid: false, error: `Theme contains ${colorSet.size} unique colors, exceeding the maximum allowed limit of 8 colors.` };
+  }
+
+  const finalColors = rawColors.length > 0 ? rawColors.map(c => c.trim()) : [...colorSet];
+
+  const theme = {
+    id,
+    name,
+    primary,
+    secondary,
+    ink,
+    mu,
+    bg,
+    accent,
+    fill,
+    colors: finalColors,
+    isDefault: false
+  };
+
+  return { valid: true, theme };
+}
+
+/**
+ * Add and save a custom theme from JSON
+ */
+export function addCustomTheme(input) {
+  const res = validateAndFormatTheme(input);
+  if (!res.valid) return res;
+
+  const newTheme = res.theme;
+  const customThemes = loadCustomThemesFromStorage();
+  const existingIdx = customThemes.findIndex(t => t.id === newTheme.id);
+  if (existingIdx >= 0) {
+    customThemes[existingIdx] = newTheme;
+  } else {
+    customThemes.push(newTheme);
+  }
+
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem('diagram_editor_custom_themes', JSON.stringify(customThemes));
+  }
+
+  const inMemIdx = COLOR_THEMES.findIndex(t => t.id === newTheme.id);
+  if (inMemIdx >= 0) {
+    COLOR_THEMES[inMemIdx] = newTheme;
+  } else {
+    COLOR_THEMES.push(newTheme);
+  }
+
+  return { valid: true, theme: newTheme };
+}
+
+/**
+ * Delete a custom theme
+ */
+export function deleteCustomTheme(themeId) {
+  if (isDefaultTheme(themeId)) {
+    return { success: false, error: 'Default color themes are protected and cannot be deleted.' };
+  }
+
+  const customThemes = loadCustomThemesFromStorage().filter(t => t.id !== themeId);
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem('diagram_editor_custom_themes', JSON.stringify(customThemes));
+  }
+
+  const inMemIdx = COLOR_THEMES.findIndex(t => t.id === themeId);
+  if (inMemIdx >= 0) {
+    COLOR_THEMES.splice(inMemIdx, 1);
+  }
+
+  return { success: true };
+}
 
 // Fonts matching React Lambda Architecture HTML
 export const F1 = "'Geist', system-ui, -apple-system, sans-serif";

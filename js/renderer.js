@@ -832,15 +832,26 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
       </text>
     `;
   } else if (e.t === 'legend') {
-    let curX = e.x;
     content = `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="6" fill="${canvasBg}" stroke="rgba(100,116,139,0.2)" stroke-width="1"/>`;
-    (e.items || []).forEach(([color, label]) => {
-      content += `
-        <rect x="${curX}" y="${e.y - 6}" width="12" height="12" rx="3" fill="${color}"/>
-        <text x="${curX + 18}" y="${e.y + 4}" font-family="${F2}" font-size="10" font-weight="500" fill="${K.mu}">${esc(label)}</text>
-      `;
-      curX += 18 + label.length * 5.6 + 22;
-    });
+    if (e.orient === 'vertical') {
+      let curY = e.y;
+      (e.items || []).forEach(([color, label]) => {
+        content += `
+          <rect x="${e.x + 2}" y="${curY - 6}" width="12" height="12" rx="3" fill="${color}"/>
+          <text x="${e.x + 20}" y="${curY + 4}" font-family="${F2}" font-size="10" font-weight="500" fill="${K.mu}">${esc(label)}</text>
+        `;
+        curY += 22;
+      });
+    } else {
+      let curX = e.x;
+      (e.items || []).forEach(([color, label]) => {
+        content += `
+          <rect x="${curX}" y="${e.y - 6}" width="12" height="12" rx="3" fill="${color}"/>
+          <text x="${curX + 18}" y="${e.y + 4}" font-family="${F2}" font-size="10" font-weight="500" fill="${K.mu}">${esc(label)}</text>
+        `;
+        curX += 18 + label.length * 5.6 + 22;
+      });
+    }
   } else if (e.t === 'line') {
     const R = route(e, getEl);
     const color = e.stroke || K.mu;

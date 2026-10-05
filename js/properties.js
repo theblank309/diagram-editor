@@ -1,7 +1,20 @@
 /**
  * properties.js - Dynamic Right Properties Panel / Inspector
  */
-import { K, norm, css, lines, MARKER_OPTIONS, DS, COLOR_THEMES, LINE_PRESETS } from './config.js';
+import {
+  K,
+  norm,
+  css,
+  lines,
+  MARKER_OPTIONS,
+  DS,
+  COLOR_THEMES,
+  LINE_PRESETS,
+  DEFAULT_COLOR_THEMES,
+  isDefaultTheme,
+  addCustomTheme,
+  deleteCustomTheme
+} from './config.js';
 import { bounds, route } from './geometry.js';
 import { DIAGRAM_TYPES } from './shape-definitions.js';
 import {
@@ -430,45 +443,175 @@ export function renderPropertiesPanel() {
     header.querySelector('#btn-fit-screen').addEventListener('click', fitToScreen);
     container.appendChild(header);
 
-    // Active Color Theme Card
+    // Active Color Theme Card (Simplified, Protected Defaults, Custom Theme Import)
     const activeTheme = getActiveTheme();
+    const isDefault = isDefaultTheme(activeTheme.id || activeTheme.name);
     const themeCard = document.createElement('div');
     themeCard.className = 'prop-card';
 
     const themeTitle = document.createElement('div');
     themeTitle.className = 'prop-card-title';
-    themeTitle.innerHTML = `<span>Color Theme</span><span class="prop-badge">${activeTheme.name}</span>`;
+    themeTitle.innerHTML = `
+      <span>Color Theme</span>
+      <span class="prop-badge" style="font-size:9px;padding:2px 6px;border-radius:4px;background:${isDefault ? 'rgba(0,0,0,0.06)' : 'rgba(37,99,235,0.1)'};color:${isDefault ? 'var(--text-secondary)' : '#2563eb'};">
+        ${isDefault ? 'Protected' : 'Custom'}
+      </span>
+    `;
     themeCard.appendChild(themeTitle);
 
-    // Theme selector dropdown
+    // Theme selector dropdown grouped by Default vs Custom
     const themeSelect = document.createElement('select');
     themeSelect.className = 'prop-select';
-    COLOR_THEMES.forEach(t => {
+
+    const defaultGroup = document.createElement('optgroup');
+    defaultGroup.label = 'Default Themes (Protected)';
+    DEFAULT_COLOR_THEMES.forEach(t => {
       const opt = document.createElement('option');
-      opt.value = t.id || t.name.toLowerCase().replace(/\s+/g, '-');
-      opt.textContent = t.name;
+      opt.value = t.id;
+      opt.textContent = `${t.name} (Protected)`;
       if (t.id === activeTheme.id || t.name === activeTheme.name) opt.selected = true;
-      themeSelect.appendChild(opt);
+      defaultGroup.appendChild(opt);
     });
+    themeSelect.appendChild(defaultGroup);
+
+    const customThemes = COLOR_THEMES.filter(t => !isDefaultTheme(t.id));
+    if (customThemes.length > 0) {
+      const customGroup = document.createElement('optgroup');
+      customGroup.label = 'Custom Themes (User)';
+      customThemes.forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t.id;
+        opt.textContent = t.name;
+        if (t.id === activeTheme.id || t.name === activeTheme.name) opt.selected = true;
+        customGroup.appendChild(opt);
+      });
+      themeSelect.appendChild(customGroup);
+    }
+
     themeSelect.addEventListener('change', e => {
       const selectedTheme = COLOR_THEMES.find(t => (t.id || t.name.toLowerCase().replace(/\s+/g, '-')) === e.target.value);
       if (selectedTheme) applyColorTheme(selectedTheme);
     });
     themeCard.appendChild(themeSelect);
 
-    // Color Swatches Preview Pill
+    // Color Swatches Preview (Enforcing max 8 colors)
+    const themePalette = (activeTheme.colors && activeTheme.colors.length > 0)
+      ? activeTheme.colors.slice(0, 8)
+      : [activeTheme.primary, activeTheme.secondary, activeTheme.ink, activeTheme.mu, activeTheme.bg].filter(Boolean).slice(0, 8);
+
     const swatchesPill = document.createElement('div');
     swatchesPill.className = 'theme-pill-preview';
     swatchesPill.innerHTML = `
-      <span style="font-size:11px;color:var(--text-secondary);font-weight:500;">Palette Preview</span>
-      <div class="theme-swatches-pill">
-        <span class="theme-dot" style="background:${activeTheme.primary}" title="Primary"></span>
-        <span class="theme-dot" style="background:${activeTheme.secondary}" title="Secondary"></span>
-        <span class="theme-dot" style="background:${activeTheme.ink}" title="Ink"></span>
-        <span class="theme-dot" style="background:${activeTheme.bg}" title="Background"></span>
+      <span style="font-size:11px;color:var(--text-secondary);font-weight:500;">Theme Palette (${themePalette.length}/8 colors)</span>
+      <div class="theme-swatches-pill" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">
+        ${themePalette.map(c => `<span class="theme-dot" style="background:${c};width:14px;height:14px;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,0.15);" title="${c}"></span>`).join('')}
       </div>
     `;
     themeCard.appendChild(swatchesPill);
+
+    // Status Notice or Custom Theme Delete Action
+    if (isDefault) {
+      const lockedNotice = document.createElement('div');
+      lockedNotice.style.fontSize = '10.5px';
+      lockedNotice.style.color = 'var(--text-muted)';
+      lockedNotice.style.marginTop = '2px';
+      lockedNotice.innerHTML = `<span>🔒 Default color themes are protected and cannot be modified.</span>`;
+      themeCard.appendChild(lockedNotice);
+    } else {
+      const delThemeBtn = document.createElement('button');
+      delThemeBtn.className = 'btn btn-sm btn-ghost';
+      delThemeBtn.style.color = '#dc2626';
+      delThemeBtn.style.alignSelf = 'flex-start';
+      delThemeBtn.style.fontSize = '11px';
+      delThemeBtn.style.padding = '2px 6px';
+      delThemeBtn.textContent = 'Delete Custom Theme';
+      delThemeBtn.addEventListener('click', () => {
+        if (confirm(`Delete custom theme "${activeTheme.name}"?`)) {
+          deleteCustomTheme(activeTheme.id);
+          applyColorTheme(DEFAULT_COLOR_THEMES[0]);
+          showToast(`Deleted theme "${activeTheme.name}"`);
+        }
+      });
+      themeCard.appendChild(delThemeBtn);
+    }
+
+    // Button to Toggle Custom Theme JSON Import Form
+    const btnAddJsonTheme = document.createElement('button');
+    btnAddJsonTheme.className = 'btn btn-sm';
+    btnAddJsonTheme.style.width = '100%';
+    btnAddJsonTheme.style.marginTop = '4px';
+    btnAddJsonTheme.textContent = '+ Add Custom Theme (JSON)';
+
+    // Collapsible JSON Form Container
+    const jsonForm = document.createElement('div');
+    jsonForm.style.display = 'none';
+    jsonForm.style.flexDirection = 'column';
+    jsonForm.style.gap = '6px';
+    jsonForm.style.marginTop = '6px';
+    jsonForm.style.padding = '8px';
+    jsonForm.style.background = 'var(--bg-app)';
+    jsonForm.style.borderRadius = 'var(--radius-sm)';
+    jsonForm.style.border = '1px solid var(--panel-border-subtle)';
+
+    const sampleThemeJSON = JSON.stringify({
+      id: "brand-navy",
+      name: "Brand Navy",
+      primary: "#1d4ed8",
+      secondary: "#0284c7",
+      ink: "#0f172a",
+      mu: "#64748b",
+      bg: "#f8fafc",
+      colors: ["#1d4ed8", "#0284c7", "#0f172a", "#64748b", "#f8fafc"]
+    }, null, 2);
+
+    jsonForm.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text-muted);">Theme JSON (Max 8 colors)</span>
+        <button type="button" class="btn btn-xs" id="btn-load-sample-theme" style="padding:2px 6px;font-size:10px;">Load Template</button>
+      </div>
+      <textarea id="theme-json-textarea" class="prop-input" style="font-family:var(--font-mono, monospace);font-size:10px;height:115px;resize:vertical;" placeholder='Paste theme JSON here...'></textarea>
+      <div id="theme-json-error" style="color:#dc2626;font-size:10.5px;display:none;line-height:1.3;"></div>
+      <div style="display:flex;gap:4px;margin-top:2px;">
+        <button type="button" class="btn btn-sm btn-primary" id="btn-save-custom-theme" style="flex:1;">Save & Apply</button>
+        <button type="button" class="btn btn-sm btn-ghost" id="btn-cancel-custom-theme">Cancel</button>
+      </div>
+    `;
+
+    btnAddJsonTheme.addEventListener('click', () => {
+      const isVisible = jsonForm.style.display === 'flex';
+      jsonForm.style.display = isVisible ? 'none' : 'flex';
+      btnAddJsonTheme.textContent = isVisible ? '+ Add Custom Theme (JSON)' : '▲ Close Theme Editor';
+      if (!isVisible && !jsonForm.querySelector('#theme-json-textarea').value) {
+        jsonForm.querySelector('#theme-json-textarea').value = sampleThemeJSON;
+      }
+    });
+
+    jsonForm.querySelector('#btn-load-sample-theme').addEventListener('click', () => {
+      jsonForm.querySelector('#theme-json-textarea').value = sampleThemeJSON;
+      jsonForm.querySelector('#theme-json-error').style.display = 'none';
+    });
+
+    jsonForm.querySelector('#btn-cancel-custom-theme').addEventListener('click', () => {
+      jsonForm.style.display = 'none';
+      btnAddJsonTheme.textContent = '+ Add Custom Theme (JSON)';
+    });
+
+    jsonForm.querySelector('#btn-save-custom-theme').addEventListener('click', () => {
+      const val = jsonForm.querySelector('#theme-json-textarea').value;
+      const errBox = jsonForm.querySelector('#theme-json-error');
+      const res = addCustomTheme(val);
+      if (!res.valid) {
+        errBox.textContent = res.error;
+        errBox.style.display = 'block';
+        return;
+      }
+      errBox.style.display = 'none';
+      applyColorTheme(res.theme);
+      showToast(`Custom theme "${res.theme.name}" added successfully!`);
+    });
+
+    themeCard.appendChild(btnAddJsonTheme);
+    themeCard.appendChild(jsonForm);
     container.appendChild(themeCard);
 
     // Canvas Background
@@ -1329,7 +1472,50 @@ export function renderPropertiesPanel() {
   } else if (el.t === 'legend') {
     const legCard = document.createElement('div');
     legCard.className = 'prop-card';
-    legCard.innerHTML = `<div class="prop-card-title">Legend Items</div>`;
+    legCard.innerHTML = `<div class="prop-card-title">Legend Settings</div>`;
+
+    // Layout Orientation: Horizontal vs Vertical
+    const orientRow = document.createElement('div');
+    orientRow.className = 'prop-row';
+    orientRow.innerHTML = `<span class="prop-label">Layout</span>`;
+
+    const orientCtrl = document.createElement('div');
+    orientCtrl.className = 'segmented-control';
+    const isVert = el.orient === 'vertical';
+
+    const btnHoriz = document.createElement('button');
+    btnHoriz.className = `segmented-btn ${!isVert ? 'active' : ''}`;
+    btnHoriz.textContent = 'Horizontal';
+    btnHoriz.addEventListener('click', () => {
+      el.orient = 'horizontal';
+      commit();
+      renderCanvas();
+      renderPropertiesPanel();
+    });
+
+    const btnVert = document.createElement('button');
+    btnVert.className = `segmented-btn ${isVert ? 'active' : ''}`;
+    btnVert.textContent = 'Vertical';
+    btnVert.addEventListener('click', () => {
+      el.orient = 'vertical';
+      commit();
+      renderCanvas();
+      renderPropertiesPanel();
+    });
+
+    orientCtrl.appendChild(btnHoriz);
+    orientCtrl.appendChild(btnVert);
+    orientRow.appendChild(orientCtrl);
+    legCard.appendChild(orientRow);
+
+    const itemsTitle = document.createElement('div');
+    itemsTitle.style.fontSize = '10px';
+    itemsTitle.style.fontWeight = '700';
+    itemsTitle.style.textTransform = 'uppercase';
+    itemsTitle.style.color = 'var(--text-muted)';
+    itemsTitle.style.marginTop = '4px';
+    itemsTitle.textContent = 'Legend Items';
+    legCard.appendChild(itemsTitle);
 
     (el.items || []).forEach((it, idx) => {
       const legRow = document.createElement('div');

@@ -164,31 +164,25 @@ function bindTopbarControls() {
   const themeBtnSwatch = document.getElementById('theme-btn-swatch');
   const themeBtnLabel = document.getElementById('theme-btn-label');
 
-  function updateThemeButtonUI(theme) {
-    if (!theme) return;
-    if (themeBtnSwatch) themeBtnSwatch.style.background = theme.primary;
-    if (themeBtnLabel) themeBtnLabel.textContent = `Theme: ${theme.name}`;
-    if (themeDropdownMenu) {
-      themeDropdownMenu.querySelectorAll('.theme-menu-item').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.themeId === theme.id);
-      });
-    }
-  }
-
-  if (themeDropdownMenu) {
+  function renderThemeDropdownItems() {
+    if (!themeDropdownMenu) return;
     themeDropdownMenu.innerHTML = '';
     const active = getActiveTheme();
     COLOR_THEMES.forEach(t => {
       const item = document.createElement('button');
       item.className = 'theme-menu-item' + (t.id === active.id ? ' active' : '');
       item.dataset.themeId = t.id;
+      const isCustom = !t.isDefault;
       item.innerHTML = `
-        <span style="font-weight:600;">${t.name}</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="font-weight:600;">${t.name}</span>
+          ${isCustom ? '<span style="font-size:9.5px;padding:1px 4px;border-radius:3px;background:rgba(37,99,235,0.12);color:var(--primary);font-weight:700;">CUSTOM</span>' : ''}
+        </div>
         <div class="theme-menu-dots">
           <span class="theme-menu-dot" style="background:${t.primary}" title="Primary: ${t.primary}"></span>
-          <span class="theme-menu-dot" style="background:${t.secondary}" title="Secondary: ${t.secondary}"></span>
-          <span class="theme-menu-dot" style="background:${t.ink}" title="Ink: ${t.ink}"></span>
-          <span class="theme-menu-dot" style="background:${t.bg}" title="BG: ${t.bg}"></span>
+          <span class="theme-menu-dot" style="background:${t.secondary || t.primary}" title="Secondary: ${t.secondary}"></span>
+          <span class="theme-menu-dot" style="background:${t.ink || '#000'}" title="Ink: ${t.ink}"></span>
+          <span class="theme-menu-dot" style="background:${t.bg || '#fff'}" title="BG: ${t.bg}"></span>
         </div>
       `;
       item.addEventListener('click', () => {
@@ -200,6 +194,15 @@ function bindTopbarControls() {
       themeDropdownMenu.appendChild(item);
     });
   }
+
+  function updateThemeButtonUI(theme) {
+    if (!theme) return;
+    if (themeBtnSwatch) themeBtnSwatch.style.background = theme.primary;
+    if (themeBtnLabel) themeBtnLabel.textContent = `Theme: ${theme.name}`;
+    renderThemeDropdownItems();
+  }
+
+  renderThemeDropdownItems();
 
   if (btnChangeTheme && themeDropdownWrapper) {
     btnChangeTheme.addEventListener('click', e => {

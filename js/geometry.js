@@ -29,6 +29,13 @@ export function G(e) {
   }
 
   if (e.t === 'legend') {
+    if (e.orient === 'vertical') {
+      const items = e.items || [];
+      const maxLen = Math.max(4, ...items.map(i => ((i && i[1]) || '').length));
+      const w = Math.max(90, 18 + maxLen * 6.5 + 24);
+      const h = Math.max(26, items.length * 22 + 10);
+      return { x: e.x - 4, y: e.y - 12, w, h };
+    }
     return { x: e.x - 4, y: e.y - 12, w: lw(e) + 12, h: 26 };
   }
 
