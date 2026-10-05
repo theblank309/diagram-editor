@@ -297,6 +297,8 @@ html, body {
 /* Right Sidebar - Properties Inspector */
 #sidebar-properties {
   width: var(--properties-width);
+  min-width: var(--properties-width);
+  box-sizing: border-box;
   background: var(--panel-bg);
   border-left: 1px solid var(--panel-border);
   display: flex;

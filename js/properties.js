@@ -577,7 +577,7 @@ export function renderPropertiesPanel() {
 
     // Quick Action Bar
     const actBar = document.createElement('div');
-    actBar.className = 'prop-action-bar';
+    actBar.className = 'prop-action-grid';
     actBar.innerHTML = `
       <button class="btn" id="m-dup">Duplicate</button>
       <button class="btn" id="m-front">Front</button>
@@ -593,8 +593,7 @@ export function renderPropertiesPanel() {
     // 1-Click Connect Button when exactly 2 components are selected
     if (selected.length === 2 && selected.every(e => e.t !== 'line')) {
       const connBtn = document.createElement('button');
-      connBtn.className = 'btn btn-primary';
-      connBtn.style.width = '100%';
+      connBtn.className = 'btn btn-primary btn-conn-full';
       connBtn.textContent = '⚡ Connect Selected (L)';
       connBtn.title = 'Automatically connect these two components with a connector line';
       connBtn.addEventListener('click', () => connectElements(selected[0].id, selected[1].id));
@@ -659,7 +658,7 @@ export function renderPropertiesPanel() {
     container.appendChild(header);
 
     const actBar = document.createElement('div');
-    actBar.className = 'prop-action-bar';
+    actBar.className = 'prop-action-grid-3';
     actBar.innerHTML = `
       <button class="btn" id="l-rev" title="Reverse direction and arrowheads">⇄ Reverse</button>
       <button class="btn" id="l-dup" title="Duplicate line">Duplicate</button>
@@ -982,11 +981,13 @@ export function renderPropertiesPanel() {
     const actBar = document.createElement('div');
     actBar.className = 'prop-action-bar';
     actBar.innerHTML = `
-      <button class="btn btn-primary" id="b-conn" title="Click to connect this component to another">🔗 Connect</button>
-      <button class="btn" id="b-dup">Duplicate</button>
-      <button class="btn" id="b-front">Front</button>
-      <button class="btn" id="b-back">Back</button>
-      <button class="btn btn-danger-soft" id="b-del">Delete</button>
+      <button class="btn btn-primary btn-conn-full" id="b-conn" title="Click to connect this component to another">🔗 Connect</button>
+      <div class="prop-action-grid">
+        <button class="btn" id="b-dup">Duplicate</button>
+        <button class="btn" id="b-front">Front</button>
+        <button class="btn" id="b-back">Back</button>
+        <button class="btn btn-danger-soft" id="b-del">Delete</button>
+      </div>
     `;
     actBar.querySelector('#b-conn').addEventListener('click', () => {
       state.connectSourceId = el.id;
@@ -1116,11 +1117,13 @@ export function renderPropertiesPanel() {
     const actBar = document.createElement('div');
     actBar.className = 'prop-action-bar';
     actBar.innerHTML = `
-      <button class="btn btn-primary" id="t-conn" title="Click to connect this table to another">🔗 Connect</button>
-      <button class="btn" id="t-dup">Duplicate</button>
-      <button class="btn" id="t-front">Front</button>
-      <button class="btn" id="t-back">Back</button>
-      <button class="btn btn-danger-soft" id="t-del">Delete</button>
+      <button class="btn btn-primary btn-conn-full" id="t-conn" title="Click to connect this table to another">🔗 Connect</button>
+      <div class="prop-action-grid">
+        <button class="btn" id="t-dup">Duplicate</button>
+        <button class="btn" id="t-front">Front</button>
+        <button class="btn" id="t-back">Back</button>
+        <button class="btn btn-danger-soft" id="t-del">Delete</button>
+      </div>
     `;
     actBar.querySelector('#t-conn').addEventListener('click', () => {
       state.connectSourceId = el.id;
@@ -1201,11 +1204,13 @@ export function renderPropertiesPanel() {
     const actBar = document.createElement('div');
     actBar.className = 'prop-action-bar';
     actBar.innerHTML = `
-      <button class="btn btn-primary" id="li-conn" title="Click to connect message from this lifeline">🔗 Connect</button>
-      <button class="btn" id="li-dup">Duplicate</button>
-      <button class="btn" id="li-front">Front</button>
-      <button class="btn" id="li-back">Back</button>
-      <button class="btn btn-danger-soft" id="li-del">Delete</button>
+      <button class="btn btn-primary btn-conn-full" id="li-conn" title="Click to connect message from this lifeline">🔗 Connect</button>
+      <div class="prop-action-grid">
+        <button class="btn" id="li-dup">Duplicate</button>
+        <button class="btn" id="li-front">Front</button>
+        <button class="btn" id="li-back">Back</button>
+        <button class="btn btn-danger-soft" id="li-del">Delete</button>
+      </div>
     `;
     actBar.querySelector('#li-conn').addEventListener('click', () => {
       state.connectSourceId = el.id;
