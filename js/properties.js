@@ -190,9 +190,14 @@ function getDiagramPalette() {
  */
 function recolorDiagram(oldColor, newColor) {
   state.scene.els.forEach(e => {
-    ['fill', 'stroke', 'tc'].forEach(k => {
+    ['fill', 'stroke', 'tc', 'labelColor'].forEach(k => {
       if (e[k] === oldColor) e[k] = newColor;
     });
+    if (e.labels) {
+      e.labels.forEach(lbl => {
+        if (lbl.color === oldColor) lbl.color = newColor;
+      });
+    }
     if (e.items) {
       e.items.forEach(item => {
         if (item[0] === oldColor) item[0] = newColor;
@@ -264,15 +269,13 @@ function buildFontSelect(label, currentFont, onChange) {
 }
 
 /**
- * Build simplified single color button that displays selected theme color
- * and allows picking other theme colors from a clean dropdown
+ * Build unified theme color picker button & popover
+ * - Uses compact grouped swatches grid (no internal scrollbar needed)
+ * - Auto-flips up when opening near the bottom of viewport to avoid double scrolling
+ * - Allows picking solid theme colors, defaults, light tints, dark tints, and none (transparent)
  */
-function buildColorControl(label, prop) {
-  const selected = getSelectedElements()[0];
-  const val = selected ? selected[prop] || (prop === 'fill' ? 'none' : '#1d4ed8') : '#1d4ed8';
-
+function buildThemeColorPicker({ label, value, onChange, isFill = false, compact = false }) {
   const activeTheme = getActiveTheme();
-  // Ensure theme palette has distinct roles and contrasts
   const primary = activeTheme.primary || '#1d4ed8';
   const secondary = activeTheme.secondary || '#0284c7';
   const ink = activeTheme.ink || '#0f172a';
@@ -281,29 +284,28 @@ function buildColorControl(label, prop) {
 
   const themeColors = [
     // 1. Theme Palette (Solid)
-    { c: primary, name: 'Primary', group: 'Theme Colors' },
-    { c: secondary, name: 'Secondary', group: 'Theme Colors' },
-    { c: ink, name: 'Ink (Dark)', group: 'Theme Colors' },
-    { c: mu, name: 'Muted (Slate)', group: 'Theme Colors' },
-    { c: bg, name: 'Canvas BG', group: 'Theme Colors' },
-    // 2. Default Solids (Always available)
+    { c: primary, name: 'Primary', group: 'Theme Palette' },
+    { c: secondary, name: 'Secondary', group: 'Theme Palette' },
+    { c: ink, name: 'Ink (Dark)', group: 'Theme Palette' },
+    { c: mu, name: 'Muted (Slate)', group: 'Theme Palette' },
+    { c: bg, name: 'Canvas BG', group: 'Theme Palette' },
+    // 2. Default Solids
     { c: '#000000', name: 'Black', group: 'Defaults' },
     { c: '#ffffff', name: 'White', group: 'Defaults' },
-    // 3. Light Tint Variations (~8% soft wash)
+    // 3. Light Tints
     { c: css(primary, 0.08), name: 'Light Tint (Primary)', group: 'Light Tints' },
     { c: css(secondary, 0.08), name: 'Light Tint (Secondary)', group: 'Light Tints' },
     { c: css(mu, 0.08), name: 'Light Tint (Muted)', group: 'Light Tints' },
     { c: css(ink, 0.05), name: 'Light Tint (Ink)', group: 'Light Tints' },
-    // 4. Dark Tint Variations (~22% richer wash)
+    // 4. Dark Tints
     { c: css(primary, 0.22), name: 'Dark Tint (Primary)', group: 'Dark Tints' },
     { c: css(secondary, 0.22), name: 'Dark Tint (Secondary)', group: 'Dark Tints' },
     { c: css(mu, 0.20), name: 'Dark Tint (Muted)', group: 'Dark Tints' },
     { c: css(ink, 0.15), name: 'Dark Tint (Ink)', group: 'Dark Tints' }
   ];
 
-  // Match current color to theme name or hex
   const findMatch = (colorVal) => {
-    if (!colorVal || colorVal === 'none') return { name: 'None' };
+    if (!colorVal || colorVal === 'none') return { name: 'None (Transparent)', c: 'none' };
     const cv = String(colorVal).trim().toLowerCase();
     for (const tc of themeColors) {
       if (tc.c.toLowerCase() === cv) return tc;
@@ -315,101 +317,186 @@ function buildColorControl(label, prop) {
         return tc;
       }
     }
-    if (normTarget.h.toLowerCase() === '#000000' && normTarget.a >= 0.95) return { name: 'Black' };
-    if (normTarget.h.toLowerCase() === '#ffffff' && normTarget.a >= 0.95) return { name: 'White' };
-    if (normTarget.a < 0.15) return { name: `Light Tint (${normTarget.h.toUpperCase()})` };
-    if (normTarget.a < 0.85) return { name: `Dark Tint (${normTarget.h.toUpperCase()})` };
-    return { name: normTarget.h.toUpperCase() };
+    if (normTarget.h.toLowerCase() === '#000000' && normTarget.a >= 0.95) return { name: 'Black', c: '#000000' };
+    if (normTarget.h.toLowerCase() === '#ffffff' && normTarget.a >= 0.95) return { name: 'White', c: '#ffffff' };
+    if (normTarget.a < 0.15) return { name: `Light Tint (${normTarget.h.toUpperCase()})`, c: colorVal };
+    if (normTarget.a < 0.85) return { name: `Dark Tint (${normTarget.h.toUpperCase()})`, c: colorVal };
+    return { name: normTarget.h.toUpperCase(), c: colorVal };
   };
 
-  const matchedTheme = findMatch(val);
+  const matched = findMatch(value);
 
   const container = document.createElement('div');
   container.className = 'theme-color-control-wrapper';
 
   const pickerBtn = document.createElement('button');
   pickerBtn.type = 'button';
-  pickerBtn.className = 'theme-color-btn';
-  pickerBtn.title = `Current ${label}: ${matchedTheme.name}. Click to choose color.`;
+  pickerBtn.className = 'theme-color-btn' + (compact ? ' compact' : '');
+  pickerBtn.title = `${label}: ${matched.name}. Click to choose color.`;
 
   const swatch = document.createElement('span');
-  swatch.className = 'theme-color-swatch' + (val === 'none' ? ' is-none' : '');
-  if (val !== 'none') {
-    swatch.style.backgroundColor = val;
+  swatch.className = 'theme-color-swatch' + (value === 'none' ? ' is-none' : '');
+  if (value && value !== 'none') {
+    swatch.style.backgroundColor = value;
   }
   pickerBtn.appendChild(swatch);
 
-  const nameSpan = document.createElement('span');
-  nameSpan.className = 'theme-color-label';
-  nameSpan.textContent = matchedTheme.name;
-  pickerBtn.appendChild(nameSpan);
+  if (!compact) {
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'theme-color-label';
+    nameSpan.textContent = matched.name;
+    pickerBtn.appendChild(nameSpan);
 
-  const caret = document.createElement('span');
-  caret.className = 'theme-color-caret';
-  caret.innerHTML = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>`;
-  pickerBtn.appendChild(caret);
+    const caret = document.createElement('span');
+    caret.className = 'theme-color-caret';
+    caret.innerHTML = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>`;
+    pickerBtn.appendChild(caret);
+  }
 
   // Floating Popover for Colors
   const popover = document.createElement('div');
   popover.className = 'theme-color-popover';
   popover.style.display = 'none';
 
-  if (prop === 'fill') {
-    const noneItem = document.createElement('button');
-    noneItem.type = 'button';
-    noneItem.className = 'theme-color-popover-item' + (val === 'none' ? ' is-selected' : '');
-    noneItem.innerHTML = `
-      <span class="theme-color-swatch is-none"></span>
-      <span class="theme-color-popover-text">None (Transparent)</span>
-    `;
-    noneItem.addEventListener('click', (e) => {
-      e.stopPropagation();
-      setProp('fill', 'none', true);
-      renderPropertiesPanel();
-    });
-    popover.appendChild(noneItem);
-  }
-
-  let lastGroup = '';
-  themeColors.forEach(item => {
-    if (item.group && item.group !== lastGroup) {
-      lastGroup = item.group;
-      const grp = document.createElement('div');
-      grp.className = 'theme-color-group-header';
-      grp.textContent = item.group;
-      popover.appendChild(grp);
+  const sections = [
+    {
+      title: 'Theme Palette',
+      items: themeColors.filter(t => t.group === 'Theme Palette')
+    },
+    {
+      title: 'Defaults',
+      items: [
+        ...(isFill ? [{ c: 'none', name: 'None (Transparent)', group: 'Defaults' }] : []),
+        ...themeColors.filter(t => t.group === 'Defaults')
+      ]
+    },
+    {
+      title: 'Light Tints',
+      items: themeColors.filter(t => t.group === 'Light Tints')
+    },
+    {
+      title: 'Dark Tints',
+      items: themeColors.filter(t => t.group === 'Dark Tints')
     }
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    const isSelected = val !== 'none' && (
-      val.toLowerCase() === item.c.toLowerCase() ||
-      (norm(val).h.toLowerCase() === norm(item.c).h.toLowerCase() && Math.abs(norm(val).a - norm(item.c).a) < 0.03)
-    );
-    btn.className = 'theme-color-popover-item' + (isSelected ? ' is-selected' : '');
-    const hexDisplay = item.c.startsWith('rgba') ? (item.group.includes('Light') ? 'Light' : 'Dark') : item.c.toUpperCase();
-    btn.innerHTML = `
-      <span class="theme-color-swatch" style="background-color: ${item.c};"></span>
-      <span class="theme-color-popover-text">${item.name}</span>
-      <span class="theme-color-popover-hex">${hexDisplay}</span>
-    `;
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      // Directly apply the chosen color variant (solid or tint) without altering its opacity
-      setProp(prop, item.c, true);
-      renderPropertiesPanel();
+  ];
+
+  // Status Bar Preview
+  const statusBar = document.createElement('div');
+  statusBar.className = 'theme-color-status-bar';
+  statusBar.textContent = `${matched.name} ${matched.c !== 'none' ? `(${matched.c.startsWith('rgba') ? 'Tint' : matched.c.toUpperCase()})` : ''}`;
+
+  const setStatus = (name, val) => {
+    statusBar.textContent = `${name} ${val && val !== 'none' ? `(${val.startsWith('rgba') ? 'Tint' : val.toUpperCase()})` : ''}`;
+  };
+
+  sections.forEach(sec => {
+    if (!sec.items.length) return;
+    const secEl = document.createElement('div');
+    secEl.className = 'theme-color-section';
+
+    const secTitle = document.createElement('div');
+    secTitle.className = 'theme-color-sec-title';
+    secTitle.textContent = sec.title;
+    secEl.appendChild(secTitle);
+
+    const grid = document.createElement('div');
+    grid.className = 'theme-color-swatches-grid';
+
+    sec.items.forEach(item => {
+      const sBtn = document.createElement('button');
+      sBtn.type = 'button';
+      sBtn.className = 'theme-color-swatch-btn';
+      sBtn.title = `${item.name} (${item.c})`;
+
+      const isNone = item.c === 'none';
+      const isSelected = isNone ? (value === 'none') : (
+        value !== 'none' && (
+          String(value).toLowerCase() === item.c.toLowerCase() ||
+          (norm(value).h.toLowerCase() === norm(item.c).h.toLowerCase() && Math.abs(norm(value).a - norm(item.c).a) < 0.03)
+        )
+      );
+
+      if (isNone) {
+        sBtn.classList.add('is-none');
+      } else {
+        sBtn.style.backgroundColor = item.c;
+        const n = norm(item.c);
+        const isDark = (n.h === '#000000' || n.h === '#0f172a' || n.h === '#1d4ed8') && n.a > 0.5;
+        sBtn.classList.add(isDark ? 'dot-light' : 'dot-dark');
+      }
+
+      if (isSelected) {
+        sBtn.classList.add('is-selected');
+      }
+
+      sBtn.addEventListener('mouseenter', () => setStatus(item.name, item.c));
+      sBtn.addEventListener('mouseleave', () => setStatus(matched.name, matched.c));
+
+      sBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        popover.style.display = 'none';
+        onChange(item.c);
+      });
+
+      grid.appendChild(sBtn);
     });
-    popover.appendChild(btn);
+
+    secEl.appendChild(grid);
+    popover.appendChild(secEl);
   });
+
+  popover.appendChild(statusBar);
 
   pickerBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     const isOpen = popover.style.display === 'block';
-    // Close any other open popovers
     document.querySelectorAll('.theme-color-popover').forEach(p => p.style.display = 'none');
-    popover.style.display = isOpen ? 'none' : 'block';
+    if (isOpen) {
+      popover.style.display = 'none';
+    } else {
+      const rect = pickerBtn.getBoundingClientRect();
+      const sidebar = document.getElementById('sidebar-properties') || document.body;
+      const sidebarRect = sidebar && sidebar.getBoundingClientRect ? sidebar.getBoundingClientRect() : { left: 0, right: window.innerWidth, top: 0, bottom: window.innerHeight };
+      const parentScroll = document.getElementById('properties-content') || sidebar;
+      const parentRect = parentScroll && parentScroll.getBoundingClientRect ? parentScroll.getBoundingClientRect() : sidebarRect;
+
+      // Vertical auto-flip
+      const spaceBelow = parentRect.bottom - rect.bottom;
+      const spaceAbove = rect.top - parentRect.top;
+
+      if (spaceBelow < 215 && spaceAbove > spaceBelow) {
+        popover.classList.add('open-up');
+      } else {
+        popover.classList.remove('open-up');
+      }
+
+      // Horizontal smart positioning to prevent getting cut off by sidebar overflow-x: hidden
+      const popWidth = 216;
+      const spaceRight = sidebarRect.right - rect.left - 8;
+      const spaceLeft = rect.right - sidebarRect.left - 8;
+
+      if (spaceRight >= popWidth) {
+        // Fits extending rightward (ideal for left-aligned controls like Line Labels & Legend items)
+        popover.style.left = '0';
+        popover.style.right = 'auto';
+      } else if (spaceLeft >= popWidth) {
+        // Fits extending leftward (ideal for right-aligned controls in prop-row)
+        popover.style.left = 'auto';
+        popover.style.right = '0';
+      } else {
+        // Clamp to prevent either left or right clipping
+        const offsetLeft = Math.max(4, sidebarRect.left + 8 - rect.left);
+        popover.style.left = `${offsetLeft}px`;
+        popover.style.right = 'auto';
+      }
+
+      popover.style.display = 'block';
+      if (typeof pickerBtn.scrollIntoView === 'function') {
+        pickerBtn.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+    }
   });
 
-  // Close on outside click
   const closeListener = (e) => {
     if (!container.contains(e.target)) {
       popover.style.display = 'none';
@@ -420,7 +507,28 @@ function buildColorControl(label, prop) {
   container.appendChild(pickerBtn);
   container.appendChild(popover);
 
-  return buildRow(label, container);
+  return container;
+}
+
+/**
+ * Build simplified single color button that displays selected theme color
+ * and allows picking other theme colors from the clean unified palette
+ */
+function buildColorControl(label, prop) {
+  const selected = getSelectedElements()[0];
+  const val = selected ? selected[prop] || (prop === 'fill' ? 'none' : '#1d4ed8') : '#1d4ed8';
+
+  const picker = buildThemeColorPicker({
+    label,
+    value: val,
+    isFill: prop === 'fill',
+    onChange: (newColor) => {
+      setProp(prop, newColor, true);
+      renderPropertiesPanel();
+    }
+  });
+
+  return buildRow(label, picker);
 }
 
 
@@ -688,7 +796,7 @@ export function renderPropertiesPanel() {
         items: [
           [activeTheme.primary, 'Primary Flow'],
           [activeTheme.secondary, 'Internal Flow'],
-          ['#10b981', 'Success / Storage']
+          [activeTheme.mu, 'Muted / Auxiliary']
         ]
       };
       state.scene.els.push(newLegend);
@@ -995,12 +1103,32 @@ export function renderPropertiesPanel() {
       headerRow.style.justifyContent = 'space-between';
       headerRow.style.alignItems = 'center';
 
+      const tagWrap = document.createElement('div');
+      tagWrap.style.display = 'flex';
+      tagWrap.style.alignItems = 'center';
+      tagWrap.style.gap = '6px';
+
       const tag = document.createElement('span');
       tag.style.fontSize = '10px';
       tag.style.fontWeight = '700';
       tag.style.color = 'var(--accent-primary)';
       tag.textContent = `Label #${i + 1}`;
-      headerRow.appendChild(tag);
+      tagWrap.appendChild(tag);
+
+      // Per-label theme color picker button
+      const lblColorPicker = buildThemeColorPicker({
+        label: `Label #${i + 1} Color`,
+        value: lbl.color || el.labelColor || el.stroke || getActiveTheme().ink,
+        compact: true,
+        onChange: (newColor) => {
+          lbl.color = newColor;
+          commit();
+          renderCanvas();
+          renderPropertiesPanel();
+        }
+      });
+      tagWrap.appendChild(lblColorPicker);
+      headerRow.appendChild(tagWrap);
 
       const btnRemove = document.createElement('button');
       btnRemove.type = 'button';
@@ -1121,6 +1249,18 @@ export function renderPropertiesPanel() {
       showToast(`Added label #${len + 1} along line`);
     });
     labelCard.appendChild(btnAddLabel);
+
+    // Line-level label color picker (independent from connector line stroke color)
+    labelCard.appendChild(buildRow('Label Color', buildThemeColorPicker({
+      label: 'Line Label Color',
+      value: el.labelColor || el.stroke || getActiveTheme().ink,
+      onChange: (newColor) => {
+        el.labelColor = newColor;
+        commit();
+        renderCanvas();
+        renderPropertiesPanel();
+      }
+    })));
 
     // Font size
     const fsInput = document.createElement('input');
@@ -1653,19 +1793,22 @@ export function renderPropertiesPanel() {
       const legRow = document.createElement('div');
       legRow.className = 'legend-row';
 
-      const colInp = document.createElement('input');
-      colInp.type = 'color';
-      colInp.className = 'prop-color-input';
-      colInp.value = norm(it[0]).h;
-      colInp.addEventListener('input', x => {
-        it[0] = x.target.value;
-        renderCanvas();
+      const colPicker = buildThemeColorPicker({
+        label: `Legend Item ${idx + 1} Color`,
+        value: it[0],
+        compact: true,
+        onChange: (newColor) => {
+          it[0] = newColor;
+          commit();
+          renderCanvas();
+          renderPropertiesPanel();
+        }
       });
-      colInp.addEventListener('change', () => commit());
 
       const lblInp = document.createElement('input');
       lblInp.className = 'prop-input';
       lblInp.value = it[1];
+      lblInp.style.flex = '1';
       lblInp.addEventListener('input', x => {
         it[1] = x.target.value;
         renderCanvas();
@@ -1683,7 +1826,7 @@ export function renderPropertiesPanel() {
         renderPropertiesPanel();
       });
 
-      legRow.appendChild(colInp);
+      legRow.appendChild(colPicker);
       legRow.appendChild(lblInp);
       legRow.appendChild(delBtn);
       legCard.appendChild(legRow);
@@ -1694,7 +1837,8 @@ export function renderPropertiesPanel() {
     addLegBtn.textContent = '+ Add Item';
     addLegBtn.addEventListener('click', () => {
       el.items = el.items || [];
-      el.items.push([K.mu, 'New Legend Item']);
+      const activeTheme = getActiveTheme();
+      el.items.push([activeTheme.primary, 'New Legend Item']);
       commit();
       renderCanvas();
       renderPropertiesPanel();

@@ -587,80 +587,162 @@
 
 .theme-color-caret {
   color: var(--text-muted);
-  display: flex;
+  display: inline-flex;
   align-items: center;
+}
+
+.theme-color-btn.compact {
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  padding: 0;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+}
+
+.theme-color-btn.compact .theme-color-label,
+.theme-color-btn.compact .theme-color-caret {
+  display: none;
+}
+
+.theme-color-btn.compact .theme-color-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
 }
 
 .theme-color-popover {
   position: absolute;
   top: calc(100% + 4px);
   left: 0;
-  min-width: 195px;
-  max-height: 290px;
-  overflow-y: auto;
-  scrollbar-width: thin;
+  width: 216px;
   background: var(--panel-bg);
   border: 1px solid var(--panel-border);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
-  padding: 6px;
-  z-index: 100;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.25), 0 8px 10px -6px rgba(0, 0, 0, 0.2);
+  padding: 8px;
+  z-index: 1000;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
+  box-sizing: border-box;
 }
 
-.theme-color-group-header {
-  font-size: 9.5px;
+.theme-color-popover.open-up {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+.theme-color-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.theme-color-sec-title {
+  font-size: 9px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--text-muted);
-  padding: 5px 8px 2px 8px;
-  margin-top: 3px;
-  border-top: 1px solid var(--panel-border);
 }
 
-.theme-color-group-header:first-of-type {
-  border-top: none;
-  margin-top: 0;
-  padding-top: 2px;
+.theme-color-swatches-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
 }
 
-.theme-color-popover-item {
+.theme-color-swatch-btn {
+  width: 25px;
+  height: 25px;
+  border-radius: 5px;
+  border: 1px solid rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+  padding: 0;
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border-radius: var(--radius-sm);
-  border: none;
+  justify-content: center;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
   background: transparent;
-  cursor: pointer;
-  width: 100%;
-  font-family: var(--font-sans);
-  text-align: left;
-  transition: background var(--transition-fast);
+  flex-shrink: 0;
 }
 
-.theme-color-popover-item:hover {
-  background: var(--bg-app);
+.theme-color-swatch-btn:hover {
+  transform: scale(1.14);
+  border-color: var(--accent-primary);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  z-index: 2;
 }
 
-.theme-color-popover-item.is-selected {
-  background: var(--accent-light);
-  font-weight: 600;
+.theme-color-swatch-btn.is-selected {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 2px var(--accent-light, #dbeafe), 0 2px 4px rgba(0, 0, 0, 0.15);
+  transform: scale(1.05);
 }
 
-.theme-color-popover-text {
-  font-size: 11.5px;
-  color: var(--text-primary);
-  flex: 1;
+.theme-color-swatch-btn.is-selected::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  display: block;
 }
 
-.theme-color-popover-hex {
+.theme-color-swatch-btn.dot-dark::after {
+  background: #0f172a;
+}
+
+.theme-color-swatch-btn.dot-light::after {
+  background: #ffffff;
+}
+
+.theme-color-swatch-btn.is-none {
+  background: repeating-linear-gradient(45deg, #ef4444 0, #ef4444 1.5px, transparent 0, transparent 4px) !important;
+  background-color: var(--panel-bg) !important;
+}
+
+.theme-color-status-bar {
+  border-top: 1px solid var(--panel-border-subtle);
+  padding-top: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   font-size: 10px;
   color: var(--text-muted);
   font-family: var(--font-mono);
+  min-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.legend-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.legend-delete-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color var(--transition-fast), background var(--transition-fast);
+}
+
+.legend-delete-btn:hover {
+  color: var(--color-danger, #ef4444);
+  background: var(--bg-danger-soft, rgba(239, 68, 68, 0.1));
 }
 
 .prop-range-compact {

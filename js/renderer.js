@@ -909,8 +909,9 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
         const pt = lpoly(R.pts, Math.max(0.05, Math.min(0.95, posRatio)));
         const lx = pt[0] + (lbl.lx || 0);
         const ly = pt[1] + 3 + (lbl.ly || 0);
+        const lblColor = (typeof lbl === 'object' && lbl.color) ? lbl.color : (e.labelColor || color);
         content += `
-          <text x="${lx}" y="${ly}" text-anchor="middle" font-family="${labelFont}" font-size="${fs}" font-weight="600" fill="${color}" stroke="${canvasBg}" stroke-width="${Math.max(4, fs * 0.45)}" paint-order="stroke">
+          <text x="${lx}" y="${ly}" text-anchor="middle" font-family="${labelFont}" font-size="${fs}" font-weight="600" fill="${lblColor}" stroke="${canvasBg}" stroke-width="${Math.max(4, fs * 0.45)}" paint-order="stroke">
             ${esc(txt)}
           </text>
         `;
