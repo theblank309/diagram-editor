@@ -132,42 +132,6 @@ export const DIAGRAM_TYPES = {
       // Appears in both AWS and Azure modes
       // ==========================================
       {
-        id: 'basic-heading-text',
-        name: 'Heading Text',
-        group: 'Basic Shapes & Components',
-        provider: 'basic',
-        preview: '<text x="10" y="24" font-size="16" font-weight="700" fill="#1a1a1a">Heading</text>',
-        create: (x, y) => ({
-          t: 'text',
-          id: nid(),
-          x, y,
-          text: 'System Architecture',
-          role: 'heading-1',
-          fs: 20,
-          bold: true,
-          tc: '#1a1a1a',
-          anchor: 'start'
-        })
-      },
-      {
-        id: 'basic-paragraph-text',
-        name: 'Paragraph Text',
-        group: 'Basic Shapes & Components',
-        provider: 'basic',
-        preview: '<line x1="8" y1="12" x2="52" y2="12" stroke="#1a1a1a" stroke-width="2"/><line x1="8" y1="18" x2="44" y2="18" stroke="#1a1a1a" stroke-width="1.5"/><line x1="8" y1="24" x2="36" y2="24" stroke="#1a1a1a" stroke-width="1.5"/>',
-        create: (x, y) => ({
-          t: 'text',
-          id: nid(),
-          x, y,
-          text: 'Architecture overview and system description notes',
-          role: 'paragraph',
-          fs: 12,
-          bold: false,
-          tc: '#1a1a1a',
-          anchor: 'start'
-        })
-      },
-      {
         id: 'basic-rect',
         name: 'Rectangle Box',
         group: 'Basic Shapes & Components',

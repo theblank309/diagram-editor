@@ -1407,6 +1407,7 @@
       localStorage.setItem("diagram_cloud_provider", p);
     }
     emit2("palette");
+    emit2("panel");
   }
 
   // js/cloud-icons.js
@@ -5069,44 +5070,6 @@
         // Appears in both AWS and Azure modes
         // ==========================================
         {
-          id: "basic-heading-text",
-          name: "Heading Text",
-          group: "Basic Shapes & Components",
-          provider: "basic",
-          preview: '<text x="10" y="24" font-size="16" font-weight="700" fill="#1a1a1a">Heading</text>',
-          create: (x, y) => ({
-            t: "text",
-            id: nid(),
-            x,
-            y,
-            text: "System Architecture",
-            role: "heading-1",
-            fs: 20,
-            bold: true,
-            tc: "#1a1a1a",
-            anchor: "start"
-          })
-        },
-        {
-          id: "basic-paragraph-text",
-          name: "Paragraph Text",
-          group: "Basic Shapes & Components",
-          provider: "basic",
-          preview: '<line x1="8" y1="12" x2="52" y2="12" stroke="#1a1a1a" stroke-width="2"/><line x1="8" y1="18" x2="44" y2="18" stroke="#1a1a1a" stroke-width="1.5"/><line x1="8" y1="24" x2="36" y2="24" stroke="#1a1a1a" stroke-width="1.5"/>',
-          create: (x, y) => ({
-            t: "text",
-            id: nid(),
-            x,
-            y,
-            text: "Architecture overview and system description notes",
-            role: "paragraph",
-            fs: 12,
-            bold: false,
-            tc: "#1a1a1a",
-            anchor: "start"
-          })
-        },
-        {
           id: "basic-rect",
           name: "Rectangle Box",
           group: "Basic Shapes & Components",
@@ -7923,7 +7886,12 @@
     const currentDef = DIAGRAM_TYPES[diagramTypeId] || DIAGRAM_TYPES.architecture;
     const groupsMap = /* @__PURE__ */ new Map();
     const seenShapes = /* @__PURE__ */ new Set();
+    const isArch = diagramTypeId === "architecture";
+    const cp = state.cloudProvider || "aws";
     (currentDef.components || []).forEach((comp) => {
+      if (isArch && comp.provider && comp.provider !== "basic" && comp.provider !== "both" && comp.provider !== "generic" && comp.provider !== cp) {
+        return;
+      }
       const sample = comp.create(0, 0);
       if (sample.t === "box" || sample.shape) {
         const sh = sample.shape || "rect";
@@ -7999,6 +7967,30 @@
     `;
       header2.querySelector("#btn-fit-screen").addEventListener("click", fitToScreen);
       container.appendChild(header2);
+      const currentDef = DIAGRAM_TYPES[state.currentDiagramType] || DIAGRAM_TYPES.architecture;
+      const diagInfoCard = document.createElement("div");
+      diagInfoCard.className = "prop-card";
+      const isArch = state.currentDiagramType === "architecture";
+      const badgeText = isArch ? state.cloudProvider ? state.cloudProvider.toUpperCase() : "AWS" : currentDef.name;
+      const compCount = state.scene.els.filter((e) => e.t === "box" || e.t === "life" || e.t === "table").length;
+      const lineCount = state.scene.els.filter((e) => e.t === "line").length;
+      const textCount = state.scene.els.filter((e) => e.t === "text").length;
+      diagInfoCard.innerHTML = `
+      <div class="prop-card-title" style="display:flex;justify-content:space-between;align-items:center;">
+        <span>Active Diagram</span>
+        <span class="prop-badge" style="font-size:9.5px;padding:2px 7px;background:var(--accent-light);color:var(--accent-primary);font-weight:600;">
+          ${badgeText}
+        </span>
+      </div>
+      <div style="font-size:12px;font-weight:600;color:var(--text-primary);margin-top:2px;">${currentDef.name}</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:3px;line-height:1.4;">${currentDef.description}</div>
+      <div style="display:flex;gap:12px;margin-top:10px;padding-top:8px;border-top:1px solid var(--panel-border-subtle);font-size:11px;color:var(--text-secondary);">
+        <div><strong style="color:var(--text-primary);">${compCount}</strong> nodes</div>
+        <div><strong style="color:var(--text-primary);">${lineCount}</strong> lines</div>
+        <div><strong style="color:var(--text-primary);">${textCount}</strong> text</div>
+      </div>
+    `;
+      container.appendChild(diagInfoCard);
       const activeTheme = getActiveTheme();
       const isDefault = isDefaultTheme(activeTheme.id || activeTheme.name);
       const themeCard = document.createElement("div");
@@ -8120,8 +8112,13 @@
         renderCanvas();
       });
       container.appendChild(buildRow("Canvas BG", bgInput));
+      const actionsCard = document.createElement("div");
+      actionsCard.className = "prop-card";
+      actionsCard.innerHTML = `<div class="prop-card-title">${currentDef.name} Quick Actions</div>`;
+      const actionsList = document.createElement("div");
+      actionsList.style.cssText = "display:flex;flex-direction:column;gap:6px;";
       const btnLegend = document.createElement("button");
-      btnLegend.className = "btn";
+      btnLegend.className = "btn btn-sm";
       btnLegend.style.width = "100%";
       btnLegend.textContent = "+ Add Diagram Legend";
       btnLegend.addEventListener("click", () => {
@@ -8142,8 +8139,41 @@
         commit();
         renderCanvas();
         renderPropertiesPanel();
+        showToast("Added Diagram Legend");
       });
-      container.appendChild(btnLegend);
+      actionsList.appendChild(btnLegend);
+      const btnZone = document.createElement("button");
+      btnZone.className = "btn btn-sm";
+      btnZone.style.width = "100%";
+      btnZone.textContent = "+ Add Boundary Zone";
+      btnZone.addEventListener("click", () => {
+        const b = bounds(state.scene.els) || { x: 50, y: 50, w: 240, h: 160 };
+        const newZone = {
+          t: "box",
+          id: "e" + Date.now(),
+          shape: "zone",
+          x: Math.max(20, b.x - 20),
+          y: Math.max(20, b.y - 20),
+          w: b.w + 40,
+          h: b.h + 40,
+          text: "System Boundary",
+          fill: "rgba(26, 26, 26, 0.02)",
+          stroke: "rgba(26, 26, 26, 0.15)",
+          sw: 1,
+          fs: 11,
+          tc: "rgba(26, 26, 26, 0.55)",
+          dash: "dashed"
+        };
+        state.scene.els.unshift(newZone);
+        state.selectedIds = /* @__PURE__ */ new Set([newZone.id]);
+        commit();
+        renderCanvas();
+        renderPropertiesPanel();
+        showToast("Added Boundary Zone");
+      });
+      actionsList.appendChild(btnZone);
+      actionsCard.appendChild(actionsList);
+      container.appendChild(actionsCard);
       const scCard = document.createElement("div");
       scCard.className = "prop-card";
       scCard.innerHTML = `
@@ -8841,6 +8871,16 @@
       swRange.addEventListener("input", (e) => setProp("sw", +e.target.value));
       swRange.addEventListener("change", () => commit());
       appCard.appendChild(buildRow("Border Width", swRange));
+      const wRange = document.createElement("input");
+      wRange.type = "range";
+      wRange.className = "prop-range";
+      wRange.min = "120";
+      wRange.max = "450";
+      wRange.step = "10";
+      wRange.value = String(el.w || 180);
+      wRange.addEventListener("input", (e) => setProp("w", +e.target.value));
+      wRange.addEventListener("change", () => commit());
+      appCard.appendChild(buildRow("Table Width", wRange));
       container.appendChild(appCard);
       panel.appendChild(container);
       return;
@@ -8913,6 +8953,16 @@
       swRange.addEventListener("input", (e) => setProp("sw", +e.target.value));
       swRange.addEventListener("change", () => commit());
       appCard.appendChild(buildRow("Stroke Width", swRange));
+      const hRange = document.createElement("input");
+      hRange.type = "range";
+      hRange.className = "prop-range";
+      hRange.min = "120";
+      hRange.max = "800";
+      hRange.step = "20";
+      hRange.value = String(el.h || 360);
+      hRange.addEventListener("input", (e) => setProp("h", +e.target.value));
+      hRange.addEventListener("change", () => commit());
+      appCard.appendChild(buildRow("Lifeline Length", hRange));
       container.appendChild(appCard);
       panel.appendChild(container);
       return;

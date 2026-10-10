@@ -331,4 +331,5 @@ export function setCloudProvider(provider) {
     localStorage.setItem('diagram_cloud_provider', p);
   }
   emit('palette');
+  emit('panel');
 }

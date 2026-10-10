@@ -48,7 +48,9 @@ html, body {
 .topbar-left {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .app-brand {
@@ -188,6 +190,8 @@ html, body {
   transition: all var(--transition-fast);
   cursor: text;
   max-width: 380px;
+  min-width: 60px;
+  flex-shrink: 1;
 }
 
 .diagram-title-container:hover {
@@ -209,7 +213,7 @@ html, body {
   background: transparent;
   border: none;
   outline: none;
-  min-width: 140px;
+  min-width: 60px;
   max-width: 320px;
   text-overflow: ellipsis;
   padding: 2px 0;
@@ -475,7 +479,7 @@ body.props-collapsed .btn-expand-props,
   outline: none;
 }
 
-/* Responsive adjustments from Tablet (768px - 1024px) to Desktop (>1200px) */
+/* Responsive adjustments for Desktop, Tablet, and Mobile (<1100px, <960px, <820px, <640px) */
 @media (max-width: 1100px) {
   #sidebar-palette {
     width: 230px;
@@ -494,20 +498,17 @@ body.props-collapsed .btn-expand-props,
 
 @media (max-width: 960px) {
   #topbar {
-    padding: 0 10px;
+    padding: 0 12px;
     gap: 8px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-  }
-  #topbar::-webkit-scrollbar {
-    display: none;
   }
   .topbar-left {
     gap: 8px;
+    min-width: 0;
+    flex: 1 1 auto;
   }
   .topbar-right {
     gap: 6px;
+    flex-shrink: 0;
   }
   .diagram-type-label,
   .diagram-font-label {
@@ -519,9 +520,10 @@ body.props-collapsed .btn-expand-props,
   }
   .diagram-title-container {
     max-width: 160px;
+    min-width: 60px;
   }
   .diagram-title-input {
-    min-width: 90px;
+    min-width: 60px;
     max-width: 130px;
   }
   #sidebar-palette {
@@ -534,6 +536,10 @@ body.props-collapsed .btn-expand-props,
 }
 
 @media (max-width: 820px) {
+  #topbar {
+    padding: 0 8px;
+    gap: 6px;
+  }
   .app-brand span {
     display: none;
   }
@@ -543,12 +549,25 @@ body.props-collapsed .btn-expand-props,
   }
   .topbar-divider {
     height: 18px;
+    margin: 0 1px;
   }
   .mode-btn span {
     display: none;
   }
   .mode-btn {
     padding: 5px 7px;
+  }
+  .btn .btn-text {
+    display: none;
+  }
+  .btn {
+    padding: 5px 8px;
+  }
+  .diagram-title-container {
+    max-width: 120px;
+  }
+  .diagram-title-input {
+    font-size: 12px;
   }
   #sidebar-palette {
     width: 200px;
@@ -561,5 +580,48 @@ body.props-collapsed .btn-expand-props,
     bottom: 12px;
     padding: 3px 6px;
     gap: 3px;
+  }
+}
+
+@media (max-width: 640px) {
+  #topbar {
+    padding: 0 6px;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  #topbar::-webkit-scrollbar {
+    display: none;
+  }
+  .topbar-divider {
+    display: none;
+  }
+  .diagram-font-container {
+    display: none;
+  }
+  .diagram-title-container {
+    max-width: 100px;
+  }
+  .topbar-left {
+    gap: 5px;
+  }
+  .topbar-right {
+    gap: 4px;
+  }
+  #sidebar-palette {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 30;
+    box-shadow: var(--shadow-lg);
+  }
+  #sidebar-properties {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 30;
+    box-shadow: var(--shadow-lg);
   }
 }
