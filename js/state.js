@@ -8,7 +8,7 @@ export const state = {
   // Current diagram document
   scene: {
     bg: '#f8fafc',
-    theme: 'modern-blue',
+    theme: 'spectrum-15',
     font: 'geist',
     frame: {
       enabled: true,
@@ -167,7 +167,7 @@ export function redo() {
 export function loadScene(newScene) {
   state.scene = {
     ...newScene,
-    theme: newScene.theme || state.scene?.theme || 'red-focus',
+    theme: newScene.theme || state.scene?.theme || 'spectrum-15',
     font: newScene.font || state.scene?.font || 'geist',
     bg: newScene.bg || '#faf9f7'
   };

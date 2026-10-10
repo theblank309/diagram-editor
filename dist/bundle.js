@@ -14,6 +14,59 @@
   };
   var DEFAULT_COLOR_THEMES = Object.freeze([
     {
+      id: "spectrum-15",
+      name: "Spectrum (15 Colors)",
+      primary: "#2563eb",
+      // Blue
+      secondary: "#16a34a",
+      // Green
+      ink: "#0f172a",
+      // Deep Slate Ink
+      mu: "#64748b",
+      // Muted Slate
+      bg: "#f8fafc",
+      // Canvas BG
+      accent: "#2563eb",
+      fill: "rgba(37, 99, 235, 0.08)",
+      palette: [
+        { name: "Red", c: "#dc2626" },
+        { name: "Rose", c: "#e11d48" },
+        { name: "Orange", c: "#ea580c" },
+        { name: "Amber", c: "#d97706" },
+        { name: "Yellow", c: "#ca8a04" },
+        { name: "Lime", c: "#65a30d" },
+        { name: "Green", c: "#16a34a" },
+        { name: "Teal", c: "#0d9488" },
+        { name: "Cyan", c: "#0284c7" },
+        { name: "Blue", c: "#2563eb" },
+        { name: "Indigo", c: "#4f46e5" },
+        { name: "Purple", c: "#9333ea" },
+        { name: "Pink", c: "#db2777" },
+        { name: "Brown", c: "#78350f" },
+        { name: "Slate", c: "#475569" }
+      ],
+      colors: [
+        "#dc2626",
+        "#e11d48",
+        "#ea580c",
+        "#d97706",
+        "#ca8a04",
+        "#65a30d",
+        "#16a34a",
+        "#0d9488",
+        "#0284c7",
+        "#2563eb",
+        "#4f46e5",
+        "#9333ea",
+        "#db2777",
+        "#78350f",
+        "#475569",
+        "#000000",
+        "#ffffff"
+      ],
+      isDefault: true
+    },
+    {
       id: "modern-blue",
       name: "Modern Blue (Default)",
       primary: "#1d4ed8",
@@ -1068,7 +1121,7 @@
     // Current diagram document
     scene: {
       bg: "#f8fafc",
-      theme: "modern-blue",
+      theme: "spectrum-15",
       font: "geist",
       frame: {
         enabled: true,
@@ -1188,7 +1241,7 @@
   function loadScene(newScene) {
     state.scene = {
       ...newScene,
-      theme: newScene.theme || state.scene?.theme || "red-focus",
+      theme: newScene.theme || state.scene?.theme || "spectrum-15",
       font: newScene.font || state.scene?.font || "geist",
       bg: newScene.bg || "#faf9f7"
     };
@@ -5829,8 +5882,8 @@
   // js/properties.js
   var esc2 = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   function getActiveTheme() {
-    const themeId = state.scene.theme || "red-focus";
-    return COLOR_THEMES.find((t) => t.id === themeId || t.name.toLowerCase() === themeId.toLowerCase()) || COLOR_THEMES[0];
+    const themeId = state.scene.theme || "spectrum-15";
+    return COLOR_THEMES.find((t) => t.id === themeId || t.name.toLowerCase() === themeId.toLowerCase() || themeId.startsWith("spectrum") && t.id === "spectrum-15") || COLOR_THEMES[0];
   }
   function applyColorTheme(theme) {
     state.scene.theme = theme.id || theme.name.toLowerCase().replace(/\s+/g, "-");
@@ -5973,31 +6026,33 @@
   }
   function buildThemeColorPicker({ label, value, onChange, isFill = false, compact = false }) {
     const activeTheme = getActiveTheme();
-    const primary = activeTheme.primary || "#1d4ed8";
-    const secondary = activeTheme.secondary || "#0284c7";
-    const ink = activeTheme.ink || "#0f172a";
-    const mu = activeTheme.mu || "#64748b";
-    const bg = activeTheme.bg || "#f8fafc";
+    let paletteList = [];
+    if (Array.isArray(activeTheme.palette) && activeTheme.palette.length > 0) {
+      paletteList = activeTheme.palette;
+    } else {
+      const primary = activeTheme.primary || "#1d4ed8";
+      const secondary = activeTheme.secondary || "#0284c7";
+      const ink = activeTheme.ink || "#0f172a";
+      const mu = activeTheme.mu || "#64748b";
+      const bg = activeTheme.bg || "#f8fafc";
+      paletteList = [
+        { name: "Primary", c: primary },
+        { name: "Secondary", c: secondary },
+        { name: "Ink (Dark)", c: ink },
+        { name: "Muted (Slate)", c: mu },
+        { name: "Canvas BG", c: bg }
+      ];
+    }
     const themeColors = [
       // 1. Theme Palette (Solid)
-      { c: primary, name: "Primary", group: "Theme Palette" },
-      { c: secondary, name: "Secondary", group: "Theme Palette" },
-      { c: ink, name: "Ink (Dark)", group: "Theme Palette" },
-      { c: mu, name: "Muted (Slate)", group: "Theme Palette" },
-      { c: bg, name: "Canvas BG", group: "Theme Palette" },
-      // 2. Default Solids
+      ...paletteList.map((item) => ({ c: item.c, name: item.name, group: "Theme Palette" })),
+      // 2. Default Solids (Always available)
       { c: "#000000", name: "Black", group: "Defaults" },
       { c: "#ffffff", name: "White", group: "Defaults" },
-      // 3. Light Tints
-      { c: css(primary, 0.08), name: "Light Tint (Primary)", group: "Light Tints" },
-      { c: css(secondary, 0.08), name: "Light Tint (Secondary)", group: "Light Tints" },
-      { c: css(mu, 0.08), name: "Light Tint (Muted)", group: "Light Tints" },
-      { c: css(ink, 0.05), name: "Light Tint (Ink)", group: "Light Tints" },
-      // 4. Dark Tints
-      { c: css(primary, 0.22), name: "Dark Tint (Primary)", group: "Dark Tints" },
-      { c: css(secondary, 0.22), name: "Dark Tint (Secondary)", group: "Dark Tints" },
-      { c: css(mu, 0.2), name: "Dark Tint (Muted)", group: "Dark Tints" },
-      { c: css(ink, 0.15), name: "Dark Tint (Ink)", group: "Dark Tints" }
+      // 3. Light Tints (~8-10% soft wash)
+      ...paletteList.map((item) => ({ c: css(item.c, 0.08), name: `Light Tint (${item.name})`, group: "Light Tints" })),
+      // 4. Dark Tints (~22% richer wash)
+      ...paletteList.map((item) => ({ c: css(item.c, 0.22), name: `Dark Tint (${item.name})`, group: "Dark Tints" }))
     ];
     const findMatch = (colorVal) => {
       if (!colorVal || colorVal === "none") return { name: "None (Transparent)", c: "none" };
@@ -6126,12 +6181,12 @@
         const parentRect = parentScroll && parentScroll.getBoundingClientRect ? parentScroll.getBoundingClientRect() : sidebarRect;
         const spaceBelow = parentRect.bottom - rect.bottom;
         const spaceAbove = rect.top - parentRect.top;
-        if (spaceBelow < 215 && spaceAbove > spaceBelow) {
+        if (spaceBelow < 280 && spaceAbove > spaceBelow) {
           popover.classList.add("open-up");
         } else {
           popover.classList.remove("open-up");
         }
-        const popWidth = 216;
+        const popWidth = 196;
         const spaceRight = sidebarRect.right - rect.left - 8;
         const spaceLeft = rect.right - sidebarRect.left - 8;
         if (spaceRight >= popWidth) {

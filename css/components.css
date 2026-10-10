@@ -615,12 +615,15 @@
   position: absolute;
   top: calc(100% + 4px);
   left: 0;
-  width: 216px;
+  width: 196px;
+  max-height: 340px;
+  overflow-y: auto;
+  scrollbar-width: thin;
   background: var(--panel-bg);
   border: 1px solid var(--panel-border);
   border-radius: var(--radius-md);
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.25), 0 8px 10px -6px rgba(0, 0, 0, 0.2);
-  padding: 8px;
+  padding: 8px 10px;
   z-index: 1000;
   display: flex;
   flex-direction: column;
@@ -648,15 +651,15 @@
 }
 
 .theme-color-swatches-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
+  display: grid;
+  grid-template-columns: repeat(5, 28px);
+  gap: 6px;
   align-items: center;
 }
 
 .theme-color-swatch-btn {
-  width: 25px;
-  height: 25px;
+  width: 28px;
+  height: 28px;
   border-radius: 5px;
   border: 1px solid rgba(0, 0, 0, 0.18);
   cursor: pointer;

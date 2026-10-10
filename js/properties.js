@@ -48,8 +48,8 @@ const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').re
  * Get the currently active color theme object
  */
 export function getActiveTheme() {
-  const themeId = state.scene.theme || 'red-focus';
-  return COLOR_THEMES.find(t => t.id === themeId || t.name.toLowerCase() === themeId.toLowerCase()) || COLOR_THEMES[0];
+  const themeId = state.scene.theme || 'spectrum-15';
+  return COLOR_THEMES.find(t => t.id === themeId || t.name.toLowerCase() === themeId.toLowerCase() || (themeId.startsWith('spectrum') && t.id === 'spectrum-15')) || COLOR_THEMES[0];
 }
 
 /**
@@ -276,32 +276,36 @@ function buildFontSelect(label, currentFont, onChange) {
  */
 function buildThemeColorPicker({ label, value, onChange, isFill = false, compact = false }) {
   const activeTheme = getActiveTheme();
-  const primary = activeTheme.primary || '#1d4ed8';
-  const secondary = activeTheme.secondary || '#0284c7';
-  const ink = activeTheme.ink || '#0f172a';
-  const mu = activeTheme.mu || '#64748b';
-  const bg = activeTheme.bg || '#f8fafc';
+
+  // If active theme provides a custom palette (like Spectrum 10-color), use it; otherwise use role colors
+  let paletteList = [];
+  if (Array.isArray(activeTheme.palette) && activeTheme.palette.length > 0) {
+    paletteList = activeTheme.palette;
+  } else {
+    const primary = activeTheme.primary || '#1d4ed8';
+    const secondary = activeTheme.secondary || '#0284c7';
+    const ink = activeTheme.ink || '#0f172a';
+    const mu = activeTheme.mu || '#64748b';
+    const bg = activeTheme.bg || '#f8fafc';
+    paletteList = [
+      { name: 'Primary', c: primary },
+      { name: 'Secondary', c: secondary },
+      { name: 'Ink (Dark)', c: ink },
+      { name: 'Muted (Slate)', c: mu },
+      { name: 'Canvas BG', c: bg }
+    ];
+  }
 
   const themeColors = [
     // 1. Theme Palette (Solid)
-    { c: primary, name: 'Primary', group: 'Theme Palette' },
-    { c: secondary, name: 'Secondary', group: 'Theme Palette' },
-    { c: ink, name: 'Ink (Dark)', group: 'Theme Palette' },
-    { c: mu, name: 'Muted (Slate)', group: 'Theme Palette' },
-    { c: bg, name: 'Canvas BG', group: 'Theme Palette' },
-    // 2. Default Solids
+    ...paletteList.map(item => ({ c: item.c, name: item.name, group: 'Theme Palette' })),
+    // 2. Default Solids (Always available)
     { c: '#000000', name: 'Black', group: 'Defaults' },
     { c: '#ffffff', name: 'White', group: 'Defaults' },
-    // 3. Light Tints
-    { c: css(primary, 0.08), name: 'Light Tint (Primary)', group: 'Light Tints' },
-    { c: css(secondary, 0.08), name: 'Light Tint (Secondary)', group: 'Light Tints' },
-    { c: css(mu, 0.08), name: 'Light Tint (Muted)', group: 'Light Tints' },
-    { c: css(ink, 0.05), name: 'Light Tint (Ink)', group: 'Light Tints' },
-    // 4. Dark Tints
-    { c: css(primary, 0.22), name: 'Dark Tint (Primary)', group: 'Dark Tints' },
-    { c: css(secondary, 0.22), name: 'Dark Tint (Secondary)', group: 'Dark Tints' },
-    { c: css(mu, 0.20), name: 'Dark Tint (Muted)', group: 'Dark Tints' },
-    { c: css(ink, 0.15), name: 'Dark Tint (Ink)', group: 'Dark Tints' }
+    // 3. Light Tints (~8-10% soft wash)
+    ...paletteList.map(item => ({ c: css(item.c, 0.08), name: `Light Tint (${item.name})`, group: 'Light Tints' })),
+    // 4. Dark Tints (~22% richer wash)
+    ...paletteList.map(item => ({ c: css(item.c, 0.22), name: `Dark Tint (${item.name})`, group: 'Dark Tints' }))
   ];
 
   const findMatch = (colorVal) => {
@@ -464,14 +468,14 @@ function buildThemeColorPicker({ label, value, onChange, isFill = false, compact
       const spaceBelow = parentRect.bottom - rect.bottom;
       const spaceAbove = rect.top - parentRect.top;
 
-      if (spaceBelow < 215 && spaceAbove > spaceBelow) {
+      if (spaceBelow < 280 && spaceAbove > spaceBelow) {
         popover.classList.add('open-up');
       } else {
         popover.classList.remove('open-up');
       }
 
       // Horizontal smart positioning to prevent getting cut off by sidebar overflow-x: hidden
-      const popWidth = 216;
+      const popWidth = 196;
       const spaceRight = sidebarRect.right - rect.left - 8;
       const spaceLeft = rect.right - sidebarRect.left - 8;
 

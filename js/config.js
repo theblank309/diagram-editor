@@ -30,6 +30,41 @@ export const ST = {
 // 1-Click Curated Diagram Color Themes (Protected Defaults)
 export const DEFAULT_COLOR_THEMES = Object.freeze([
   {
+    id: 'spectrum-15',
+    name: 'Spectrum (15 Colors)',
+    primary: '#2563eb',     // Blue
+    secondary: '#16a34a',   // Green
+    ink: '#0f172a',         // Deep Slate Ink
+    mu: '#64748b',          // Muted Slate
+    bg: '#f8fafc',          // Canvas BG
+    accent: '#2563eb',
+    fill: 'rgba(37, 99, 235, 0.08)',
+    palette: [
+      { name: 'Red', c: '#dc2626' },
+      { name: 'Rose', c: '#e11d48' },
+      { name: 'Orange', c: '#ea580c' },
+      { name: 'Amber', c: '#d97706' },
+      { name: 'Yellow', c: '#ca8a04' },
+      { name: 'Lime', c: '#65a30d' },
+      { name: 'Green', c: '#16a34a' },
+      { name: 'Teal', c: '#0d9488' },
+      { name: 'Cyan', c: '#0284c7' },
+      { name: 'Blue', c: '#2563eb' },
+      { name: 'Indigo', c: '#4f46e5' },
+      { name: 'Purple', c: '#9333ea' },
+      { name: 'Pink', c: '#db2777' },
+      { name: 'Brown', c: '#78350f' },
+      { name: 'Slate', c: '#475569' }
+    ],
+    colors: [
+      '#dc2626', '#e11d48', '#ea580c', '#d97706', '#ca8a04',
+      '#65a30d', '#16a34a', '#0d9488', '#0284c7', '#2563eb',
+      '#4f46e5', '#9333ea', '#db2777', '#78350f', '#475569',
+      '#000000', '#ffffff'
+    ],
+    isDefault: true
+  },
+  {
     id: 'modern-blue',
     name: 'Modern Blue (Default)',
     primary: '#1d4ed8',     // Royal Blue
