@@ -170,9 +170,9 @@ export function loadScene(newScene) {
   });
   setUidCounter(maxId + 10);
 
-  // Ensure export boundary frame exists
+  // Ensure big boundary frame exists enclosing whole diagram including text and legend
   if (!state.scene.frame) {
-    getDiagramFrame(true);
+    fitFrameToDiagram(60);
   }
 
   state.selectedIds = new Set();
@@ -184,7 +184,7 @@ export function loadScene(newScene) {
 }
 
 /**
- * Get or automatically create the diagram export boundary frame
+ * Get or automatically create the diagram boundary frame
  */
 export function getDiagramFrame(autoCreate = true) {
   if (state.scene.frame && state.scene.frame.w > 0) {
@@ -192,29 +192,29 @@ export function getDiagramFrame(autoCreate = true) {
   }
   if (!autoCreate) return null;
   const b = bounds(state.scene.els) || { x: 40, y: 40, w: 900, h: 600 };
-  const pad = 40;
+  const pad = 60;
   state.scene.frame = {
     enabled: true,
     x: Math.round(b.x - pad),
     y: Math.round(b.y - pad),
-    w: Math.round(Math.max(400, b.w + pad * 2)),
-    h: Math.round(Math.max(250, b.h + pad * 2))
+    w: Math.round(Math.max(500, b.w + pad * 2)),
+    h: Math.round(Math.max(300, b.h + pad * 2))
   };
   return state.scene.frame;
 }
 
 /**
- * Snugly fit diagram export boundary around all current elements
+ * Fit big diagram boundary around all current elements (including text, legend, nodes)
  */
-export function fitFrameToDiagram(padding = 40) {
+export function fitFrameToDiagram(padding = 60) {
   const b = bounds(state.scene.els);
   if (!b) return;
   state.scene.frame = {
     enabled: true,
     x: Math.round(b.x - padding),
     y: Math.round(b.y - padding),
-    w: Math.round(Math.max(300, b.w + padding * 2)),
-    h: Math.round(Math.max(200, b.h + padding * 2))
+    w: Math.round(Math.max(400, b.w + padding * 2)),
+    h: Math.round(Math.max(250, b.h + padding * 2))
   };
   commit();
   emit('render');

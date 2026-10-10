@@ -3,7 +3,7 @@
  * Renders all shapes, tables, lifelines, connectors, markers, and editor UI overlay handles
  */
 import { K, ST, F1, F2, F3, DS, MKD, esc, lines, getFontConfig } from './config.js';
-import { G, route, getPortList } from './geometry.js';
+import { G, route, getPortList, lpoly } from './geometry.js';
 import { state } from './state.js';
 
 // Cache for SVG markers used in current render cycle
@@ -880,20 +880,43 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
       <path d="${pathD}" fill="none" stroke="transparent" stroke-width="16" pointer-events="stroke"/>
     `;
 
-    if (e.label) {
+    const allLabels = getLineLabels(e);
+    if (allLabels.length > 0) {
       const fs = e.fs || e.labelFs || 10;
-      const lx = R.lp[0] + (e.lx || 0);
-      const ly = R.lp[1] + 3 + (e.ly || 0);
       const labelFont = e.font ? resolveFont(e).f1 : fnt.f2;
-      content += `
-        <text x="${lx}" y="${ly}" text-anchor="middle" font-family="${labelFont}" font-size="${fs}" font-weight="600" fill="${color}" stroke="${canvasBg}" stroke-width="${Math.max(4, fs * 0.45)}" paint-order="stroke">
-          ${esc(e.label)}
-        </text>
-      `;
+      allLabels.forEach((lbl, idx) => {
+        const txt = typeof lbl === 'string' ? lbl : lbl.text;
+        if (!txt || !txt.trim()) return;
+        const posRatio = (typeof lbl === 'object' && lbl.pos != null)
+          ? lbl.pos
+          : (allLabels.length === 1 ? (e.lpRatio != null ? e.lpRatio : 0.5) : (idx + 1) / (allLabels.length + 1));
+        const pt = lpoly(R.pts, Math.max(0.05, Math.min(0.95, posRatio)));
+        const lx = pt[0] + (lbl.lx || 0);
+        const ly = pt[1] + 3 + (lbl.ly || 0);
+        content += `
+          <text x="${lx}" y="${ly}" text-anchor="middle" font-family="${labelFont}" font-size="${fs}" font-weight="600" fill="${color}" stroke="${canvasBg}" stroke-width="${Math.max(4, fs * 0.45)}" paint-order="stroke">
+            ${esc(txt)}
+          </text>
+        `;
+      });
     }
   }
 
   return `<g data-id="${e.id}">${content}</g>`;
+}
+
+/**
+ * Helper to get all labels defined along a line
+ */
+export function getLineLabels(line) {
+  if (!line) return [];
+  if (Array.isArray(line.labels) && line.labels.length > 0) {
+    return line.labels;
+  }
+  if (line.label) {
+    return [{ text: line.label, pos: line.lpRatio != null ? line.lpRatio : (line.mid != null ? line.mid : 0.5) }];
+  }
+  return [];
 }
 
 /**
@@ -911,36 +934,45 @@ export function renderOverlayUI(elements, selectedSet, viewport, state) {
   const getEl = id => elements.find(e => e.id === id);
   const single = selectedSet.size === 1 ? getEl([...selectedSet][0]) : null;
 
-  // Light border around diagram with resize handles
-  if (state && state.scene && state.scene.frame && state.scene.frame.enabled !== false && state.scene.frame.w > 0) {
-    const fr = state.scene.frame;
-    const isDark = state.scene.bg && (
-      state.scene.bg.toLowerCase() === '#1e1e1e' ||
-      state.scene.bg.toLowerCase() === '#0f172a' ||
-      state.scene.bg.toLowerCase() === '#18181b' ||
-      state.scene.bg.toLowerCase() === '#151515' ||
-      state.scene.bg.toLowerCase() === '#111827'
+  // Light border around diagram - resize handles only show when clicked/focused
+  const activeScene = (state && state.scene) ? state.scene : (typeof state !== 'undefined' && state && state.frame ? state : null);
+  const fr = activeScene && activeScene.frame;
+  if (fr && fr.enabled !== false && fr.w > 0) {
+    const isDark = activeScene.bg && (
+      activeScene.bg.toLowerCase() === '#1e1e1e' ||
+      activeScene.bg.toLowerCase() === '#0f172a' ||
+      activeScene.bg.toLowerCase() === '#18181b' ||
+      activeScene.bg.toLowerCase() === '#151515' ||
+      activeScene.bg.toLowerCase() === '#111827'
     );
-    const fStroke = isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(0, 0, 0, 0.13)';
-    const handleBorder = isDark ? 'rgba(255, 255, 255, 0.45)' : 'rgba(100, 116, 139, 0.55)';
-    const handleFill = isDark ? '#0f172a' : '#ffffff';
-    const fHs = 7.5 * invZoom;
+    const isFocused = !!(state && state.frameFocused);
+    const fStroke = isFocused
+      ? (isDark ? '#60a5fa' : '#2563eb')
+      : (isDark ? 'rgba(255, 255, 255, 0.22)' : 'rgba(0, 0, 0, 0.15)');
+    const handleBorder = isDark ? '#60a5fa' : '#2563eb';
+    const handleFill = isDark ? '#1e293b' : '#ffffff';
+    const fHs = 9 * invZoom;
 
-    // Light border outline around full diagram
-    out += `<rect x="${fr.x}" y="${fr.y}" width="${fr.w}" height="${fr.h}" fill="none" stroke="${fStroke}" stroke-width="${1.2 * invZoom}" stroke-dasharray="${6 * invZoom} ${4 * invZoom}" rx="${8 * invZoom}" pointer-events="none"/>`;
+    // Invisible wide clickable border to focus boundary when clicked
+    out += `<rect data-hd="frame-border" x="${fr.x}" y="${fr.y}" width="${fr.w}" height="${fr.h}" fill="none" stroke="transparent" stroke-width="${14 * invZoom}" pointer-events="stroke" style="cursor:pointer;" title="Click to focus & resize diagram boundary"/>`;
 
-    // 8 clean subtle resize handles
-    const fHandle = (kind, hx, hy) =>
-      `<rect data-hd="frame-${kind}" x="${hx - fHs / 2}" y="${hy - fHs / 2}" width="${fHs}" height="${fHs}" rx="${2 * invZoom}" fill="${handleFill}" stroke="${handleBorder}" stroke-width="${1.2 * invZoom}" style="cursor:${kind}-resize" title="Drag to resize diagram border"/>`;
+    // Visible boundary outline
+    out += `<rect x="${fr.x}" y="${fr.y}" width="${fr.w}" height="${fr.h}" fill="none" stroke="${fStroke}" stroke-width="${(isFocused ? 1.8 : 1.2) * invZoom}" stroke-dasharray="${isFocused ? '' : `${7 * invZoom} ${5 * invZoom}`}" rx="${12 * invZoom}" pointer-events="none"/>`;
 
-    out += fHandle('nw', fr.x, fr.y);
-    out += fHandle('ne', fr.x + fr.w, fr.y);
-    out += fHandle('sw', fr.x, fr.y + fr.h);
-    out += fHandle('se', fr.x + fr.w, fr.y + fr.h);
-    out += fHandle('n', fr.x + fr.w / 2, fr.y);
-    out += fHandle('s', fr.x + fr.w / 2, fr.y + fr.h);
-    out += fHandle('w', fr.x, fr.y + fr.h / 2);
-    out += fHandle('e', fr.x + fr.w, fr.y + fr.h / 2);
+    // 8 resize handles - ONLY GIVEN WHEN CLICKED AND FOCUSED
+    if (isFocused) {
+      const fHandle = (kind, hx, hy) =>
+        `<rect data-hd="frame-${kind}" x="${hx - fHs / 2}" y="${hy - fHs / 2}" width="${fHs}" height="${fHs}" rx="${2.5 * invZoom}" fill="${handleFill}" stroke="${handleBorder}" stroke-width="${1.5 * invZoom}" style="cursor:${kind}-resize" title="Drag to resize diagram border"/>`;
+
+      out += fHandle('nw', fr.x, fr.y);
+      out += fHandle('ne', fr.x + fr.w, fr.y);
+      out += fHandle('sw', fr.x, fr.y + fr.h);
+      out += fHandle('se', fr.x + fr.w, fr.y + fr.h);
+      out += fHandle('n', fr.x + fr.w / 2, fr.y);
+      out += fHandle('s', fr.x + fr.w / 2, fr.y + fr.h);
+      out += fHandle('w', fr.x, fr.y + fr.h / 2);
+      out += fHandle('e', fr.x + fr.w, fr.y + fr.h / 2);
+    }
   }
 
   // Selected bounding boxes

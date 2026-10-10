@@ -36,7 +36,8 @@ export function G(e) {
       const h = Math.max(26, items.length * 22 + 10);
       return { x: e.x - 4, y: e.y - 12, w, h };
     }
-    return { x: e.x - 4, y: e.y - 12, w: lw(e) + 12, h: 26 };
+    const horizW = (e.items || []).reduce((acc, [, lbl]) => acc + 18 + ((lbl && lbl.length) || 4) * 6 + 24, 0) + 12;
+    return { x: e.x - 4, y: e.y - 12, w: Math.max(100, horizW), h: 26 };
   }
 
   if (e.t === 'line') {

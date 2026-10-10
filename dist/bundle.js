@@ -578,7 +578,6 @@
 
   // js/geometry.js
   var cen = (r) => [r.x + r.w / 2, r.y + r.h / 2];
-  var lw = (e) => (e.items || []).reduce((a, i) => a + 18 + i[1].length * 5.6 + 22, 0);
   function G(e) {
     if (!e) return { x: 0, y: 0, w: 0, h: 0 };
     if (e.t === "table") {
@@ -602,7 +601,8 @@
         const h = Math.max(26, items.length * 22 + 10);
         return { x: e.x - 4, y: e.y - 12, w, h };
       }
-      return { x: e.x - 4, y: e.y - 12, w: lw(e) + 12, h: 26 };
+      const horizW = (e.items || []).reduce((acc, [, lbl]) => acc + 18 + (lbl && lbl.length || 4) * 6 + 24, 0) + 12;
+      return { x: e.x - 4, y: e.y - 12, w: Math.max(100, horizW), h: 26 };
     }
     if (e.t === "line") {
       const R = route(e, () => null);
@@ -1203,7 +1203,7 @@
     });
     setUidCounter(maxId + 10);
     if (!state.scene.frame) {
-      getDiagramFrame(true);
+      fitFrameToDiagram(60);
     }
     state.selectedIds = /* @__PURE__ */ new Set();
     state.history = [JSON.stringify(state.scene)];
@@ -1212,21 +1212,19 @@
     emit2("render");
     emit2("panel");
   }
-  function getDiagramFrame(autoCreate = true) {
-    if (state.scene.frame && state.scene.frame.w > 0) {
-      return state.scene.frame;
-    }
-    if (!autoCreate) return null;
-    const b = bounds(state.scene.els) || { x: 40, y: 40, w: 900, h: 600 };
-    const pad = 40;
+  function fitFrameToDiagram(padding = 60) {
+    const b = bounds(state.scene.els);
+    if (!b) return;
     state.scene.frame = {
       enabled: true,
-      x: Math.round(b.x - pad),
-      y: Math.round(b.y - pad),
-      w: Math.round(Math.max(400, b.w + pad * 2)),
-      h: Math.round(Math.max(250, b.h + pad * 2))
+      x: Math.round(b.x - padding),
+      y: Math.round(b.y - padding),
+      w: Math.round(Math.max(400, b.w + padding * 2)),
+      h: Math.round(Math.max(250, b.h + padding * 2))
     };
-    return state.scene.frame;
+    commit();
+    emit2("render");
+    emit2("panel");
   }
   function fitToScreen() {
     if (typeof document === "undefined") return;
@@ -2014,19 +2012,36 @@
       <path d="${pathD}" fill="none" stroke="${color}" stroke-width="${sw}"${dashAttr} stroke-linejoin="round" stroke-linecap="round"${startAttr}${endAttr}/>
       <path d="${pathD}" fill="none" stroke="transparent" stroke-width="16" pointer-events="stroke"/>
     `;
-      if (e.label) {
+      const allLabels = getLineLabels(e);
+      if (allLabels.length > 0) {
         const fs = e.fs || e.labelFs || 10;
-        const lx = R.lp[0] + (e.lx || 0);
-        const ly = R.lp[1] + 3 + (e.ly || 0);
         const labelFont = e.font ? resolveFont(e).f1 : fnt.f2;
-        content += `
-        <text x="${lx}" y="${ly}" text-anchor="middle" font-family="${labelFont}" font-size="${fs}" font-weight="600" fill="${color}" stroke="${canvasBg}" stroke-width="${Math.max(4, fs * 0.45)}" paint-order="stroke">
-          ${esc(e.label)}
-        </text>
-      `;
+        allLabels.forEach((lbl, idx) => {
+          const txt = typeof lbl === "string" ? lbl : lbl.text;
+          if (!txt || !txt.trim()) return;
+          const posRatio = typeof lbl === "object" && lbl.pos != null ? lbl.pos : allLabels.length === 1 ? e.lpRatio != null ? e.lpRatio : 0.5 : (idx + 1) / (allLabels.length + 1);
+          const pt = lpoly(R.pts, Math.max(0.05, Math.min(0.95, posRatio)));
+          const lx = pt[0] + (lbl.lx || 0);
+          const ly = pt[1] + 3 + (lbl.ly || 0);
+          content += `
+          <text x="${lx}" y="${ly}" text-anchor="middle" font-family="${labelFont}" font-size="${fs}" font-weight="600" fill="${color}" stroke="${canvasBg}" stroke-width="${Math.max(4, fs * 0.45)}" paint-order="stroke">
+            ${esc(txt)}
+          </text>
+        `;
+        });
       }
     }
     return `<g data-id="${e.id}">${content}</g>`;
+  }
+  function getLineLabels(line) {
+    if (!line) return [];
+    if (Array.isArray(line.labels) && line.labels.length > 0) {
+      return line.labels;
+    }
+    if (line.label) {
+      return [{ text: line.label, pos: line.lpRatio != null ? line.lpRatio : line.mid != null ? line.mid : 0.5 }];
+    }
+    return [];
   }
   function renderOverlayUI(elements, selectedSet, viewport, state2) {
     let out = "";
@@ -2036,23 +2051,28 @@
     const handle = (kind, x, y, idx = null) => `<rect data-hd="${kind}" ${idx != null ? `data-i="${idx}" ` : ""}x="${x - hs / 2}" y="${y - hs / 2}" width="${hs}" height="${hs}" rx="${hs / 4}" fill="#ffffff" stroke="#2563eb" stroke-width="${strokeW}"/>`;
     const getEl = (id) => elements.find((e) => e.id === id);
     const single = selectedSet.size === 1 ? getEl([...selectedSet][0]) : null;
-    if (state2 && state2.scene && state2.scene.frame && state2.scene.frame.enabled !== false && state2.scene.frame.w > 0) {
-      const fr = state2.scene.frame;
-      const isDark = state2.scene.bg && (state2.scene.bg.toLowerCase() === "#1e1e1e" || state2.scene.bg.toLowerCase() === "#0f172a" || state2.scene.bg.toLowerCase() === "#18181b" || state2.scene.bg.toLowerCase() === "#151515" || state2.scene.bg.toLowerCase() === "#111827");
-      const fStroke = isDark ? "rgba(255, 255, 255, 0.16)" : "rgba(0, 0, 0, 0.13)";
-      const handleBorder = isDark ? "rgba(255, 255, 255, 0.45)" : "rgba(100, 116, 139, 0.55)";
-      const handleFill = isDark ? "#0f172a" : "#ffffff";
-      const fHs = 7.5 * invZoom;
-      out += `<rect x="${fr.x}" y="${fr.y}" width="${fr.w}" height="${fr.h}" fill="none" stroke="${fStroke}" stroke-width="${1.2 * invZoom}" stroke-dasharray="${6 * invZoom} ${4 * invZoom}" rx="${8 * invZoom}" pointer-events="none"/>`;
-      const fHandle = (kind, hx, hy) => `<rect data-hd="frame-${kind}" x="${hx - fHs / 2}" y="${hy - fHs / 2}" width="${fHs}" height="${fHs}" rx="${2 * invZoom}" fill="${handleFill}" stroke="${handleBorder}" stroke-width="${1.2 * invZoom}" style="cursor:${kind}-resize" title="Drag to resize diagram border"/>`;
-      out += fHandle("nw", fr.x, fr.y);
-      out += fHandle("ne", fr.x + fr.w, fr.y);
-      out += fHandle("sw", fr.x, fr.y + fr.h);
-      out += fHandle("se", fr.x + fr.w, fr.y + fr.h);
-      out += fHandle("n", fr.x + fr.w / 2, fr.y);
-      out += fHandle("s", fr.x + fr.w / 2, fr.y + fr.h);
-      out += fHandle("w", fr.x, fr.y + fr.h / 2);
-      out += fHandle("e", fr.x + fr.w, fr.y + fr.h / 2);
+    const activeScene = state2 && state2.scene ? state2.scene : typeof state2 !== "undefined" && state2 && state2.frame ? state2 : null;
+    const fr = activeScene && activeScene.frame;
+    if (fr && fr.enabled !== false && fr.w > 0) {
+      const isDark = activeScene.bg && (activeScene.bg.toLowerCase() === "#1e1e1e" || activeScene.bg.toLowerCase() === "#0f172a" || activeScene.bg.toLowerCase() === "#18181b" || activeScene.bg.toLowerCase() === "#151515" || activeScene.bg.toLowerCase() === "#111827");
+      const isFocused = !!(state2 && state2.frameFocused);
+      const fStroke = isFocused ? isDark ? "#60a5fa" : "#2563eb" : isDark ? "rgba(255, 255, 255, 0.22)" : "rgba(0, 0, 0, 0.15)";
+      const handleBorder = isDark ? "#60a5fa" : "#2563eb";
+      const handleFill = isDark ? "#1e293b" : "#ffffff";
+      const fHs = 9 * invZoom;
+      out += `<rect data-hd="frame-border" x="${fr.x}" y="${fr.y}" width="${fr.w}" height="${fr.h}" fill="none" stroke="transparent" stroke-width="${14 * invZoom}" pointer-events="stroke" style="cursor:pointer;" title="Click to focus & resize diagram boundary"/>`;
+      out += `<rect x="${fr.x}" y="${fr.y}" width="${fr.w}" height="${fr.h}" fill="none" stroke="${fStroke}" stroke-width="${(isFocused ? 1.8 : 1.2) * invZoom}" stroke-dasharray="${isFocused ? "" : `${7 * invZoom} ${5 * invZoom}`}" rx="${12 * invZoom}" pointer-events="none"/>`;
+      if (isFocused) {
+        const fHandle = (kind, hx, hy) => `<rect data-hd="frame-${kind}" x="${hx - fHs / 2}" y="${hy - fHs / 2}" width="${fHs}" height="${fHs}" rx="${2.5 * invZoom}" fill="${handleFill}" stroke="${handleBorder}" stroke-width="${1.5 * invZoom}" style="cursor:${kind}-resize" title="Drag to resize diagram border"/>`;
+        out += fHandle("nw", fr.x, fr.y);
+        out += fHandle("ne", fr.x + fr.w, fr.y);
+        out += fHandle("sw", fr.x, fr.y + fr.h);
+        out += fHandle("se", fr.x + fr.w, fr.y + fr.h);
+        out += fHandle("n", fr.x + fr.w / 2, fr.y);
+        out += fHandle("s", fr.x + fr.w / 2, fr.y + fr.h);
+        out += fHandle("w", fr.x, fr.y + fr.h / 2);
+        out += fHandle("e", fr.x + fr.w, fr.y + fr.h / 2);
+      }
     }
     selectedSet.forEach((id) => {
       const el = getEl(id);
@@ -2213,6 +2233,8 @@
   `;
     const overlayState = {
       ...state.interaction || {},
+      scene: state.scene,
+      frameFocused: !!state.frameFocused,
       connectSourceId: state.connectSourceId,
       connectCurrentPoint: state.connectCurrentPoint,
       connectHoverShape: state.connectHoverShape
@@ -2513,6 +2535,7 @@
           showToast("Waypoint added at cursor. Drag to position.");
           return;
         }
+        state.frameFocused = false;
         if (e.shiftKey) {
           if (state.selectedIds.has(el.id)) {
             state.selectedIds.delete(el.id);
@@ -2524,6 +2547,7 @@
         }
         initMoveInteraction(p);
       } else {
+        state.frameFocused = false;
         if (!e.shiftKey) {
           state.selectedIds = /* @__PURE__ */ new Set();
         }
@@ -2888,7 +2912,9 @@
     if (k && k.startsWith("frame-")) {
       const frame = state.scene.frame;
       if (!frame) return;
-      if (k === "frame-badge") {
+      state.frameFocused = true;
+      state.selectedIds = /* @__PURE__ */ new Set();
+      if (k === "frame-border" || k === "frame-badge") {
         state.interaction = {
           k: "frame-mv",
           s: p,
@@ -6398,54 +6424,142 @@
       container.appendChild(styleCard);
       const labelCard = document.createElement("div");
       labelCard.className = "prop-card";
-      labelCard.innerHTML = `<div class="prop-card-title">Line Label</div>`;
-      const labelInput = document.createElement("input");
-      labelInput.className = "prop-input";
-      labelInput.placeholder = "e.g. POST /order, OIDC login...";
-      labelInput.value = el.label || "";
-      labelInput.addEventListener("input", (e) => {
-        el.label = e.target.value;
-        renderCanvas();
+      labelCard.innerHTML = `
+      <div class="prop-card-title" style="display:flex;justify-content:space-between;align-items:center;">
+        <span>Line Labels</span>
+        <span style="font-size:10px;text-transform:none;font-weight:normal;color:var(--text-muted);">Multiple labels along line</span>
+      </div>
+    `;
+      if (!Array.isArray(el.labels)) {
+        el.labels = el.label ? [{ text: el.label, pos: el.lpRatio != null ? el.lpRatio : el.mid != null ? el.mid : 0.5 }] : [];
+      }
+      const labelsList = document.createElement("div");
+      labelsList.style.display = "flex";
+      labelsList.style.flexDirection = "column";
+      labelsList.style.gap = "8px";
+      labelsList.style.marginBottom = "8px";
+      el.labels.forEach((lbl, i) => {
+        const item = document.createElement("div");
+        item.style.padding = "8px";
+        item.style.background = "var(--bg-app)";
+        item.style.borderRadius = "var(--radius-sm)";
+        item.style.border = "1px solid var(--panel-border-subtle)";
+        item.style.display = "flex";
+        item.style.flexDirection = "column";
+        item.style.gap = "6px";
+        const headerRow = document.createElement("div");
+        headerRow.style.display = "flex";
+        headerRow.style.justifyContent = "space-between";
+        headerRow.style.alignItems = "center";
+        const tag = document.createElement("span");
+        tag.style.fontSize = "10px";
+        tag.style.fontWeight = "700";
+        tag.style.color = "var(--accent-primary)";
+        tag.textContent = `Label #${i + 1}`;
+        headerRow.appendChild(tag);
+        const btnRemove = document.createElement("button");
+        btnRemove.type = "button";
+        btnRemove.className = "btn btn-xs btn-ghost";
+        btnRemove.textContent = "\u2715 Remove";
+        btnRemove.style.color = "var(--text-muted)";
+        btnRemove.style.fontSize = "10px";
+        btnRemove.addEventListener("click", () => {
+          el.labels.splice(i, 1);
+          el.label = el.labels[0] ? el.labels[0].text : "";
+          commit();
+          renderCanvas();
+          renderPropertiesPanel();
+        });
+        headerRow.appendChild(btnRemove);
+        item.appendChild(headerRow);
+        const txtInput = document.createElement("input");
+        txtInput.type = "text";
+        txtInput.className = "prop-input";
+        txtInput.placeholder = "e.g. POST /order, OIDC login, 200 OK...";
+        txtInput.value = lbl.text || "";
+        txtInput.addEventListener("input", (e) => {
+          lbl.text = e.target.value;
+          if (i === 0) el.label = lbl.text;
+          renderCanvas();
+        });
+        txtInput.addEventListener("change", () => commit());
+        item.appendChild(buildRow("Text", txtInput));
+        const posWrap = document.createElement("div");
+        posWrap.style.display = "flex";
+        posWrap.style.alignItems = "center";
+        posWrap.style.gap = "6px";
+        posWrap.style.width = "100%";
+        const curPct = Math.round((lbl.pos != null ? lbl.pos : 0.5) * 100);
+        const posRange = document.createElement("input");
+        posRange.type = "range";
+        posRange.className = "prop-range";
+        posRange.min = "5";
+        posRange.max = "95";
+        posRange.step = "1";
+        posRange.value = String(curPct);
+        const posVal = document.createElement("span");
+        posVal.style.fontSize = "10px";
+        posVal.style.minWidth = "28px";
+        posVal.textContent = `${curPct}%`;
+        posRange.addEventListener("input", (e) => {
+          lbl.pos = +e.target.value / 100;
+          if (i === 0) el.lpRatio = lbl.pos;
+          posVal.textContent = `${e.target.value}%`;
+          renderCanvas();
+        });
+        posRange.addEventListener("change", () => commit());
+        posWrap.appendChild(posRange);
+        posWrap.appendChild(posVal);
+        item.appendChild(buildRow("Position", posWrap));
+        const chipsRow = document.createElement("div");
+        chipsRow.style.display = "flex";
+        chipsRow.style.gap = "4px";
+        chipsRow.style.marginTop = "2px";
+        [
+          { name: "Start", val: 0.2 },
+          { name: "Mid", val: 0.5 },
+          { name: "End", val: 0.8 }
+        ].forEach((p) => {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "btn btn-xs";
+          chip.style.padding = "2px 6px";
+          chip.style.fontSize = "9.5px";
+          chip.textContent = `${p.name} (${Math.round(p.val * 100)}%)`;
+          chip.addEventListener("click", () => {
+            lbl.pos = p.val;
+            if (i === 0) el.lpRatio = p.val;
+            posRange.value = String(Math.round(p.val * 100));
+            posVal.textContent = `${Math.round(p.val * 100)}%`;
+            commit();
+            renderCanvas();
+          });
+          chipsRow.appendChild(chip);
+        });
+        item.appendChild(chipsRow);
+        labelsList.appendChild(item);
       });
-      labelInput.addEventListener("change", () => commit());
-      labelCard.appendChild(buildRow("Text", labelInput));
-      const posWrapper = document.createElement("div");
-      posWrapper.style.display = "flex";
-      posWrapper.style.alignItems = "center";
-      posWrapper.style.gap = "6px";
-      posWrapper.style.width = "100%";
-      const posRange = document.createElement("input");
-      posRange.type = "range";
-      posRange.className = "prop-range";
-      posRange.min = "5";
-      posRange.max = "95";
-      posRange.step = "1";
-      const curRatio = el.lpRatio != null ? Math.round(el.lpRatio * 100) : 50;
-      posRange.value = String(curRatio);
-      const posVal = document.createElement("span");
-      posVal.style.fontSize = "10px";
-      posVal.style.minWidth = "28px";
-      posVal.textContent = `${curRatio}%`;
-      const btnResetPos = document.createElement("button");
-      btnResetPos.className = "btn btn-sm";
-      btnResetPos.textContent = "Center";
-      btnResetPos.addEventListener("click", () => {
-        el.lpRatio = 0.5;
-        posRange.value = "50";
-        posVal.textContent = "50%";
+      labelCard.appendChild(labelsList);
+      const btnAddLabel = document.createElement("button");
+      btnAddLabel.type = "button";
+      btnAddLabel.className = "btn btn-sm";
+      btnAddLabel.style.width = "100%";
+      btnAddLabel.style.marginBottom = "8px";
+      btnAddLabel.textContent = "+ Add Label Along Line";
+      btnAddLabel.addEventListener("click", () => {
+        const len = el.labels.length;
+        let nextPos = 0.5;
+        if (len === 1) nextPos = el.labels[0].pos > 0.4 ? 0.2 : 0.8;
+        else if (len === 2) nextPos = 0.8;
+        else nextPos = Math.min(0.9, Math.max(0.1, len / (len + 1)));
+        el.labels.push({ text: `Step ${len + 1}`, pos: nextPos });
+        el.label = el.labels[0].text;
         commit();
         renderCanvas();
+        renderPropertiesPanel();
+        showToast(`Added label #${len + 1} along line`);
       });
-      posRange.addEventListener("input", (e) => {
-        el.lpRatio = +e.target.value / 100;
-        posVal.textContent = `${e.target.value}%`;
-        renderCanvas();
-      });
-      posRange.addEventListener("change", () => commit());
-      posWrapper.appendChild(posRange);
-      posWrapper.appendChild(posVal);
-      posWrapper.appendChild(btnResetPos);
-      labelCard.appendChild(buildRow("Position", posWrapper));
+      labelCard.appendChild(btnAddLabel);
       const fsInput = document.createElement("input");
       fsInput.type = "number";
       fsInput.className = "prop-input";

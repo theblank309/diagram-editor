@@ -72,6 +72,8 @@ export function renderCanvas() {
   // Render interactive selection, click-to-connect preview, and handle overlay
   const overlayState = {
     ...(state.interaction || {}),
+    scene: state.scene,
+    frameFocused: !!state.frameFocused,
     connectSourceId: state.connectSourceId,
     connectCurrentPoint: state.connectCurrentPoint,
     connectHoverShape: state.connectHoverShape
@@ -445,6 +447,7 @@ export function initCanvasEvents() {
         return;
       }
 
+      state.frameFocused = false;
       if (e.shiftKey) {
         if (state.selectedIds.has(el.id)) {
           state.selectedIds.delete(el.id);
@@ -459,6 +462,7 @@ export function initCanvasEvents() {
       initMoveInteraction(p);
     } else {
       // Clicked on empty canvas background -> Marquee selection
+      state.frameFocused = false;
       if (!e.shiftKey) {
         state.selectedIds = new Set();
       }
@@ -882,7 +886,9 @@ function handleHandleDown(hd, p) {
   if (k && k.startsWith('frame-')) {
     const frame = state.scene.frame;
     if (!frame) return;
-    if (k === 'frame-badge') {
+    state.frameFocused = true;
+    state.selectedIds = new Set();
+    if (k === 'frame-border' || k === 'frame-badge') {
       state.interaction = {
         k: 'frame-mv',
         s: p,

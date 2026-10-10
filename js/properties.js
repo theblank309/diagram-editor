@@ -858,65 +858,168 @@ export function renderPropertiesPanel() {
     styleCard.appendChild(buildRow('End Arrow', h2Select));
     container.appendChild(styleCard);
 
-    // 5. Line Label & Position Card
+    // 5. Line Labels (Along Line) Card - Supports multiple labels along the line
     const labelCard = document.createElement('div');
     labelCard.className = 'prop-card';
-    labelCard.innerHTML = `<div class="prop-card-title">Line Label</div>`;
+    labelCard.innerHTML = `
+      <div class="prop-card-title" style="display:flex;justify-content:space-between;align-items:center;">
+        <span>Line Labels</span>
+        <span style="font-size:10px;text-transform:none;font-weight:normal;color:var(--text-muted);">Multiple labels along line</span>
+      </div>
+    `;
 
-    const labelInput = document.createElement('input');
-    labelInput.className = 'prop-input';
-    labelInput.placeholder = 'e.g. POST /order, OIDC login...';
-    labelInput.value = el.label || '';
-    labelInput.addEventListener('input', e => {
-      el.label = e.target.value;
-      renderCanvas();
+    // Ensure el.labels array exists
+    if (!Array.isArray(el.labels)) {
+      el.labels = el.label ? [{ text: el.label, pos: el.lpRatio != null ? el.lpRatio : (el.mid != null ? el.mid : 0.5) }] : [];
+    }
+
+    const labelsList = document.createElement('div');
+    labelsList.style.display = 'flex';
+    labelsList.style.flexDirection = 'column';
+    labelsList.style.gap = '8px';
+    labelsList.style.marginBottom = '8px';
+
+    el.labels.forEach((lbl, i) => {
+      const item = document.createElement('div');
+      item.style.padding = '8px';
+      item.style.background = 'var(--bg-app)';
+      item.style.borderRadius = 'var(--radius-sm)';
+      item.style.border = '1px solid var(--panel-border-subtle)';
+      item.style.display = 'flex';
+      item.style.flexDirection = 'column';
+      item.style.gap = '6px';
+
+      const headerRow = document.createElement('div');
+      headerRow.style.display = 'flex';
+      headerRow.style.justifyContent = 'space-between';
+      headerRow.style.alignItems = 'center';
+
+      const tag = document.createElement('span');
+      tag.style.fontSize = '10px';
+      tag.style.fontWeight = '700';
+      tag.style.color = 'var(--accent-primary)';
+      tag.textContent = `Label #${i + 1}`;
+      headerRow.appendChild(tag);
+
+      const btnRemove = document.createElement('button');
+      btnRemove.type = 'button';
+      btnRemove.className = 'btn btn-xs btn-ghost';
+      btnRemove.textContent = '✕ Remove';
+      btnRemove.style.color = 'var(--text-muted)';
+      btnRemove.style.fontSize = '10px';
+      btnRemove.addEventListener('click', () => {
+        el.labels.splice(i, 1);
+        el.label = el.labels[0] ? el.labels[0].text : '';
+        commit();
+        renderCanvas();
+        renderPropertiesPanel();
+      });
+      headerRow.appendChild(btnRemove);
+      item.appendChild(headerRow);
+
+      // Text input
+      const txtInput = document.createElement('input');
+      txtInput.type = 'text';
+      txtInput.className = 'prop-input';
+      txtInput.placeholder = 'e.g. POST /order, OIDC login, 200 OK...';
+      txtInput.value = lbl.text || '';
+      txtInput.addEventListener('input', e => {
+        lbl.text = e.target.value;
+        if (i === 0) el.label = lbl.text;
+        renderCanvas();
+      });
+      txtInput.addEventListener('change', () => commit());
+      item.appendChild(buildRow('Text', txtInput));
+
+      // Position slider along line
+      const posWrap = document.createElement('div');
+      posWrap.style.display = 'flex';
+      posWrap.style.alignItems = 'center';
+      posWrap.style.gap = '6px';
+      posWrap.style.width = '100%';
+
+      const curPct = Math.round(((lbl.pos != null ? lbl.pos : 0.5)) * 100);
+      const posRange = document.createElement('input');
+      posRange.type = 'range';
+      posRange.className = 'prop-range';
+      posRange.min = '5';
+      posRange.max = '95';
+      posRange.step = '1';
+      posRange.value = String(curPct);
+
+      const posVal = document.createElement('span');
+      posVal.style.fontSize = '10px';
+      posVal.style.minWidth = '28px';
+      posVal.textContent = `${curPct}%`;
+
+      posRange.addEventListener('input', e => {
+        lbl.pos = +e.target.value / 100;
+        if (i === 0) el.lpRatio = lbl.pos;
+        posVal.textContent = `${e.target.value}%`;
+        renderCanvas();
+      });
+      posRange.addEventListener('change', () => commit());
+
+      posWrap.appendChild(posRange);
+      posWrap.appendChild(posVal);
+      item.appendChild(buildRow('Position', posWrap));
+
+      // Quick Position Chips
+      const chipsRow = document.createElement('div');
+      chipsRow.style.display = 'flex';
+      chipsRow.style.gap = '4px';
+      chipsRow.style.marginTop = '2px';
+
+      [
+        { name: 'Start', val: 0.2 },
+        { name: 'Mid', val: 0.5 },
+        { name: 'End', val: 0.8 }
+      ].forEach(p => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'btn btn-xs';
+        chip.style.padding = '2px 6px';
+        chip.style.fontSize = '9.5px';
+        chip.textContent = `${p.name} (${Math.round(p.val * 100)}%)`;
+        chip.addEventListener('click', () => {
+          lbl.pos = p.val;
+          if (i === 0) el.lpRatio = p.val;
+          posRange.value = String(Math.round(p.val * 100));
+          posVal.textContent = `${Math.round(p.val * 100)}%`;
+          commit();
+          renderCanvas();
+        });
+        chipsRow.appendChild(chip);
+      });
+      item.appendChild(chipsRow);
+
+      labelsList.appendChild(item);
     });
-    labelInput.addEventListener('change', () => commit());
-    labelCard.appendChild(buildRow('Text', labelInput));
 
-    // Along line slider
-    const posWrapper = document.createElement('div');
-    posWrapper.style.display = 'flex';
-    posWrapper.style.alignItems = 'center';
-    posWrapper.style.gap = '6px';
-    posWrapper.style.width = '100%';
+    labelCard.appendChild(labelsList);
 
-    const posRange = document.createElement('input');
-    posRange.type = 'range';
-    posRange.className = 'prop-range';
-    posRange.min = '5';
-    posRange.max = '95';
-    posRange.step = '1';
-    const curRatio = el.lpRatio != null ? Math.round(el.lpRatio * 100) : 50;
-    posRange.value = String(curRatio);
+    // + Add Label Button
+    const btnAddLabel = document.createElement('button');
+    btnAddLabel.type = 'button';
+    btnAddLabel.className = 'btn btn-sm';
+    btnAddLabel.style.width = '100%';
+    btnAddLabel.style.marginBottom = '8px';
+    btnAddLabel.textContent = '+ Add Label Along Line';
+    btnAddLabel.addEventListener('click', () => {
+      const len = el.labels.length;
+      let nextPos = 0.5;
+      if (len === 1) nextPos = el.labels[0].pos > 0.4 ? 0.2 : 0.8;
+      else if (len === 2) nextPos = 0.8;
+      else nextPos = Math.min(0.9, Math.max(0.1, (len) / (len + 1)));
 
-    const posVal = document.createElement('span');
-    posVal.style.fontSize = '10px';
-    posVal.style.minWidth = '28px';
-    posVal.textContent = `${curRatio}%`;
-
-    const btnResetPos = document.createElement('button');
-    btnResetPos.className = 'btn btn-sm';
-    btnResetPos.textContent = 'Center';
-    btnResetPos.addEventListener('click', () => {
-      el.lpRatio = 0.5;
-      posRange.value = '50';
-      posVal.textContent = '50%';
+      el.labels.push({ text: `Step ${len + 1}`, pos: nextPos });
+      el.label = el.labels[0].text;
       commit();
       renderCanvas();
+      renderPropertiesPanel();
+      showToast(`Added label #${len + 1} along line`);
     });
-
-    posRange.addEventListener('input', e => {
-      el.lpRatio = +e.target.value / 100;
-      posVal.textContent = `${e.target.value}%`;
-      renderCanvas();
-    });
-    posRange.addEventListener('change', () => commit());
-
-    posWrapper.appendChild(posRange);
-    posWrapper.appendChild(posVal);
-    posWrapper.appendChild(btnResetPos);
-    labelCard.appendChild(buildRow('Position', posWrapper));
+    labelCard.appendChild(btnAddLabel);
 
     // Font size
     const fsInput = document.createElement('input');
