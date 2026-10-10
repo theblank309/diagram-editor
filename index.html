@@ -71,6 +71,24 @@
             <path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
           </svg>
         </div>
+
+        <div class="topbar-divider"></div>
+
+        <!-- Mode Toggle: Edit Mode vs Pan Mode -->
+        <div class="mode-toggle-group" id="editor-mode-toggle" title="Switch Mode (V: Edit, H: Pan)">
+          <button id="btn-mode-edit" class="mode-btn active" title="Edit Mode (V) — Select, drag, connect & edit">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+            </svg>
+            <span>Edit</span>
+          </button>
+          <button id="btn-mode-pan" class="mode-btn" title="Pan Mode (H / Space) — Move across diagram & zoom">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v3M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v6M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8a6 6 0 0 0 6 6h2a6 6 0 0 0 6-6v-3a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2"/>
+            </svg>
+            <span>Pan</span>
+          </button>
+        </div>
       </div>
 
       <!-- Right Topbar Actions -->
@@ -178,12 +196,20 @@
 
       <!-- Center SVG Canvas Viewport -->
       <section id="canvas-viewport" aria-label="Diagram Canvas">
-        <!-- Floating Expand Sidebar Button (visible when sidebar is collapsed) -->
-        <button id="btn-expand-sidebar" class="btn-expand-sidebar" title="Expand sidebar" aria-label="Expand sidebar">
+        <!-- Floating Expand Sidebar Button (visible when left sidebar is collapsed) -->
+        <button id="btn-expand-sidebar" class="btn-expand-sidebar" title="Expand shapes palette" aria-label="Expand shapes palette">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M9 18l6-6-6-6"/>
           </svg>
           <span>Shapes</span>
+        </button>
+
+        <!-- Floating Expand Properties Button (visible when right sidebar is collapsed) -->
+        <button id="btn-expand-props" class="btn-expand-props" title="Expand inspector" aria-label="Expand inspector">
+          <span>Inspector</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M15 18l-6-6 6-6"/>
+          </svg>
         </button>
 
         <svg id="svg-canvas">

@@ -12,7 +12,8 @@ import {
   showToast,
   commit,
   on,
-  getSelectedElements
+  getSelectedElements,
+  setEditorMode
 } from './state.js';
 import {
   initCanvasEvents,
@@ -57,8 +58,10 @@ export function initApp() {
   // 6. Bind Floating Controls
   bindFloatingControls();
 
-  // 7. Bind Collapsible Sidebar
+  // 7. Bind Collapsible Sidebars & Mode Toggle
   bindCollapsibleSidebar();
+  bindCollapsibleProperties();
+  bindModeToggle();
 
   // 8. Load default starter diagram with Red Focus theme
   loadScene({
@@ -231,6 +234,55 @@ function bindCollapsibleSidebar() {
 }
 
 /**
+ * Bind Edit Mode vs Pan Mode Switcher
+ */
+function bindModeToggle() {
+  const btnEdit = document.getElementById('btn-mode-edit');
+  const btnPan = document.getElementById('btn-mode-pan');
+  if (btnEdit) {
+    btnEdit.addEventListener('click', () => {
+      setEditorMode('edit');
+      showToast('Switched to Edit Mode');
+    });
+  }
+  if (btnPan) {
+    btnPan.addEventListener('click', () => {
+      setEditorMode('pan');
+      showToast('Switched to Pan Mode — drag canvas to move across, wheel to zoom');
+    });
+  }
+}
+
+/**
+ * Bind Collapsible Properties Inspector (Right Sidebar)
+ */
+function bindCollapsibleProperties() {
+  const propsSidebar = document.getElementById('sidebar-properties');
+  const btnExpand = document.getElementById('btn-expand-props');
+
+  function setPropsCollapsed(collapse) {
+    if (!propsSidebar) return;
+    propsSidebar.classList.toggle('collapsed', collapse);
+    if (btnExpand) btnExpand.style.display = collapse ? 'flex' : 'none';
+    localStorage.setItem('diagram_props_collapsed', collapse ? '1' : '0');
+    setTimeout(() => {
+      renderCanvas();
+    }, 240);
+  }
+
+  if (btnExpand) {
+    btnExpand.addEventListener('click', () => setPropsCollapsed(false));
+  }
+
+  // Restore saved collapse preference
+  if (localStorage.getItem('diagram_props_collapsed') === '1') {
+    setPropsCollapsed(true);
+  } else {
+    if (btnExpand) btnExpand.style.display = 'none';
+  }
+}
+
+/**
  * Update theme toggle button icon
  */
 function updateThemeToggleIcon(theme) {
@@ -351,8 +403,13 @@ function bindKeyboardShortcuts() {
 
     // Tool switching shortcuts & 1-click connector
     if (!isCtrlOrMeta) {
-      if (key === 'v') setTool('sel');
-      else if (key === 'l') {
+      if (key === 'v') {
+        setEditorMode('edit');
+        setTool('sel');
+      } else if (key === 'h') {
+        setEditorMode('pan');
+        showToast('Switched to Pan Mode — drag canvas to move across, wheel to zoom');
+      } else if (key === 'l') {
         const selected = getSelectedElements().filter(e => e.t !== 'line');
         if (selected.length === 2) {
           connectElements(selected[0].id, selected[1].id);

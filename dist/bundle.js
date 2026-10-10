@@ -889,6 +889,18 @@
       }
     }
   }
+  function insetPointTowardsCenter(pt, el, inset = 3.5) {
+    if (!el || !pt || el.t === "life" || el.shape === "zone") return pt;
+    const c = cen(G(el));
+    const dx = c[0] - pt[0];
+    const dy = c[1] - pt[1];
+    const dist = Math.hypot(dx, dy);
+    if (dist <= inset || dist === 0) return pt;
+    return [
+      Math.round((pt[0] + dx / dist * inset) * 10) / 10,
+      Math.round((pt[1] + dy / dist * inset) * 10) / 10
+    ];
+  }
   function route(e, get) {
     const P = e.p || [[0, 0], [100, 100]];
     const n = P.length;
@@ -934,6 +946,8 @@
         t = P[n - 1];
       }
     }
+    if (A) s = insetPointTowardsCenter(s, A, 3.5);
+    if (B2) t = insetPointTowardsCenter(t, B2, 3.5);
     if (A) P[0] = s;
     if (B2) P[n - 1] = t;
     let routeType = e.route || "elbow";
@@ -1111,8 +1125,25 @@
     // Diagram Title
     diagramTitle: "Architecture Diagram",
     // Active inline text editor element
-    inlineEditor: null
+    inlineEditor: null,
+    // Editor mode: 'edit' or 'pan'
+    editorMode: "edit"
   };
+  function setEditorMode(mode) {
+    state.editorMode = mode === "pan" ? "pan" : "edit";
+    if (typeof document !== "undefined") {
+      const btnEdit = document.getElementById("btn-mode-edit");
+      const btnPan = document.getElementById("btn-mode-pan");
+      const svg = document.getElementById("svg-canvas");
+      if (btnEdit && btnPan) {
+        btnEdit.classList.toggle("active", state.editorMode === "edit");
+        btnPan.classList.toggle("active", state.editorMode === "pan");
+      }
+      if (svg) {
+        svg.style.cursor = state.editorMode === "pan" ? "grab" : "";
+      }
+    }
+  }
   function setDiagramTitle(title) {
     state.diagramTitle = title || "Untitled Diagram";
     if (typeof document === "undefined") return;
@@ -1296,16 +1327,28 @@
   function renderBoxText(e, r) {
     const lns = lines(e.text);
     if (!lns.length || !lns[0].trim()) return "";
-    const f = e.fs || 12;
-    const sub = lns.slice(1);
-    const totalHeight = f + sub.length * f * 0.9;
-    const y0 = r.y + r.h / 2 - totalHeight / 2 + f * 0.85;
+    const lineStyles = Array.isArray(e.lineStyles) ? e.lineStyles : [];
+    const baseFs = e.fs || 12;
     const cx2 = r.x + r.w / 2;
     const textColor = e.tc || K.ink;
-    const fnt = resolveFont(e);
-    let out = `<text x="${cx2}" y="${y0}" text-anchor="middle" font-family="${fnt.f1}" font-size="${f}" font-weight="600" fill="${textColor}">${esc(lns[0])}</text>`;
-    sub.forEach((line, i) => {
-      out += `<text x="${cx2}" y="${y0 + f * 0.3 + (i + 1) * f * 0.9}" text-anchor="middle" font-family="${fnt.f2}" font-size="${f * 0.78}" fill="${e.tc ? textColor : K.mu}">${esc(line)}</text>`;
+    const defFont = resolveFont(e);
+    const lineMetrics = lns.map((text, i) => {
+      const s = lineStyles[i] || {};
+      const fs = s.fs != null ? +s.fs : i === 0 ? baseFs : Math.round(baseFs * 0.8);
+      const fontId = s.font || (i === 0 ? e.font : e.font || "geist-mono");
+      const resolvedFont = fontId ? resolveFont({ font: fontId }) : defFont;
+      const fontFam = resolvedFont.f1;
+      const weight = s.weight || (i === 0 ? "600" : "400");
+      return { text, fs, fontFam, weight };
+    });
+    const totalHeight = lineMetrics.reduce((sum, m, i) => sum + m.fs + (i > 0 ? 3 : 0), 0);
+    let curY = r.y + r.h / 2 - totalHeight / 2;
+    let out = "";
+    lineMetrics.forEach((m, i) => {
+      const lineY = curY + m.fs * 0.85;
+      const fill = i === 0 ? textColor : e.tc ? textColor : K.mu;
+      out += `<text x="${cx2}" y="${lineY}" text-anchor="middle" font-family="${m.fontFam}" font-size="${m.fs}" font-weight="${m.weight}" fill="${fill}">${esc(m.text)}</text>`;
+      curY += m.fs + 3;
     });
     return out;
   }
@@ -2404,13 +2447,14 @@
       const handleEl = e.target.closest("[data-hd]");
       const targetElement = e.target.closest("[data-id]");
       svg.setPointerCapture(e.pointerId);
-      if (e.button === 1 || state.spacePressed) {
+      if (state.editorMode === "pan" || e.button === 1 || state.spacePressed) {
         state.interaction = {
           k: "pan",
           sx: e.clientX,
           sy: e.clientY,
           v: { ...state.viewport }
         };
+        svg.style.cursor = "grabbing";
         return;
       }
       if (handleEl && handleEl.dataset.hd === "port") {
@@ -2790,6 +2834,9 @@
       } else if (st.moved) {
         commit();
       }
+      if (state.editorMode === "pan") {
+        svg.style.cursor = "grab";
+      }
       renderCanvas();
       emit2("panel");
     };
@@ -2797,7 +2844,7 @@
     svg.addEventListener("pointercancel", handlePointerEnd);
     svg.addEventListener("wheel", (e) => {
       e.preventDefault();
-      if (e.ctrlKey || e.metaKey) {
+      if (state.editorMode === "pan" || e.ctrlKey || e.metaKey) {
         const p = worldPoint(e, svg, state.viewport);
         const r = svg.getBoundingClientRect();
         const zoomMultiplier = Math.exp(-e.deltaY * 18e-4);
@@ -5792,6 +5839,7 @@
   }
 
   // js/properties.js
+  var esc2 = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   function getActiveTheme() {
     const themeId = state.scene.theme || "red-focus";
     return COLOR_THEMES.find((t) => t.id === themeId || t.name.toLowerCase() === themeId.toLowerCase()) || COLOR_THEMES[0];
@@ -5937,40 +5985,93 @@
   }
   function buildColorControl(label, prop, withOpacity = false) {
     const selected = getSelectedElements()[0];
-    const val = selected ? selected[prop] || "none" : "none";
+    const val = selected ? selected[prop] || (prop === "fill" ? "none" : "#1f3a5f") : "#1f3a5f";
     const n = norm(val === "none" ? "#ffffff" : val);
     let alpha = val === "none" ? 1 : n.a;
-    const block = document.createElement("div");
-    block.className = "color-control-block";
-    const topRow = document.createElement("div");
-    topRow.className = "color-control-top-row";
-    const colorInput = document.createElement("input");
-    colorInput.type = "color";
-    colorInput.className = "prop-color-input";
-    colorInput.value = n.h;
-    colorInput.title = "Choose custom color";
-    colorInput.addEventListener("input", () => {
-      setProp(prop, css(colorInput.value, alpha));
-    });
-    colorInput.addEventListener("change", () => commit());
-    topRow.appendChild(colorInput);
-    const actions = document.createElement("div");
-    actions.className = "color-control-actions";
+    const activeTheme = getActiveTheme();
+    const themeColors = [
+      { c: activeTheme.primary, name: "Primary" },
+      { c: activeTheme.secondary, name: "Secondary" },
+      { c: activeTheme.ink, name: "Ink" },
+      { c: activeTheme.mu, name: "Muted" },
+      { c: activeTheme.fill || css(activeTheme.primary, 0.08), name: "Tint" },
+      { c: activeTheme.bg, name: "Canvas BG" }
+    ];
+    const matchedTheme = val === "none" ? { name: "None" } : themeColors.find((tc) => tc.c.toLowerCase() === n.h.toLowerCase()) || { name: n.h.toUpperCase() };
+    const container = document.createElement("div");
+    container.className = "theme-color-control-wrapper";
+    const pickerBtn = document.createElement("button");
+    pickerBtn.type = "button";
+    pickerBtn.className = "theme-color-btn";
+    pickerBtn.title = `Current ${label}: ${matchedTheme.name}. Click to choose theme color.`;
+    const swatch = document.createElement("span");
+    swatch.className = "theme-color-swatch" + (val === "none" ? " is-none" : "");
+    if (val !== "none") {
+      swatch.style.backgroundColor = val;
+    }
+    pickerBtn.appendChild(swatch);
+    const nameSpan = document.createElement("span");
+    nameSpan.className = "theme-color-label";
+    nameSpan.textContent = matchedTheme.name;
+    pickerBtn.appendChild(nameSpan);
+    const caret = document.createElement("span");
+    caret.className = "theme-color-caret";
+    caret.innerHTML = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>`;
+    pickerBtn.appendChild(caret);
+    const popover = document.createElement("div");
+    popover.className = "theme-color-popover";
+    popover.style.display = "none";
     if (prop === "fill") {
-      const noneBtn = document.createElement("button");
-      noneBtn.className = "btn-none-color" + (val === "none" ? " active" : "");
-      noneBtn.textContent = "None";
-      noneBtn.title = "Transparent / No fill";
-      noneBtn.addEventListener("click", () => {
+      const noneItem = document.createElement("button");
+      noneItem.type = "button";
+      noneItem.className = "theme-color-popover-item" + (val === "none" ? " is-selected" : "");
+      noneItem.innerHTML = `
+      <span class="theme-color-swatch is-none"></span>
+      <span class="theme-color-popover-text">None (Transparent)</span>
+    `;
+      noneItem.addEventListener("click", (e) => {
+        e.stopPropagation();
         setProp("fill", "none", true);
         renderPropertiesPanel();
       });
-      actions.appendChild(noneBtn);
+      popover.appendChild(noneItem);
     }
+    themeColors.forEach((item) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const isSelected = val !== "none" && n.h.toLowerCase() === item.c.toLowerCase();
+      btn.className = "theme-color-popover-item" + (isSelected ? " is-selected" : "");
+      btn.innerHTML = `
+      <span class="theme-color-swatch" style="background-color: ${item.c};"></span>
+      <span class="theme-color-popover-text">${item.name}</span>
+      <span class="theme-color-popover-hex">${item.c}</span>
+    `;
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const newColor = alpha < 1 && prop === "fill" ? css(item.c, alpha) : item.c;
+        setProp(prop, newColor, true);
+        renderPropertiesPanel();
+      });
+      popover.appendChild(btn);
+    });
+    pickerBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const isOpen = popover.style.display === "block";
+      document.querySelectorAll(".theme-color-popover").forEach((p) => p.style.display = "none");
+      popover.style.display = isOpen ? "none" : "block";
+    });
+    const closeListener = (e) => {
+      if (!container.contains(e.target)) {
+        popover.style.display = "none";
+      }
+    };
+    document.addEventListener("pointerdown", closeListener);
+    container.appendChild(pickerBtn);
+    container.appendChild(popover);
     if (withOpacity) {
       const range = document.createElement("input");
       range.type = "range";
-      range.className = "prop-range";
+      range.className = "prop-range prop-range-compact";
       range.min = "0";
       range.max = "1";
       range.step = "0.02";
@@ -5979,37 +6080,14 @@
       range.addEventListener("input", (e) => {
         alpha = +e.target.value;
         range.title = `Opacity: ${Math.round(alpha * 100)}%`;
-        setProp(prop, css(colorInput.value, alpha));
+        if (val !== "none") {
+          setProp(prop, css(n.h, alpha));
+        }
       });
       range.addEventListener("change", () => commit());
-      actions.appendChild(range);
+      return buildRow(label, container, range);
     }
-    topRow.appendChild(actions);
-    block.appendChild(topRow);
-    const chipsContainer = document.createElement("div");
-    chipsContainer.className = "color-chips-row";
-    const activeTheme = getActiveTheme();
-    const themeColors = [
-      { c: activeTheme.primary, name: `${activeTheme.name} Primary (${activeTheme.primary})` },
-      { c: activeTheme.secondary, name: `${activeTheme.name} Secondary (${activeTheme.secondary})` },
-      { c: activeTheme.ink, name: `Ink (${activeTheme.ink})` },
-      { c: activeTheme.mu, name: `Muted (${activeTheme.mu})` },
-      { c: activeTheme.fill || css(activeTheme.primary, 0.08), name: `Theme Tint` },
-      { c: activeTheme.bg, name: `Canvas BG (${activeTheme.bg})` }
-    ];
-    themeColors.forEach((item) => {
-      const chip = document.createElement("button");
-      chip.className = "color-chip";
-      chip.style.backgroundColor = item.c;
-      chip.title = item.name;
-      chip.addEventListener("click", () => {
-        setProp(prop, item.c, true);
-        renderPropertiesPanel();
-      });
-      chipsContainer.appendChild(chip);
-    });
-    block.appendChild(chipsContainer);
-    return buildRow(label, block);
+    return buildRow(label, container);
   }
   function getShapesForCurrentDiagram(diagramTypeId, currentShape) {
     const currentDef = DIAGRAM_TYPES[diagramTypeId] || DIAGRAM_TYPES.architecture;
@@ -6053,6 +6131,28 @@
     const selected = getSelectedElements();
     const container = document.createElement("div");
     container.className = "inspector-panel";
+    const topNav = document.createElement("div");
+    topNav.className = "props-panel-topbar";
+    topNav.style.cssText = "display:flex;justify-content:space-between;align-items:center;padding:10px 14px 6px 14px;border-bottom:1px solid var(--panel-border);margin-bottom:6px;";
+    topNav.innerHTML = `
+    <span class="props-panel-heading" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);">Inspector</span>
+    <button id="btn-collapse-props" class="btn-icon btn-ghost btn-sm" title="Minimize sidebar" aria-label="Minimize sidebar">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M9 18l6-6-6-6"/>
+      </svg>
+    </button>
+  `;
+    const btnCollapse = topNav.querySelector("#btn-collapse-props");
+    if (btnCollapse) {
+      btnCollapse.addEventListener("click", () => {
+        const propsSidebar = document.getElementById("sidebar-properties");
+        if (propsSidebar) {
+          propsSidebar.classList.add("collapsed");
+          localStorage.setItem("diagram_props_collapsed", "1");
+        }
+      });
+    }
+    container.appendChild(topNav);
     if (!selected.length) {
       const header2 = document.createElement("div");
       header2.className = "prop-header-bar";
@@ -6250,7 +6350,7 @@
       if (selected.length === 2 && selected.every((e) => e.t !== "line")) {
         const connBtn = document.createElement("button");
         connBtn.className = "btn btn-primary btn-conn-full";
-        connBtn.textContent = "\u26A1 Connect Selected (L)";
+        connBtn.textContent = "Connect Selected (L)";
         connBtn.title = "Automatically connect these two components with a connector line";
         connBtn.addEventListener("click", () => connectElements(selected[0].id, selected[1].id));
         container.appendChild(connBtn);
@@ -6595,7 +6695,7 @@
       const actBar2 = document.createElement("div");
       actBar2.className = "prop-action-bar";
       actBar2.innerHTML = `
-      <button class="btn btn-primary btn-conn-full" id="b-conn" title="Click to connect this component to another">\u{1F517} Connect</button>
+      <button class="btn btn-primary btn-conn-full" id="b-conn" title="Click to connect this component to another">Connect</button>
       <div class="prop-action-grid">
         <button class="btn" id="b-dup">Duplicate</button>
         <button class="btn" id="b-front">Front</button>
@@ -6671,30 +6771,90 @@
       container.appendChild(appCard);
       const textCard = document.createElement("div");
       textCard.className = "prop-card";
-      textCard.innerHTML = `<div class="prop-card-title">Text & Label</div>`;
+      textCard.innerHTML = `<div class="prop-card-title">Text & Typography</div>`;
       const editBtn = document.createElement("button");
       editBtn.className = "btn";
       editBtn.style.width = "100%";
-      editBtn.textContent = "\u270F\uFE0F Edit Text Content";
+      editBtn.textContent = "Edit Text Content";
       editBtn.title = "Or double-click on canvas";
       editBtn.addEventListener("click", () => openInlineEditor(el));
       textCard.appendChild(editBtn);
       textCard.appendChild(buildColorControl("Text Color", "tc"));
-      const fsInput = document.createElement("input");
-      fsInput.type = "number";
-      fsInput.className = "prop-input";
-      fsInput.min = "8";
-      fsInput.max = "48";
-      fsInput.value = String(el.fs || 12);
-      fsInput.addEventListener("input", (e) => setProp("fs", +e.target.value));
-      fsInput.addEventListener("change", () => commit());
-      textCard.appendChild(buildRow("Font Size", fsInput));
-      textCard.appendChild(buildFontSelect("Font", el.font, (val) => {
-        el.font = val || void 0;
-        commit();
-        renderCanvas();
-        renderPropertiesPanel();
-      }));
+      const lns = lines(el.text);
+      if (!Array.isArray(el.lineStyles)) el.lineStyles = [];
+      while (el.lineStyles.length < lns.length) {
+        const idx = el.lineStyles.length;
+        el.lineStyles.push({
+          fs: idx === 0 ? el.fs || 12 : Math.round((el.fs || 12) * 0.8),
+          font: idx === 0 ? el.font || "" : "geist-mono"
+        });
+      }
+      const linesHeader = document.createElement("div");
+      linesHeader.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-top:10px;margin-bottom:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-muted);";
+      linesHeader.innerHTML = `<span>Line Typography (${lns.length} ${lns.length === 1 ? "Line" : "Lines"})</span>`;
+      textCard.appendChild(linesHeader);
+      const linesSection = document.createElement("div");
+      linesSection.className = "line-typography-section";
+      lns.forEach((lineText, i) => {
+        const lineRow = document.createElement("div");
+        lineRow.className = "prop-line-row";
+        lineRow.style.cssText = "padding:8px;background:var(--bg-app);border-radius:var(--radius-sm);margin-bottom:8px;border:1px solid var(--panel-border);";
+        const lineMeta = document.createElement("div");
+        lineMeta.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;";
+        const safeSnippet = esc2(lineText.trim() || `(Empty Line ${i + 1})`);
+        lineMeta.innerHTML = `
+        <span style="font-size:11px;font-weight:600;color:var(--accent-primary);">Line ${i + 1}</span>
+        <span style="font-size:10px;color:var(--text-muted);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${safeSnippet}">"${safeSnippet}"</span>
+      `;
+        lineRow.appendChild(lineMeta);
+        const controlsGrid = document.createElement("div");
+        controlsGrid.style.cssText = "display:grid;grid-template-columns:64px 1fr;gap:6px;align-items:center;";
+        const curFs = el.lineStyles[i]?.fs != null ? el.lineStyles[i].fs : i === 0 ? el.fs || 12 : Math.round((el.fs || 12) * 0.8);
+        const curFont = el.lineStyles[i]?.font != null ? el.lineStyles[i].font : i === 0 ? el.font || "" : "geist-mono";
+        const fsInp = document.createElement("input");
+        fsInp.type = "number";
+        fsInp.className = "prop-input";
+        fsInp.min = "8";
+        fsInp.max = "48";
+        fsInp.value = String(curFs);
+        fsInp.title = `Line ${i + 1} font size`;
+        fsInp.addEventListener("input", (e) => {
+          if (!el.lineStyles[i]) el.lineStyles[i] = {};
+          const newFs = +e.target.value;
+          el.lineStyles[i].fs = newFs;
+          if (i === 0) el.fs = newFs;
+          renderCanvas();
+        });
+        fsInp.addEventListener("change", () => commit());
+        const fontSel = document.createElement("select");
+        fontSel.className = "prop-select";
+        fontSel.title = `Line ${i + 1} font type`;
+        const activeSceneFont = getFontConfig(state.scene.font);
+        const defOpt = document.createElement("option");
+        defOpt.value = "";
+        defOpt.textContent = `Default (${activeSceneFont.name})`;
+        if (!curFont) defOpt.selected = true;
+        fontSel.appendChild(defOpt);
+        FONT_OPTIONS.forEach((f) => {
+          const opt = document.createElement("option");
+          opt.value = f.id;
+          opt.textContent = f.name;
+          if (curFont === f.id) opt.selected = true;
+          fontSel.appendChild(opt);
+        });
+        fontSel.addEventListener("change", (e) => {
+          if (!el.lineStyles[i]) el.lineStyles[i] = {};
+          el.lineStyles[i].font = e.target.value || void 0;
+          if (i === 0) el.font = e.target.value || void 0;
+          commit();
+          renderCanvas();
+        });
+        controlsGrid.appendChild(fsInp);
+        controlsGrid.appendChild(fontSel);
+        lineRow.appendChild(controlsGrid);
+        linesSection.appendChild(lineRow);
+      });
+      textCard.appendChild(linesSection);
       container.appendChild(textCard);
       panel.appendChild(container);
       return;
@@ -6711,7 +6871,7 @@
       const actBar2 = document.createElement("div");
       actBar2.className = "prop-action-bar";
       actBar2.innerHTML = `
-      <button class="btn btn-primary btn-conn-full" id="t-conn" title="Click to connect this table to another">\u{1F517} Connect</button>
+      <button class="btn btn-primary btn-conn-full" id="t-conn" title="Click to connect this table to another">Connect</button>
       <div class="prop-action-grid">
         <button class="btn" id="t-dup">Duplicate</button>
         <button class="btn" id="t-front">Front</button>
@@ -6738,7 +6898,7 @@
       const editBtn = document.createElement("button");
       editBtn.className = "btn";
       editBtn.style.width = "100%";
-      editBtn.textContent = "\u270F\uFE0F Edit Table Columns & Schema";
+      editBtn.textContent = "Edit Table Columns & Schema";
       editBtn.title = "Double-click table on canvas to edit inline";
       editBtn.addEventListener("click", () => openInlineEditor(el));
       textCard.appendChild(editBtn);
@@ -6790,7 +6950,7 @@
       const actBar2 = document.createElement("div");
       actBar2.className = "prop-action-bar";
       actBar2.innerHTML = `
-      <button class="btn btn-primary btn-conn-full" id="li-conn" title="Click to connect message from this lifeline">\u{1F517} Connect</button>
+      <button class="btn btn-primary btn-conn-full" id="li-conn" title="Click to connect message from this lifeline">Connect</button>
       <div class="prop-action-grid">
         <button class="btn" id="li-dup">Duplicate</button>
         <button class="btn" id="li-front">Front</button>
@@ -6817,7 +6977,7 @@
       const editBtn = document.createElement("button");
       editBtn.className = "btn";
       editBtn.style.width = "100%";
-      editBtn.textContent = "\u270F\uFE0F Edit Participant Name";
+      editBtn.textContent = "Edit Participant Name";
       editBtn.addEventListener("click", () => openInlineEditor(el));
       textCard.appendChild(editBtn);
       textCard.appendChild(buildColorControl("Text Color", "tc"));
@@ -6870,7 +7030,7 @@
       const editBtn = document.createElement("button");
       editBtn.className = "btn";
       editBtn.style.width = "100%";
-      editBtn.textContent = "\u270F\uFE0F Edit Text Content";
+      editBtn.textContent = "Edit Text Content";
       editBtn.addEventListener("click", () => openInlineEditor(el));
       container.appendChild(editBtn);
       container.appendChild(buildColorControl("Color", "tc"));
@@ -7621,6 +7781,8 @@
     bindKeyboardShortcuts();
     bindFloatingControls();
     bindCollapsibleSidebar();
+    bindCollapsibleProperties();
+    bindModeToggle();
     loadScene({
       bg: "#faf9f7",
       theme: "red-focus",
@@ -7753,6 +7915,43 @@
       setSidebarCollapsed(true);
     }
   }
+  function bindModeToggle() {
+    const btnEdit = document.getElementById("btn-mode-edit");
+    const btnPan = document.getElementById("btn-mode-pan");
+    if (btnEdit) {
+      btnEdit.addEventListener("click", () => {
+        setEditorMode("edit");
+        showToast("Switched to Edit Mode");
+      });
+    }
+    if (btnPan) {
+      btnPan.addEventListener("click", () => {
+        setEditorMode("pan");
+        showToast("Switched to Pan Mode \u2014 drag canvas to move across, wheel to zoom");
+      });
+    }
+  }
+  function bindCollapsibleProperties() {
+    const propsSidebar = document.getElementById("sidebar-properties");
+    const btnExpand = document.getElementById("btn-expand-props");
+    function setPropsCollapsed(collapse) {
+      if (!propsSidebar) return;
+      propsSidebar.classList.toggle("collapsed", collapse);
+      if (btnExpand) btnExpand.style.display = collapse ? "flex" : "none";
+      localStorage.setItem("diagram_props_collapsed", collapse ? "1" : "0");
+      setTimeout(() => {
+        renderCanvas();
+      }, 240);
+    }
+    if (btnExpand) {
+      btnExpand.addEventListener("click", () => setPropsCollapsed(false));
+    }
+    if (localStorage.getItem("diagram_props_collapsed") === "1") {
+      setPropsCollapsed(true);
+    } else {
+      if (btnExpand) btnExpand.style.display = "none";
+    }
+  }
   function updateThemeToggleIcon(theme) {
     const btn = document.getElementById("btn-theme-toggle");
     if (!btn) return;
@@ -7841,8 +8040,13 @@
         return;
       }
       if (!isCtrlOrMeta) {
-        if (key === "v") setTool("sel");
-        else if (key === "l") {
+        if (key === "v") {
+          setEditorMode("edit");
+          setTool("sel");
+        } else if (key === "h") {
+          setEditorMode("pan");
+          showToast("Switched to Pan Mode \u2014 drag canvas to move across, wheel to zoom");
+        } else if (key === "l") {
           const selected = getSelectedElements().filter((e2) => e2.t !== "line");
           if (selected.length === 2) {
             connectElements(selected[0].id, selected[1].id);

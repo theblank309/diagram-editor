@@ -418,6 +418,22 @@ export function calculateOrthogonalPath(s, t, portA = 'right', portB = 'left', m
 }
 
 /**
+ * Inset a point slightly inside an element's perimeter towards its center
+ */
+export function insetPointTowardsCenter(pt, el, inset = 3.5) {
+  if (!el || !pt || el.t === 'life' || el.shape === 'zone') return pt;
+  const c = cen(G(el));
+  const dx = c[0] - pt[0];
+  const dy = c[1] - pt[1];
+  const dist = Math.hypot(dx, dy);
+  if (dist <= inset || dist === 0) return pt;
+  return [
+    Math.round((pt[0] + (dx / dist) * inset) * 10) / 10,
+    Math.round((pt[1] + (dy / dist) * inset) * 10) / 10
+  ];
+}
+
+/**
  * Route connector line between source (A) and destination (B)
  * Supports 4 middle anchor connection points and 4 streamlined routing types:
  * - 'elbow' (smooth rounded orthogonal corners with adjustable waypoints)
@@ -477,6 +493,10 @@ export function route(e, get) {
       t = P[n - 1];
     }
   }
+
+  // Line does not stop or start on outer edge boundary, but slightly inside the edge
+  if (A) s = insetPointTowardsCenter(s, A, 3.5);
+  if (B) t = insetPointTowardsCenter(t, B, 3.5);
 
   // Synchronize endpoints in e.p so they stay locked to attached component ports
   if (A) P[0] = s;

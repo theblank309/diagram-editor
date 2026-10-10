@@ -484,3 +484,166 @@
   color: var(--text-secondary);
   user-select: none;
 }
+
+/* ==========================================================================
+   Mode Toggle: Edit Mode vs Pan Mode
+   ========================================================================== */
+.mode-toggle-group {
+  display: flex;
+  align-items: center;
+  background: var(--bg-app);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-md);
+  padding: 2px;
+  gap: 2px;
+}
+
+.mode-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.mode-btn:hover {
+  color: var(--text-primary);
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.mode-btn.active {
+  background: var(--panel-bg);
+  color: var(--accent-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* ==========================================================================
+   Single Theme Color Picker Button & Popover
+   ========================================================================== */
+.theme-color-control-wrapper {
+  position: relative;
+  display: inline-block;
+  flex: 1;
+}
+
+.theme-color-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 8px;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+  transition: all var(--transition-fast);
+}
+
+.theme-color-btn:hover {
+  border-color: var(--accent-primary);
+  background: var(--bg-app);
+}
+
+.theme-color-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.theme-color-swatch.is-none {
+  background: repeating-linear-gradient(
+    45deg,
+    #e2e8f0,
+    #e2e8f0 3px,
+    #ffffff 3px,
+    #ffffff 6px
+  );
+  position: relative;
+}
+
+.theme-color-label {
+  flex: 1;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11.5px;
+}
+
+.theme-color-caret {
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+}
+
+.theme-color-popover {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 170px;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: 6px;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.theme-color-popover-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  width: 100%;
+  font-family: var(--font-sans);
+  text-align: left;
+  transition: background var(--transition-fast);
+}
+
+.theme-color-popover-item:hover {
+  background: var(--bg-app);
+}
+
+.theme-color-popover-item.is-selected {
+  background: var(--accent-light);
+  font-weight: 600;
+}
+
+.theme-color-popover-text {
+  font-size: 11.5px;
+  color: var(--text-primary);
+  flex: 1;
+}
+
+.theme-color-popover-hex {
+  font-size: 10px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.prop-range-compact {
+  max-width: 90px;
+  flex-shrink: 0;
+}

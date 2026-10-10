@@ -296,14 +296,15 @@ export function initCanvasEvents() {
 
     svg.setPointerCapture(e.pointerId);
 
-    // Pan mode: Middle click or Space + click
-    if (e.button === 1 || state.spacePressed) {
+    // Pan mode: editorMode is 'pan', or Middle click, or Space + click
+    if (state.editorMode === 'pan' || e.button === 1 || state.spacePressed) {
       state.interaction = {
         k: 'pan',
         sx: e.clientX,
         sy: e.clientY,
         v: { ...state.viewport }
       };
+      svg.style.cursor = 'grabbing';
       return;
     }
 
@@ -742,6 +743,10 @@ export function initCanvasEvents() {
       commit();
     }
 
+    if (state.editorMode === 'pan') {
+      svg.style.cursor = 'grab';
+    }
+
     renderCanvas();
     emit('panel');
   };
@@ -749,10 +754,10 @@ export function initCanvasEvents() {
   svg.addEventListener('pointerup', handlePointerEnd);
   svg.addEventListener('pointercancel', handlePointerEnd);
 
-  // Wheel Zoom & Pan
+  // Wheel Zoom & Pan (In Pan mode or with Ctrl/Meta, wheel zooms into cursor)
   svg.addEventListener('wheel', e => {
     e.preventDefault();
-    if (e.ctrlKey || e.metaKey) {
+    if (state.editorMode === 'pan' || e.ctrlKey || e.metaKey) {
       const p = worldPoint(e, svg, state.viewport);
       const r = svg.getBoundingClientRect();
       const zoomMultiplier = Math.exp(-e.deltaY * 0.0018);

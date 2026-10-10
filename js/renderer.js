@@ -40,24 +40,40 @@ export function getMarkerId(type, color, canvasBg = '#faf9f7') {
 
 /**
  * Render multi-line centered text inside a box
+ * Supports individual font size and font type per line (via e.lineStyles or defaults)
  */
 function renderBoxText(e, r) {
   const lns = lines(e.text);
   if (!lns.length || !lns[0].trim()) return '';
 
-  const f = e.fs || 12;
-  const sub = lns.slice(1);
-  const totalHeight = f + sub.length * f * 0.9;
-  const y0 = r.y + r.h / 2 - totalHeight / 2 + f * 0.85;
+  const lineStyles = Array.isArray(e.lineStyles) ? e.lineStyles : [];
+  const baseFs = e.fs || 12;
   const cx = r.x + r.w / 2;
   const textColor = e.tc || K.ink;
-  const fnt = resolveFont(e);
+  const defFont = resolveFont(e);
 
-  let out = `<text x="${cx}" y="${y0}" text-anchor="middle" font-family="${fnt.f1}" font-size="${f}" font-weight="600" fill="${textColor}">${esc(lns[0])}</text>`;
-  
-  sub.forEach((line, i) => {
-    out += `<text x="${cx}" y="${y0 + f * 0.3 + (i + 1) * f * 0.9}" text-anchor="middle" font-family="${fnt.f2}" font-size="${f * 0.78}" fill="${e.tc ? textColor : K.mu}">${esc(line)}</text>`;
+  // Compute font size & family for each line
+  const lineMetrics = lns.map((text, i) => {
+    const s = lineStyles[i] || {};
+    const fs = s.fs != null ? +s.fs : (i === 0 ? baseFs : Math.round(baseFs * 0.8));
+    const fontId = s.font || (i === 0 ? e.font : (e.font || 'geist-mono'));
+    const resolvedFont = fontId ? resolveFont({ font: fontId }) : defFont;
+    const fontFam = resolvedFont.f1;
+    const weight = s.weight || (i === 0 ? '600' : '400');
+    return { text, fs, fontFam, weight };
   });
+
+  const totalHeight = lineMetrics.reduce((sum, m, i) => sum + m.fs + (i > 0 ? 3 : 0), 0);
+  let curY = r.y + r.h / 2 - totalHeight / 2;
+
+  let out = '';
+  lineMetrics.forEach((m, i) => {
+    const lineY = curY + m.fs * 0.85;
+    const fill = i === 0 ? textColor : (e.tc ? textColor : K.mu);
+    out += `<text x="${cx}" y="${lineY}" text-anchor="middle" font-family="${m.fontFam}" font-size="${m.fs}" font-weight="${m.weight}" fill="${fill}">${esc(m.text)}</text>`;
+    curY += m.fs + 3;
+  });
+
   return out;
 }
 

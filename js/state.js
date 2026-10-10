@@ -47,8 +47,27 @@ export const state = {
   diagramTitle: 'Architecture Diagram',
 
   // Active inline text editor element
-  inlineEditor: null
+  inlineEditor: null,
+
+  // Editor mode: 'edit' or 'pan'
+  editorMode: 'edit'
 };
+
+export function setEditorMode(mode) {
+  state.editorMode = mode === 'pan' ? 'pan' : 'edit';
+  if (typeof document !== 'undefined') {
+    const btnEdit = document.getElementById('btn-mode-edit');
+    const btnPan = document.getElementById('btn-mode-pan');
+    const svg = document.getElementById('svg-canvas');
+    if (btnEdit && btnPan) {
+      btnEdit.classList.toggle('active', state.editorMode === 'edit');
+      btnPan.classList.toggle('active', state.editorMode === 'pan');
+    }
+    if (svg) {
+      svg.style.cursor = state.editorMode === 'pan' ? 'grab' : '';
+    }
+  }
+}
 
 export function setDiagramTitle(title) {
   state.diagramTitle = title || 'Untitled Diagram';

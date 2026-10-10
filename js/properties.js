@@ -42,6 +42,8 @@ import {
   connectElements
 } from './canvas.js';
 
+const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
 /**
  * Get the currently active color theme object
  */
@@ -262,51 +264,118 @@ function buildFontSelect(label, currentFont, onChange) {
 }
 
 /**
- * Build color control row with picker, opacity slider, and swatches
+ * Build simplified single color button that displays selected theme color
+ * and allows picking other theme colors from a clean dropdown
  */
 function buildColorControl(label, prop, withOpacity = false) {
   const selected = getSelectedElements()[0];
-  const val = selected ? selected[prop] || 'none' : 'none';
+  const val = selected ? selected[prop] || (prop === 'fill' ? 'none' : '#1f3a5f') : '#1f3a5f';
   const n = norm(val === 'none' ? '#ffffff' : val);
   let alpha = val === 'none' ? 1 : n.a;
 
-  const block = document.createElement('div');
-  block.className = 'color-control-block';
+  const activeTheme = getActiveTheme();
+  const themeColors = [
+    { c: activeTheme.primary, name: 'Primary' },
+    { c: activeTheme.secondary, name: 'Secondary' },
+    { c: activeTheme.ink, name: 'Ink' },
+    { c: activeTheme.mu, name: 'Muted' },
+    { c: activeTheme.fill || css(activeTheme.primary, 0.08), name: 'Tint' },
+    { c: activeTheme.bg, name: 'Canvas BG' }
+  ];
 
-  // Top row: color picker input + (optional none button) + (optional opacity slider)
-  const topRow = document.createElement('div');
-  topRow.className = 'color-control-top-row';
+  // Match current color to theme name or hex
+  const matchedTheme = val === 'none'
+    ? { name: 'None' }
+    : (themeColors.find(tc => tc.c.toLowerCase() === n.h.toLowerCase()) || { name: n.h.toUpperCase() });
 
-  const colorInput = document.createElement('input');
-  colorInput.type = 'color';
-  colorInput.className = 'prop-color-input';
-  colorInput.value = n.h;
-  colorInput.title = 'Choose custom color';
-  colorInput.addEventListener('input', () => {
-    setProp(prop, css(colorInput.value, alpha));
-  });
-  colorInput.addEventListener('change', () => commit());
-  topRow.appendChild(colorInput);
+  const container = document.createElement('div');
+  container.className = 'theme-color-control-wrapper';
 
-  const actions = document.createElement('div');
-  actions.className = 'color-control-actions';
+  const pickerBtn = document.createElement('button');
+  pickerBtn.type = 'button';
+  pickerBtn.className = 'theme-color-btn';
+  pickerBtn.title = `Current ${label}: ${matchedTheme.name}. Click to choose theme color.`;
+
+  const swatch = document.createElement('span');
+  swatch.className = 'theme-color-swatch' + (val === 'none' ? ' is-none' : '');
+  if (val !== 'none') {
+    swatch.style.backgroundColor = val;
+  }
+  pickerBtn.appendChild(swatch);
+
+  const nameSpan = document.createElement('span');
+  nameSpan.className = 'theme-color-label';
+  nameSpan.textContent = matchedTheme.name;
+  pickerBtn.appendChild(nameSpan);
+
+  const caret = document.createElement('span');
+  caret.className = 'theme-color-caret';
+  caret.innerHTML = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>`;
+  pickerBtn.appendChild(caret);
+
+  // Floating Popover for Theme Colors
+  const popover = document.createElement('div');
+  popover.className = 'theme-color-popover';
+  popover.style.display = 'none';
 
   if (prop === 'fill') {
-    const noneBtn = document.createElement('button');
-    noneBtn.className = 'btn-none-color' + (val === 'none' ? ' active' : '');
-    noneBtn.textContent = 'None';
-    noneBtn.title = 'Transparent / No fill';
-    noneBtn.addEventListener('click', () => {
+    const noneItem = document.createElement('button');
+    noneItem.type = 'button';
+    noneItem.className = 'theme-color-popover-item' + (val === 'none' ? ' is-selected' : '');
+    noneItem.innerHTML = `
+      <span class="theme-color-swatch is-none"></span>
+      <span class="theme-color-popover-text">None (Transparent)</span>
+    `;
+    noneItem.addEventListener('click', (e) => {
+      e.stopPropagation();
       setProp('fill', 'none', true);
       renderPropertiesPanel();
     });
-    actions.appendChild(noneBtn);
+    popover.appendChild(noneItem);
   }
+
+  themeColors.forEach(item => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    const isSelected = val !== 'none' && n.h.toLowerCase() === item.c.toLowerCase();
+    btn.className = 'theme-color-popover-item' + (isSelected ? ' is-selected' : '');
+    btn.innerHTML = `
+      <span class="theme-color-swatch" style="background-color: ${item.c};"></span>
+      <span class="theme-color-popover-text">${item.name}</span>
+      <span class="theme-color-popover-hex">${item.c}</span>
+    `;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const newColor = alpha < 1 && prop === 'fill' ? css(item.c, alpha) : item.c;
+      setProp(prop, newColor, true);
+      renderPropertiesPanel();
+    });
+    popover.appendChild(btn);
+  });
+
+  pickerBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = popover.style.display === 'block';
+    // Close any other open popovers
+    document.querySelectorAll('.theme-color-popover').forEach(p => p.style.display = 'none');
+    popover.style.display = isOpen ? 'none' : 'block';
+  });
+
+  // Close on outside click
+  const closeListener = (e) => {
+    if (!container.contains(e.target)) {
+      popover.style.display = 'none';
+    }
+  };
+  document.addEventListener('pointerdown', closeListener);
+
+  container.appendChild(pickerBtn);
+  container.appendChild(popover);
 
   if (withOpacity) {
     const range = document.createElement('input');
     range.type = 'range';
-    range.className = 'prop-range';
+    range.className = 'prop-range prop-range-compact';
     range.min = '0';
     range.max = '1';
     range.step = '0.02';
@@ -315,44 +384,15 @@ function buildColorControl(label, prop, withOpacity = false) {
     range.addEventListener('input', e => {
       alpha = +e.target.value;
       range.title = `Opacity: ${Math.round(alpha * 100)}%`;
-      setProp(prop, css(colorInput.value, alpha));
+      if (val !== 'none') {
+        setProp(prop, css(n.h, alpha));
+      }
     });
     range.addEventListener('change', () => commit());
-    actions.appendChild(range);
+    return buildRow(label, container, range);
   }
 
-  topRow.appendChild(actions);
-  block.appendChild(topRow);
-
-  // Bottom row: theme palette swatches
-  const chipsContainer = document.createElement('div');
-  chipsContainer.className = 'color-chips-row';
-
-  // Active theme swatches - gives you the theme's colors
-  const activeTheme = getActiveTheme();
-  const themeColors = [
-    { c: activeTheme.primary, name: `${activeTheme.name} Primary (${activeTheme.primary})` },
-    { c: activeTheme.secondary, name: `${activeTheme.name} Secondary (${activeTheme.secondary})` },
-    { c: activeTheme.ink, name: `Ink (${activeTheme.ink})` },
-    { c: activeTheme.mu, name: `Muted (${activeTheme.mu})` },
-    { c: activeTheme.fill || css(activeTheme.primary, 0.08), name: `Theme Tint` },
-    { c: activeTheme.bg, name: `Canvas BG (${activeTheme.bg})` }
-  ];
-
-  themeColors.forEach(item => {
-    const chip = document.createElement('button');
-    chip.className = 'color-chip';
-    chip.style.backgroundColor = item.c;
-    chip.title = item.name;
-    chip.addEventListener('click', () => {
-      setProp(prop, item.c, true);
-      renderPropertiesPanel();
-    });
-    chipsContainer.appendChild(chip);
-  });
-  block.appendChild(chipsContainer);
-
-  return buildRow(label, block);
+  return buildRow(label, container);
 }
 
 
@@ -417,6 +457,30 @@ export function renderPropertiesPanel() {
 
   const container = document.createElement('div');
   container.className = 'inspector-panel';
+
+  // Inspector Top Navigation Bar with Minimize Button
+  const topNav = document.createElement('div');
+  topNav.className = 'props-panel-topbar';
+  topNav.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:10px 14px 6px 14px;border-bottom:1px solid var(--panel-border);margin-bottom:6px;';
+  topNav.innerHTML = `
+    <span class="props-panel-heading" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);">Inspector</span>
+    <button id="btn-collapse-props" class="btn-icon btn-ghost btn-sm" title="Minimize sidebar" aria-label="Minimize sidebar">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M9 18l6-6-6-6"/>
+      </svg>
+    </button>
+  `;
+  const btnCollapse = topNav.querySelector('#btn-collapse-props');
+  if (btnCollapse) {
+    btnCollapse.addEventListener('click', () => {
+      const propsSidebar = document.getElementById('sidebar-properties');
+      if (propsSidebar) {
+        propsSidebar.classList.add('collapsed');
+        localStorage.setItem('diagram_props_collapsed', '1');
+      }
+    });
+  }
+  container.appendChild(topNav);
 
   // -------------------------------------------------------------
   // 1. NO ELEMENT SELECTED: Canvas Settings
@@ -653,7 +717,7 @@ export function renderPropertiesPanel() {
     if (selected.length === 2 && selected.every(e => e.t !== 'line')) {
       const connBtn = document.createElement('button');
       connBtn.className = 'btn btn-primary btn-conn-full';
-      connBtn.textContent = '⚡ Connect Selected (L)';
+      connBtn.textContent = 'Connect Selected (L)';
       connBtn.title = 'Automatically connect these two components with a connector line';
       connBtn.addEventListener('click', () => connectElements(selected[0].id, selected[1].id));
       container.appendChild(connBtn);
@@ -1064,7 +1128,7 @@ export function renderPropertiesPanel() {
     const actBar = document.createElement('div');
     actBar.className = 'prop-action-bar';
     actBar.innerHTML = `
-      <button class="btn btn-primary btn-conn-full" id="b-conn" title="Click to connect this component to another">🔗 Connect</button>
+      <button class="btn btn-primary btn-conn-full" id="b-conn" title="Click to connect this component to another">Connect</button>
       <div class="prop-action-grid">
         <button class="btn" id="b-dup">Duplicate</button>
         <button class="btn" id="b-front">Front</button>
@@ -1153,33 +1217,109 @@ export function renderPropertiesPanel() {
     // Text & Typography Card
     const textCard = document.createElement('div');
     textCard.className = 'prop-card';
-    textCard.innerHTML = `<div class="prop-card-title">Text & Label</div>`;
+    textCard.innerHTML = `<div class="prop-card-title">Text & Typography</div>`;
 
     const editBtn = document.createElement('button');
     editBtn.className = 'btn';
     editBtn.style.width = '100%';
-    editBtn.textContent = '✏️ Edit Text Content';
+    editBtn.textContent = 'Edit Text Content';
     editBtn.title = 'Or double-click on canvas';
     editBtn.addEventListener('click', () => openInlineEditor(el));
     textCard.appendChild(editBtn);
 
     textCard.appendChild(buildColorControl('Text Color', 'tc'));
 
-    const fsInput = document.createElement('input');
-    fsInput.type = 'number';
-    fsInput.className = 'prop-input';
-    fsInput.min = '8';
-    fsInput.max = '48';
-    fsInput.value = String(el.fs || 12);
-    fsInput.addEventListener('input', e => setProp('fs', +e.target.value));
-    fsInput.addEventListener('change', () => commit());
-    textCard.appendChild(buildRow('Font Size', fsInput));
-    textCard.appendChild(buildFontSelect('Font', el.font, val => {
-      el.font = val || undefined;
-      commit();
-      renderCanvas();
-      renderPropertiesPanel();
-    }));
+    // Individual Font Size & Font Type Per Line
+    const lns = lines(el.text);
+    if (!Array.isArray(el.lineStyles)) el.lineStyles = [];
+    while (el.lineStyles.length < lns.length) {
+      const idx = el.lineStyles.length;
+      el.lineStyles.push({
+        fs: idx === 0 ? (el.fs || 12) : Math.round((el.fs || 12) * 0.8),
+        font: idx === 0 ? (el.font || '') : 'geist-mono'
+      });
+    }
+
+    const linesHeader = document.createElement('div');
+    linesHeader.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-top:10px;margin-bottom:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-muted);';
+    linesHeader.innerHTML = `<span>Line Typography (${lns.length} ${lns.length === 1 ? 'Line' : 'Lines'})</span>`;
+    textCard.appendChild(linesHeader);
+
+    const linesSection = document.createElement('div');
+    linesSection.className = 'line-typography-section';
+
+    lns.forEach((lineText, i) => {
+      const lineRow = document.createElement('div');
+      lineRow.className = 'prop-line-row';
+      lineRow.style.cssText = 'padding:8px;background:var(--bg-app);border-radius:var(--radius-sm);margin-bottom:8px;border:1px solid var(--panel-border);';
+
+      const lineMeta = document.createElement('div');
+      lineMeta.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;';
+      const safeSnippet = esc(lineText.trim() || `(Empty Line ${i + 1})`);
+      lineMeta.innerHTML = `
+        <span style="font-size:11px;font-weight:600;color:var(--accent-primary);">Line ${i + 1}</span>
+        <span style="font-size:10px;color:var(--text-muted);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${safeSnippet}">"${safeSnippet}"</span>
+      `;
+      lineRow.appendChild(lineMeta);
+
+      const controlsGrid = document.createElement('div');
+      controlsGrid.style.cssText = 'display:grid;grid-template-columns:64px 1fr;gap:6px;align-items:center;';
+
+      const curFs = el.lineStyles[i]?.fs != null ? el.lineStyles[i].fs : (i === 0 ? el.fs || 12 : Math.round((el.fs || 12) * 0.8));
+      const curFont = el.lineStyles[i]?.font != null ? el.lineStyles[i].font : (i === 0 ? el.font || '' : 'geist-mono');
+
+      // Font size input
+      const fsInp = document.createElement('input');
+      fsInp.type = 'number';
+      fsInp.className = 'prop-input';
+      fsInp.min = '8';
+      fsInp.max = '48';
+      fsInp.value = String(curFs);
+      fsInp.title = `Line ${i + 1} font size`;
+      fsInp.addEventListener('input', e => {
+        if (!el.lineStyles[i]) el.lineStyles[i] = {};
+        const newFs = +e.target.value;
+        el.lineStyles[i].fs = newFs;
+        if (i === 0) el.fs = newFs;
+        renderCanvas();
+      });
+      fsInp.addEventListener('change', () => commit());
+
+      // Font family select
+      const fontSel = document.createElement('select');
+      fontSel.className = 'prop-select';
+      fontSel.title = `Line ${i + 1} font type`;
+
+      const activeSceneFont = getFontConfig(state.scene.font);
+      const defOpt = document.createElement('option');
+      defOpt.value = '';
+      defOpt.textContent = `Default (${activeSceneFont.name})`;
+      if (!curFont) defOpt.selected = true;
+      fontSel.appendChild(defOpt);
+
+      FONT_OPTIONS.forEach(f => {
+        const opt = document.createElement('option');
+        opt.value = f.id;
+        opt.textContent = f.name;
+        if (curFont === f.id) opt.selected = true;
+        fontSel.appendChild(opt);
+      });
+
+      fontSel.addEventListener('change', e => {
+        if (!el.lineStyles[i]) el.lineStyles[i] = {};
+        el.lineStyles[i].font = e.target.value || undefined;
+        if (i === 0) el.font = e.target.value || undefined;
+        commit();
+        renderCanvas();
+      });
+
+      controlsGrid.appendChild(fsInp);
+      controlsGrid.appendChild(fontSel);
+      lineRow.appendChild(controlsGrid);
+      linesSection.appendChild(lineRow);
+    });
+
+    textCard.appendChild(linesSection);
 
     container.appendChild(textCard);
     panel.appendChild(container);
@@ -1203,7 +1343,7 @@ export function renderPropertiesPanel() {
     const actBar = document.createElement('div');
     actBar.className = 'prop-action-bar';
     actBar.innerHTML = `
-      <button class="btn btn-primary btn-conn-full" id="t-conn" title="Click to connect this table to another">🔗 Connect</button>
+      <button class="btn btn-primary btn-conn-full" id="t-conn" title="Click to connect this table to another">Connect</button>
       <div class="prop-action-grid">
         <button class="btn" id="t-dup">Duplicate</button>
         <button class="btn" id="t-front">Front</button>
@@ -1233,7 +1373,7 @@ export function renderPropertiesPanel() {
     const editBtn = document.createElement('button');
     editBtn.className = 'btn';
     editBtn.style.width = '100%';
-    editBtn.textContent = '✏️ Edit Table Columns & Schema';
+    editBtn.textContent = 'Edit Table Columns & Schema';
     editBtn.title = 'Double-click table on canvas to edit inline';
     editBtn.addEventListener('click', () => openInlineEditor(el));
     textCard.appendChild(editBtn);
@@ -1296,7 +1436,7 @@ export function renderPropertiesPanel() {
     const actBar = document.createElement('div');
     actBar.className = 'prop-action-bar';
     actBar.innerHTML = `
-      <button class="btn btn-primary btn-conn-full" id="li-conn" title="Click to connect message from this lifeline">🔗 Connect</button>
+      <button class="btn btn-primary btn-conn-full" id="li-conn" title="Click to connect message from this lifeline">Connect</button>
       <div class="prop-action-grid">
         <button class="btn" id="li-dup">Duplicate</button>
         <button class="btn" id="li-front">Front</button>
@@ -1326,7 +1466,7 @@ export function renderPropertiesPanel() {
     const editBtn = document.createElement('button');
     editBtn.className = 'btn';
     editBtn.style.width = '100%';
-    editBtn.textContent = '✏️ Edit Participant Name';
+    editBtn.textContent = 'Edit Participant Name';
     editBtn.addEventListener('click', () => openInlineEditor(el));
     textCard.appendChild(editBtn);
 
@@ -1391,7 +1531,7 @@ export function renderPropertiesPanel() {
     const editBtn = document.createElement('button');
     editBtn.className = 'btn';
     editBtn.style.width = '100%';
-    editBtn.textContent = '✏️ Edit Text Content';
+    editBtn.textContent = 'Edit Text Content';
     editBtn.addEventListener('click', () => openInlineEditor(el));
     container.appendChild(editBtn);
 
