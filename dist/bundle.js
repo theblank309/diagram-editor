@@ -245,9 +245,9 @@
   var FONT_OPTIONS = Object.freeze([
     {
       id: "geist",
-      name: "Geist (Architecture v2)",
-      category: "Architecture Default",
-      description: "Exact typography from react-lambda-chatbot-architecture-v2.html",
+      name: "Geist",
+      category: "Modern Sans",
+      description: "Clean modern sans with precision geometry",
       f1: "'Geist', system-ui, -apple-system, sans-serif",
       f2: "'Geist Mono', ui-monospace, monospace",
       f3: "'Instrument Serif', 'Noto Serif', serif",
@@ -266,7 +266,7 @@
       id: "roboto",
       name: "Roboto",
       category: "Popular Sans",
-      description: "Google Material standard geometric sans-serif",
+      description: "Google standard geometric sans-serif",
       f1: "'Roboto', system-ui, -apple-system, sans-serif",
       f2: "'Roboto Mono', monospace",
       f3: "'Playfair Display', serif"
@@ -274,7 +274,7 @@
     {
       id: "open-sans",
       name: "Open Sans",
-      category: "Popular Neutral",
+      category: "Neutral Humanist",
       description: "Friendly, highly legible neutral humanist sans-serif",
       f1: "'Open Sans', system-ui, sans-serif",
       f2: "'Geist Mono', monospace",
@@ -283,7 +283,7 @@
     {
       id: "poppins",
       name: "Poppins",
-      category: "Popular Geometric",
+      category: "Geometric Display",
       description: "Modern geometric display font with smooth curves",
       f1: "'Poppins', system-ui, sans-serif",
       f2: "'Fira Code', monospace",
@@ -292,7 +292,7 @@
     {
       id: "montserrat",
       name: "Montserrat",
-      category: "Popular Architectural",
+      category: "Architectural Sans",
       description: "Distinctive architectural urban sans-serif",
       f1: "'Montserrat', system-ui, sans-serif",
       f2: "'Geist Mono', monospace",
@@ -301,7 +301,7 @@
     {
       id: "lato",
       name: "Lato",
-      category: "Popular Humanist",
+      category: "Humanist Corporate",
       description: "Warm, balanced humanist corporate sans",
       f1: "'Lato', system-ui, sans-serif",
       f2: "'Geist Mono', monospace",
@@ -310,7 +310,7 @@
     {
       id: "source-sans",
       name: "Source Sans 3",
-      category: "Popular Technical",
+      category: "Technical Sans",
       description: "Adobe standard technical documentation sans",
       f1: "'Source Sans 3', system-ui, sans-serif",
       f2: "'Fira Code', monospace",
@@ -319,7 +319,7 @@
     {
       id: "jetbrains-mono",
       name: "JetBrains Mono",
-      category: "Popular Developer Mono",
+      category: "Developer Mono",
       description: "Designed specifically for developers & technical charts",
       f1: "'JetBrains Mono', monospace",
       f2: "'JetBrains Mono', monospace",
@@ -328,7 +328,7 @@
     {
       id: "fira-code",
       name: "Fira Code",
-      category: "Popular Engineering",
+      category: "Engineering Mono",
       description: "Monospaced engineering font with technical precision",
       f1: "'Fira Code', monospace",
       f2: "'Fira Code', monospace",
@@ -337,8 +337,8 @@
     {
       id: "instrument-serif",
       name: "Instrument Serif",
-      category: "Architecture Headline Serif",
-      description: "Editorial serif from react-lambda-chatbot-architecture-v2.html",
+      category: "Headline Serif",
+      description: "Editorial serif with high contrast",
       f1: "'Instrument Serif', 'Noto Serif', serif",
       f2: "'Geist Mono', monospace",
       f3: "'Instrument Serif', serif"
@@ -346,11 +346,128 @@
     {
       id: "playfair",
       name: "Playfair Display",
-      category: "Popular Editorial Serif",
+      category: "Editorial Serif",
       description: "High-contrast classic editorial headline serif",
       f1: "'Playfair Display', serif",
       f2: "'Geist Mono', monospace",
       f3: "'Playfair Display', serif"
+    },
+    {
+      id: "plus-jakarta",
+      name: "Plus Jakarta Sans",
+      category: "Modern Geometric",
+      description: "Fresh, polished modern tech brand sans",
+      f1: "'Plus Jakarta Sans', system-ui, sans-serif",
+      f2: "'JetBrains Mono', monospace",
+      f3: "'Playfair Display', serif"
+    },
+    {
+      id: "dm-sans",
+      name: "DM Sans",
+      category: "Low Contrast Geometric",
+      description: "Crisp, contemporary low-contrast geometric sans",
+      f1: "'DM Sans', system-ui, sans-serif",
+      f2: "'Geist Mono', monospace",
+      f3: "'Instrument Serif', serif"
+    },
+    {
+      id: "space-grotesk",
+      name: "Space Grotesk",
+      category: "Tech Proportional",
+      description: "Tech-forward quirky proportional sans",
+      f1: "'Space Grotesk', system-ui, sans-serif",
+      f2: "'Space Mono', monospace",
+      f3: "'Instrument Serif', serif"
+    },
+    {
+      id: "space-mono",
+      name: "Space Mono",
+      category: "Retro Tech Mono",
+      description: "Retro-futuristic typewriter monospace",
+      f1: "'Space Mono', monospace",
+      f2: "'Space Mono', monospace",
+      f3: "'Instrument Serif', serif"
+    },
+    {
+      id: "outfit",
+      name: "Outfit",
+      category: "Contemporary Geometric",
+      description: "Delicate, refined modern geometric sans",
+      f1: "'Outfit', system-ui, sans-serif",
+      f2: "'Fira Code', monospace",
+      f3: "'Playfair Display', serif"
+    },
+    {
+      id: "work-sans",
+      name: "Work Sans",
+      category: "Screen Workhorse",
+      description: "Sturdy, highly readable screen typeface",
+      f1: "'Work Sans', system-ui, sans-serif",
+      f2: "'Geist Mono', monospace",
+      f3: "'Instrument Serif', serif"
+    },
+    {
+      id: "nunito",
+      name: "Nunito",
+      category: "Rounded Sans",
+      description: "Balanced rounded terminals with warm appeal",
+      f1: "'Nunito', system-ui, sans-serif",
+      f2: "'Geist Mono', monospace",
+      f3: "'Playfair Display', serif"
+    },
+    {
+      id: "manrope",
+      name: "Manrope",
+      category: "Precision Semi-Geometric",
+      description: "Modern European open-source semi-geometric sans",
+      f1: "'Manrope', system-ui, sans-serif",
+      f2: "'JetBrains Mono', monospace",
+      f3: "'Playfair Display', serif"
+    },
+    {
+      id: "raleway",
+      name: "Raleway",
+      category: "Architectural Display",
+      description: "Elegant geometric sans with artistic flair",
+      f1: "'Raleway', system-ui, sans-serif",
+      f2: "'Geist Mono', monospace",
+      f3: "'Playfair Display', serif"
+    },
+    {
+      id: "ibm-plex-sans",
+      name: "IBM Plex Sans",
+      category: "Industrial Sans",
+      description: "Engineered corporate industrial sans",
+      f1: "'IBM Plex Sans', system-ui, sans-serif",
+      f2: "'IBM Plex Mono', monospace",
+      f3: "'Instrument Serif', serif"
+    },
+    {
+      id: "ibm-plex-mono",
+      name: "IBM Plex Mono",
+      category: "Engineered Mono",
+      description: "Engineered monospace for technical specifications",
+      f1: "'IBM Plex Mono', monospace",
+      f2: "'IBM Plex Mono', monospace",
+      f3: "'Instrument Serif', serif"
+    },
+    {
+      id: "merriweather",
+      name: "Merriweather",
+      category: "Readable Serif",
+      description: "Warm, pleasant text serif designed for screens",
+      f1: "'Merriweather', serif",
+      f2: "'Geist Mono', monospace",
+      f3: "'Merriweather', serif"
+    },
+    {
+      id: "cinzel",
+      name: "Cinzel",
+      category: "Classical Serif",
+      description: "Classical Roman proportions architectural serif",
+      f1: "'Cinzel', serif",
+      f2: "'Geist Mono', monospace",
+      f3: "'Cinzel', serif"
     }
   ]);
   function getFontConfig(fontId) {
@@ -361,13 +478,29 @@
   var F1 = FONT_OPTIONS[0].f1;
   var F2 = FONT_OPTIONS[0].f2;
   var F3 = FONT_OPTIONS[0].f3;
+  var LINE_STYLE_OPTIONS = Object.freeze([
+    { id: "", label: "Solid", dash: "" },
+    { id: "4 3", label: "Dashed (Architectural 4 3)", dash: "4 3" },
+    { id: "6 4", label: "Dashed Medium (6 4)", dash: "6 4" },
+    { id: "10 5", label: "Dashed Long (10 5)", dash: "10 5" },
+    { id: "2 4", label: "Dotted Fine (2 4)", dash: "2 4" },
+    { id: "2 8", label: "Dotted Loose (2 8)", dash: "2 8" },
+    { id: "8 4 2 4", label: "Dash-Dot (8 4 2 4)", dash: "8 4 2 4" },
+    { id: "8 3 2 3 2 3", label: "Dash-Dot-Dot (8 3 2 3 2 3)", dash: "8 3 2 3 2 3" },
+    { id: "14 4 4 4", label: "Long Dash - Short (14 4 4 4)", dash: "14 4 4 4" }
+  ]);
   var DS = {
     dashed: "4 3",
     "4 3": "4 3",
     "6 4": "6 4",
+    "10 5": "10 5",
     dotted: "2 4",
     "2 4": "2 4",
-    longdash: "12 6",
+    "2 8": "2 8",
+    "8 4 2 4": "8 4 2 4",
+    "8 3 2 3 2 3": "8 3 2 3 2 3",
+    "14 4 4 4": "14 4 4 4",
+    longdash: "10 5",
     "12 6": "12 6"
   };
   var LINE_PRESETS = [
@@ -951,6 +1084,7 @@
       bg: "#faf9f7",
       theme: "red-focus",
       font: "geist",
+      frame: null,
       els: []
     },
     // Active diagram category in dropdown
@@ -1068,12 +1202,31 @@
       if (!isNaN(num)) maxId = Math.max(maxId, num);
     });
     setUidCounter(maxId + 10);
+    if (!state.scene.frame) {
+      getDiagramFrame(true);
+    }
     state.selectedIds = /* @__PURE__ */ new Set();
     state.history = [JSON.stringify(state.scene)];
     state.redoStack = [];
     fitToScreen();
     emit2("render");
     emit2("panel");
+  }
+  function getDiagramFrame(autoCreate = true) {
+    if (state.scene.frame && state.scene.frame.w > 0) {
+      return state.scene.frame;
+    }
+    if (!autoCreate) return null;
+    const b = bounds(state.scene.els) || { x: 40, y: 40, w: 900, h: 600 };
+    const pad = 40;
+    state.scene.frame = {
+      enabled: true,
+      x: Math.round(b.x - pad),
+      y: Math.round(b.y - pad),
+      w: Math.round(Math.max(400, b.w + pad * 2)),
+      h: Math.round(Math.max(250, b.h + pad * 2))
+    };
+    return state.scene.frame;
   }
   function fitToScreen() {
     if (typeof document === "undefined") return;
@@ -1883,6 +2036,24 @@
     const handle = (kind, x, y, idx = null) => `<rect data-hd="${kind}" ${idx != null ? `data-i="${idx}" ` : ""}x="${x - hs / 2}" y="${y - hs / 2}" width="${hs}" height="${hs}" rx="${hs / 4}" fill="#ffffff" stroke="#2563eb" stroke-width="${strokeW}"/>`;
     const getEl = (id) => elements.find((e) => e.id === id);
     const single = selectedSet.size === 1 ? getEl([...selectedSet][0]) : null;
+    if (state2 && state2.scene && state2.scene.frame && state2.scene.frame.enabled !== false && state2.scene.frame.w > 0) {
+      const fr = state2.scene.frame;
+      const isDark = state2.scene.bg && (state2.scene.bg.toLowerCase() === "#1e1e1e" || state2.scene.bg.toLowerCase() === "#0f172a" || state2.scene.bg.toLowerCase() === "#18181b" || state2.scene.bg.toLowerCase() === "#151515" || state2.scene.bg.toLowerCase() === "#111827");
+      const fStroke = isDark ? "rgba(255, 255, 255, 0.16)" : "rgba(0, 0, 0, 0.13)";
+      const handleBorder = isDark ? "rgba(255, 255, 255, 0.45)" : "rgba(100, 116, 139, 0.55)";
+      const handleFill = isDark ? "#0f172a" : "#ffffff";
+      const fHs = 7.5 * invZoom;
+      out += `<rect x="${fr.x}" y="${fr.y}" width="${fr.w}" height="${fr.h}" fill="none" stroke="${fStroke}" stroke-width="${1.2 * invZoom}" stroke-dasharray="${6 * invZoom} ${4 * invZoom}" rx="${8 * invZoom}" pointer-events="none"/>`;
+      const fHandle = (kind, hx, hy) => `<rect data-hd="frame-${kind}" x="${hx - fHs / 2}" y="${hy - fHs / 2}" width="${fHs}" height="${fHs}" rx="${2 * invZoom}" fill="${handleFill}" stroke="${handleBorder}" stroke-width="${1.2 * invZoom}" style="cursor:${kind}-resize" title="Drag to resize diagram border"/>`;
+      out += fHandle("nw", fr.x, fr.y);
+      out += fHandle("ne", fr.x + fr.w, fr.y);
+      out += fHandle("sw", fr.x, fr.y + fr.h);
+      out += fHandle("se", fr.x + fr.w, fr.y + fr.h);
+      out += fHandle("n", fr.x + fr.w / 2, fr.y);
+      out += fHandle("s", fr.x + fr.w / 2, fr.y + fr.h);
+      out += fHandle("w", fr.x, fr.y + fr.h / 2);
+      out += fHandle("e", fr.x + fr.w, fr.y + fr.h / 2);
+    }
     selectedSet.forEach((id) => {
       const el = getEl(id);
       if (!el) return;
@@ -2499,6 +2670,35 @@
           st.moved = true;
           break;
         }
+        case "frame-mv": {
+          const dx = sn(p[0] - st.s[0]);
+          const dy = sn(p[1] - st.s[1]);
+          state.scene.frame.x = Math.round(st.o.x + dx);
+          state.scene.frame.y = Math.round(st.o.y + dy);
+          st.moved = true;
+          break;
+        }
+        case "frame-rs": {
+          const fr = state.scene.frame;
+          const d = st.dir;
+          const o = st.o;
+          let x = o.x, y = o.y, w = o.w, h = o.h;
+          if (d.includes("e")) w = Math.max(100, sn(p[0]) - o.x);
+          if (d.includes("w")) {
+            const right = o.x + o.w;
+            x = Math.min(sn(p[0]), right - 100);
+            w = right - x;
+          }
+          if (d.includes("s")) h = Math.max(100, sn(p[1]) - o.y);
+          if (d.includes("n")) {
+            const bottom = o.y + o.h;
+            y = Math.min(sn(p[1]), bottom - 100);
+            h = bottom - y;
+          }
+          Object.assign(fr, { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) });
+          st.moved = true;
+          break;
+        }
       }
       renderCanvas();
     });
@@ -2685,6 +2885,26 @@
   }
   function handleHandleDown(hd, p) {
     const k = hd.dataset.hd;
+    if (k && k.startsWith("frame-")) {
+      const frame = state.scene.frame;
+      if (!frame) return;
+      if (k === "frame-badge") {
+        state.interaction = {
+          k: "frame-mv",
+          s: p,
+          o: { x: frame.x, y: frame.y }
+        };
+      } else {
+        const dir = k.replace("frame-", "");
+        state.interaction = {
+          k: "frame-rs",
+          dir,
+          s: p,
+          o: { x: frame.x, y: frame.y, w: frame.w, h: frame.h }
+        };
+      }
+      return;
+    }
     const el = getSelectedElements()[0];
     const idx = hd.dataset.i != null ? +hd.dataset.i : null;
     if (!el) return;
@@ -5552,7 +5772,9 @@
   }
   function applyColorTheme(theme) {
     state.scene.theme = theme.id || theme.name.toLowerCase().replace(/\s+/g, "-");
-    state.scene.bg = theme.bg;
+    if (!state.scene.bg) {
+      state.scene.bg = "#faf9f7";
+    }
     state.scene.els.forEach((el) => {
       if (el.t === "box") {
         if (el.shape === "zone") {
@@ -5647,34 +5869,6 @@
     renderCanvas();
     renderPropertiesPanel();
   }
-  function getDiagramPalette() {
-    const colors = /* @__PURE__ */ new Set();
-    state.scene.els.forEach((e) => {
-      ["fill", "stroke", "tc"].forEach((k) => {
-        if (e[k] && e[k] !== "none") colors.add(e[k]);
-      });
-      if (e.items) {
-        e.items.forEach((i) => colors.add(i[0]));
-      }
-    });
-    if (state.scene.bg) colors.add(state.scene.bg);
-    return [...colors];
-  }
-  function recolorDiagram(oldColor, newColor) {
-    state.scene.els.forEach((e) => {
-      ["fill", "stroke", "tc"].forEach((k) => {
-        if (e[k] === oldColor) e[k] = newColor;
-      });
-      if (e.items) {
-        e.items.forEach((item) => {
-          if (item[0] === oldColor) item[0] = newColor;
-        });
-      }
-    });
-    if (state.scene.bg === oldColor) {
-      state.scene.bg = newColor;
-    }
-  }
   function setProp(prop, val, commitAction = false) {
     getSelectedElements().forEach((e) => {
       e[prop] = val;
@@ -5704,23 +5898,14 @@
     defOpt.textContent = `Diagram Default (${activeSceneFont.name})`;
     if (!currentFont) defOpt.selected = true;
     select.appendChild(defOpt);
-    const groupHtml = document.createElement("optgroup");
-    groupHtml.label = "Architecture Template (From HTML)";
-    const groupPopular = document.createElement("optgroup");
-    groupPopular.label = "Popular Web Fonts (10 Choices)";
     FONT_OPTIONS.forEach((f) => {
       const opt = document.createElement("option");
       opt.value = f.id;
-      opt.textContent = `${f.name} \u2014 ${f.category}`;
+      opt.textContent = f.name;
+      opt.style.fontFamily = f.f1;
       if (currentFont === f.id) opt.selected = true;
-      if (f.isHtmlDefault || f.id === "instrument-serif") {
-        groupHtml.appendChild(opt);
-      } else {
-        groupPopular.appendChild(opt);
-      }
+      select.appendChild(opt);
     });
-    select.appendChild(groupHtml);
-    select.appendChild(groupPopular);
     select.addEventListener("change", (e) => onChange(e.target.value));
     return buildRow(label, select);
   }
@@ -5729,14 +5914,52 @@
     const val = selected ? selected[prop] || "none" : "none";
     const n = norm(val === "none" ? "#ffffff" : val);
     let alpha = val === "none" ? 1 : n.a;
+    const block = document.createElement("div");
+    block.className = "color-control-block";
+    const topRow = document.createElement("div");
+    topRow.className = "color-control-top-row";
     const colorInput = document.createElement("input");
     colorInput.type = "color";
     colorInput.className = "prop-color-input";
     colorInput.value = n.h;
+    colorInput.title = "Choose custom color";
     colorInput.addEventListener("input", () => {
       setProp(prop, css(colorInput.value, alpha));
     });
     colorInput.addEventListener("change", () => commit());
+    topRow.appendChild(colorInput);
+    const actions = document.createElement("div");
+    actions.className = "color-control-actions";
+    if (prop === "fill") {
+      const noneBtn = document.createElement("button");
+      noneBtn.className = "btn-none-color" + (val === "none" ? " active" : "");
+      noneBtn.textContent = "None";
+      noneBtn.title = "Transparent / No fill";
+      noneBtn.addEventListener("click", () => {
+        setProp("fill", "none", true);
+        renderPropertiesPanel();
+      });
+      actions.appendChild(noneBtn);
+    }
+    if (withOpacity) {
+      const range = document.createElement("input");
+      range.type = "range";
+      range.className = "prop-range";
+      range.min = "0";
+      range.max = "1";
+      range.step = "0.02";
+      range.value = String(alpha);
+      range.title = `Opacity: ${Math.round(alpha * 100)}%`;
+      range.addEventListener("input", (e) => {
+        alpha = +e.target.value;
+        range.title = `Opacity: ${Math.round(alpha * 100)}%`;
+        setProp(prop, css(colorInput.value, alpha));
+      });
+      range.addEventListener("change", () => commit());
+      actions.appendChild(range);
+    }
+    topRow.appendChild(actions);
+    block.appendChild(topRow);
     const chipsContainer = document.createElement("div");
     chipsContainer.className = "color-chips-row";
     const activeTheme = getActiveTheme();
@@ -5759,91 +5982,8 @@
       });
       chipsContainer.appendChild(chip);
     });
-    const controls = [colorInput, chipsContainer];
-    if (prop === "fill") {
-      const noneBtn = document.createElement("button");
-      noneBtn.className = "btn-none-color";
-      noneBtn.textContent = "None";
-      noneBtn.addEventListener("click", () => {
-        setProp("fill", "none", true);
-        renderPropertiesPanel();
-      });
-      controls.push(noneBtn);
-    }
-    if (withOpacity) {
-      const range = document.createElement("input");
-      range.type = "range";
-      range.className = "prop-range";
-      range.min = "0";
-      range.max = "1";
-      range.step = "0.02";
-      range.value = String(alpha);
-      range.title = "Opacity";
-      range.addEventListener("input", (e) => {
-        alpha = +e.target.value;
-        setProp(prop, css(colorInput.value, alpha));
-      });
-      range.addEventListener("change", () => commit());
-      controls.push(range);
-    }
-    return buildRow(label, ...controls);
-  }
-  var PORT_OPTIONS_GROUPED = [
-    {
-      group: "Automatic",
-      options: [["auto", "Auto (Optimal Center)"]]
-    },
-    {
-      group: "Top Side (3 points)",
-      options: [
-        ["top-left", "Top Left (25%)"],
-        ["top", "Top Middle (50%)"],
-        ["top-right", "Top Right (75%)"]
-      ]
-    },
-    {
-      group: "Right Side (3 points)",
-      options: [
-        ["right-top", "Right Top (25%)"],
-        ["right", "Right Middle (50%)"],
-        ["right-bottom", "Right Bottom (75%)"]
-      ]
-    },
-    {
-      group: "Bottom Side (3 points)",
-      options: [
-        ["bottom-left", "Bottom Left (25%)"],
-        ["bottom", "Bottom Middle (50%)"],
-        ["bottom-right", "Bottom Right (75%)"]
-      ]
-    },
-    {
-      group: "Left Side (3 points)",
-      options: [
-        ["left-top", "Left Top (25%)"],
-        ["left", "Left Middle (50%)"],
-        ["left-bottom", "Left Bottom (75%)"]
-      ]
-    }
-  ];
-  function buildPortSelect(label, currentVal, onChange) {
-    const select = document.createElement("select");
-    select.className = "prop-select";
-    PORT_OPTIONS_GROUPED.forEach((grp) => {
-      const optgroup = document.createElement("optgroup");
-      optgroup.label = grp.group;
-      grp.options.forEach(([val, text]) => {
-        const opt = document.createElement("option");
-        opt.value = val;
-        opt.textContent = text;
-        const isSelected = (currentVal || "auto") === val || val === "top" && currentVal === "top-mid" || val === "right" && currentVal === "right-mid" || val === "bottom" && currentVal === "bottom-mid" || val === "left" && currentVal === "left-mid";
-        if (isSelected) opt.selected = true;
-        optgroup.appendChild(opt);
-      });
-      select.appendChild(optgroup);
-    });
-    select.addEventListener("change", (e) => onChange(e.target.value));
-    return buildRow(label, select);
+    block.appendChild(chipsContainer);
+    return buildRow(label, block);
   }
   function getShapesForCurrentDiagram(diagramTypeId, currentShape) {
     const currentDef = DIAGRAM_TYPES[diagramTypeId] || DIAGRAM_TYPES.architecture;
@@ -5905,58 +6045,25 @@
       themeTitle.innerHTML = `
       <span>Color Theme</span>
       <span class="prop-badge" style="font-size:9px;padding:2px 6px;border-radius:4px;background:${isDefault ? "rgba(0,0,0,0.06)" : "rgba(37,99,235,0.1)"};color:${isDefault ? "var(--text-secondary)" : "#2563eb"};">
-        ${isDefault ? "Protected" : "Custom"}
+        ${isDefault ? "Standard" : "Custom"}
       </span>
     `;
       themeCard.appendChild(themeTitle);
       const themeSelect = document.createElement("select");
       themeSelect.className = "prop-select";
-      const defaultGroup = document.createElement("optgroup");
-      defaultGroup.label = "Default Themes (Protected)";
-      DEFAULT_COLOR_THEMES.forEach((t) => {
+      COLOR_THEMES.forEach((t) => {
         const opt = document.createElement("option");
         opt.value = t.id;
-        opt.textContent = `${t.name} (Protected)`;
+        opt.textContent = t.name;
         if (t.id === activeTheme.id || t.name === activeTheme.name) opt.selected = true;
-        defaultGroup.appendChild(opt);
+        themeSelect.appendChild(opt);
       });
-      themeSelect.appendChild(defaultGroup);
-      const customThemes = COLOR_THEMES.filter((t) => !isDefaultTheme(t.id));
-      if (customThemes.length > 0) {
-        const customGroup = document.createElement("optgroup");
-        customGroup.label = "Custom Themes (User)";
-        customThemes.forEach((t) => {
-          const opt = document.createElement("option");
-          opt.value = t.id;
-          opt.textContent = t.name;
-          if (t.id === activeTheme.id || t.name === activeTheme.name) opt.selected = true;
-          customGroup.appendChild(opt);
-        });
-        themeSelect.appendChild(customGroup);
-      }
       themeSelect.addEventListener("change", (e) => {
         const selectedTheme = COLOR_THEMES.find((t) => (t.id || t.name.toLowerCase().replace(/\s+/g, "-")) === e.target.value);
         if (selectedTheme) applyColorTheme(selectedTheme);
       });
       themeCard.appendChild(themeSelect);
-      const themePalette = activeTheme.colors && activeTheme.colors.length > 0 ? activeTheme.colors.slice(0, 8) : [activeTheme.primary, activeTheme.secondary, activeTheme.ink, activeTheme.mu, activeTheme.bg].filter(Boolean).slice(0, 8);
-      const swatchesPill = document.createElement("div");
-      swatchesPill.className = "theme-pill-preview";
-      swatchesPill.innerHTML = `
-      <span style="font-size:11px;color:var(--text-secondary);font-weight:500;">Theme Palette (${themePalette.length}/8 colors)</span>
-      <div class="theme-swatches-pill" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">
-        ${themePalette.map((c) => `<span class="theme-dot" style="background:${c};width:14px;height:14px;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,0.15);" title="${c}"></span>`).join("")}
-      </div>
-    `;
-      themeCard.appendChild(swatchesPill);
-      if (isDefault) {
-        const lockedNotice = document.createElement("div");
-        lockedNotice.style.fontSize = "10.5px";
-        lockedNotice.style.color = "var(--text-muted)";
-        lockedNotice.style.marginTop = "2px";
-        lockedNotice.innerHTML = `<span>\u{1F512} Default color themes are protected and cannot be modified.</span>`;
-        themeCard.appendChild(lockedNotice);
-      } else {
+      if (!isDefault) {
         const delThemeBtn = document.createElement("button");
         delThemeBtn.className = "btn btn-sm btn-ghost";
         delThemeBtn.style.color = "#dc2626";
@@ -6041,99 +6148,15 @@
       themeCard.appendChild(btnAddJsonTheme);
       themeCard.appendChild(jsonForm);
       container.appendChild(themeCard);
-      const fontCard = document.createElement("div");
-      fontCard.className = "prop-card";
-      const activeFont = getFontConfig(state.scene.font);
-      fontCard.innerHTML = `
-      <div class="prop-card-title" style="display:flex;justify-content:space-between;align-items:center;">
-        <span>Diagram Font</span>
-        <span class="prop-badge" style="font-size:9px;padding:2px 6px;border-radius:4px;background:rgba(37,99,235,0.1);color:#2563eb;">${activeFont.category || "Font"}</span>
-      </div>
-    `;
-      const fontSelect = document.createElement("select");
-      fontSelect.className = "prop-select";
-      const groupHtml = document.createElement("optgroup");
-      groupHtml.label = "Architecture Template (From HTML)";
-      const groupPopular = document.createElement("optgroup");
-      groupPopular.label = "Popular Web & Diagram Fonts (10 Choices)";
-      FONT_OPTIONS.forEach((f) => {
-        const opt = document.createElement("option");
-        opt.value = f.id;
-        opt.textContent = `${f.name} \u2014 ${f.category}`;
-        if (f.id === activeFont.id) opt.selected = true;
-        if (f.isHtmlDefault || f.id === "instrument-serif") {
-          groupHtml.appendChild(opt);
-        } else {
-          groupPopular.appendChild(opt);
-        }
-      });
-      fontSelect.appendChild(groupHtml);
-      fontSelect.appendChild(groupPopular);
-      fontSelect.addEventListener("change", (e) => {
-        state.scene.font = e.target.value;
-        commit();
-        renderCanvas();
-        renderPropertiesPanel();
-        const updated = getFontConfig(e.target.value);
-        showToast(`Diagram font changed to "${updated.name}"`);
-      });
-      fontCard.appendChild(fontSelect);
-      const fontPreview = document.createElement("div");
-      fontPreview.style.marginTop = "6px";
-      fontPreview.style.padding = "8px";
-      fontPreview.style.background = "var(--bg-app)";
-      fontPreview.style.borderRadius = "var(--radius-sm)";
-      fontPreview.style.border = "1px solid var(--panel-border-subtle)";
-      fontPreview.innerHTML = `
-      <div style="font-size:10px;color:var(--text-muted);font-weight:600;margin-bottom:2px;">Live Preview</div>
-      <div style="font-family:${activeFont.f1};font-size:13px;font-weight:600;color:var(--text-primary);line-height:1.2;">
-        React + Lambda Chatbot Architecture
-      </div>
-      <div style="font-family:${activeFont.f2};font-size:10.5px;color:var(--text-secondary);margin-top:2px;">
-        VPC \xB7 Private Subnet \xB7 (Browser) \xB7 12345
-      </div>
-    `;
-      fontCard.appendChild(fontPreview);
-      container.appendChild(fontCard);
       const bgInput = document.createElement("input");
       bgInput.type = "color";
       bgInput.className = "prop-color-input";
-      bgInput.value = norm(state.scene.bg).h;
+      bgInput.value = norm(state.scene.bg || "#faf9f7").h;
       bgInput.addEventListener("input", (e) => {
         state.scene.bg = e.target.value;
         renderCanvas();
       });
-      bgInput.addEventListener("change", () => commit());
       container.appendChild(buildRow("Canvas BG", bgInput));
-      const palette = getDiagramPalette();
-      if (palette.length > 0) {
-        const palCard = document.createElement("div");
-        palCard.className = "prop-card";
-        palCard.innerHTML = `<div class="prop-card-title">Diagram Colors <span style="font-size:10px;text-transform:none;font-weight:normal;color:var(--text-muted);">Click to recolor</span></div>`;
-        const swatchRow = document.createElement("div");
-        swatchRow.className = "color-chips-row";
-        palette.forEach((col) => {
-          let cur = col;
-          const colInput = document.createElement("input");
-          colInput.type = "color";
-          colInput.className = "prop-color-input";
-          colInput.value = norm(col).h;
-          colInput.title = `Click to change ${col} globally`;
-          colInput.addEventListener("input", () => {
-            const next = css(colInput.value, norm(col).a);
-            recolorDiagram(cur, next);
-            cur = next;
-            renderCanvas();
-          });
-          colInput.addEventListener("change", () => {
-            commit();
-            renderPropertiesPanel();
-          });
-          swatchRow.appendChild(colInput);
-        });
-        palCard.appendChild(swatchRow);
-        container.appendChild(palCard);
-      }
       const btnLegend = document.createElement("button");
       btnLegend.className = "btn";
       btnLegend.style.width = "100%";
@@ -6278,7 +6301,7 @@
         { id: "elbow", label: "Elbow", title: "Elbow: Orthogonal with smooth rounded fillets (Canonical)" },
         { id: "straight", label: "Straight", title: "Straight: Direct point-to-point line" },
         { id: "curve", label: "Curved", title: "Curved: Smooth continuous cubic B\xE9zier spline" },
-        { id: "step", label: "Step (90\xB0)", title: "Step: Sharp orthogonal right-angled corners" }
+        { id: "step", label: "Step", title: "Step (90\xB0): Sharp orthogonal right-angled corners" }
       ];
       const currentRoute = el.route === "poly" ? "straight" : el.route === "arc" ? "curve" : el.route || "elbow";
       routes.forEach((r) => {
@@ -6296,20 +6319,6 @@
       });
       routeCard.appendChild(segmentedWrap);
       container.appendChild(routeCard);
-      const portsCard = document.createElement("div");
-      portsCard.className = "prop-card";
-      portsCard.innerHTML = `<div class="prop-card-title">Attached Ports (3 Points/Side)</div>`;
-      portsCard.appendChild(buildPortSelect("Start Port", el.aPort, (val) => {
-        el.aPort = val;
-        commit();
-        renderCanvas();
-      }));
-      portsCard.appendChild(buildPortSelect("End Port", el.bPort, (val) => {
-        el.bPort = val;
-        commit();
-        renderCanvas();
-      }));
-      container.appendChild(portsCard);
       const styleCard = document.createElement("div");
       styleCard.className = "prop-card";
       styleCard.innerHTML = `<div class="prop-card-title">Style & Arrowheads</div>`;
@@ -6353,24 +6362,17 @@
       styleCard.appendChild(buildRow("Width", swRange));
       const dashSelect = document.createElement("select");
       dashSelect.className = "prop-select";
-      [
-        ["", "Solid"],
-        ["4 3", "Dashed (4 3 - Architectural)"],
-        ["dashed", "Dashed (6 4)"],
-        ["dotted", "Dotted (2 4)"]
-      ].forEach(([val, label]) => {
+      LINE_STYLE_OPTIONS.forEach((s) => {
         const opt = document.createElement("option");
-        opt.value = val;
-        opt.textContent = label;
-        if (el.dash === val) opt.selected = true;
+        opt.value = s.id;
+        opt.textContent = s.label;
+        if ((el.dash || "") === s.id || el.dash === "dashed" && s.id === "4 3" || el.dash === "dotted" && s.id === "2 4") {
+          opt.selected = true;
+        }
         dashSelect.appendChild(opt);
       });
       dashSelect.addEventListener("change", (e) => setProp("dash", e.target.value, true));
       styleCard.appendChild(buildRow("Line Style", dashSelect));
-      const arrowsRow = document.createElement("div");
-      arrowsRow.style.display = "grid";
-      arrowsRow.style.gridTemplateColumns = "1fr 1fr";
-      arrowsRow.style.gap = "8px";
       const h1Select = document.createElement("select");
       h1Select.className = "prop-select";
       MARKER_OPTIONS.forEach(([val, label]) => {
@@ -6391,62 +6393,9 @@
         h2Select.appendChild(opt);
       });
       h2Select.addEventListener("change", (e) => setProp("h2", e.target.value, true));
-      arrowsRow.appendChild(buildRow("Start", h1Select));
-      arrowsRow.appendChild(buildRow("End", h2Select));
-      styleCard.appendChild(arrowsRow);
+      styleCard.appendChild(buildRow("Start Arrow", h1Select));
+      styleCard.appendChild(buildRow("End Arrow", h2Select));
       container.appendChild(styleCard);
-      const customCount = el.p && el.p.length > 2 ? el.p.length - 2 : 0;
-      const wpCard = document.createElement("div");
-      wpCard.className = "prop-card";
-      wpCard.innerHTML = `
-      <div class="prop-card-title">
-        <span>Waypoints</span>
-        <span class="prop-badge">${customCount ? `${customCount} custom` : "Auto"}</span>
-      </div>
-    `;
-      const wpBtnRow = document.createElement("div");
-      wpBtnRow.style.display = "flex";
-      wpBtnRow.style.gap = "6px";
-      const btnAddWp = document.createElement("button");
-      btnAddWp.className = "btn";
-      btnAddWp.style.flex = "1";
-      btnAddWp.textContent = "+ Add Waypoint";
-      btnAddWp.title = "Add an adjustable point to bend this line";
-      btnAddWp.addEventListener("click", () => {
-        const R = route(el, getElement);
-        const q = R.pts;
-        if (!el.p || el.p.length <= 2) {
-          el.p = q.map((pt) => [Math.round(pt[0]), Math.round(pt[1])]);
-        }
-        const midIdx = Math.floor(el.p.length / 2);
-        const p1 = el.p[midIdx - 1];
-        const p2 = el.p[midIdx];
-        const newPt = [Math.round((p1[0] + p2[0]) / 2), Math.round((p1[1] + p2[1]) / 2)];
-        el.p.splice(midIdx, 0, newPt);
-        commit();
-        renderCanvas();
-        renderPropertiesPanel();
-        showToast("Waypoint added at center. Drag it to adjust!");
-      });
-      wpBtnRow.appendChild(btnAddWp);
-      if (customCount > 0) {
-        const btnResetWp = document.createElement("button");
-        btnResetWp.className = "btn";
-        btnResetWp.textContent = "Reset";
-        btnResetWp.title = "Clear custom waypoints and reset to clean automatic route";
-        btnResetWp.addEventListener("click", () => {
-          const R = route(el, getElement);
-          const q = R.pts;
-          el.p = [q[0], q[q.length - 1]];
-          commit();
-          renderCanvas();
-          renderPropertiesPanel();
-          showToast("Reset to automatic routing");
-        });
-        wpBtnRow.appendChild(btnResetWp);
-      }
-      wpCard.appendChild(wpBtnRow);
-      container.appendChild(wpCard);
       const labelCard = document.createElement("div");
       labelCard.className = "prop-card";
       labelCard.innerHTML = `<div class="prop-card-title">Line Label</div>`;
@@ -6594,20 +6543,17 @@
       appCard.appendChild(buildRow("Border", swRange));
       const dashSelect = document.createElement("select");
       dashSelect.className = "prop-select";
-      [
-        ["", "Solid Border"],
-        ["4 3", "Dashed (4 3)"],
-        ["dashed", "Dashed (6 4)"],
-        ["dotted", "Dotted (2 4)"]
-      ].forEach(([val, label]) => {
+      LINE_STYLE_OPTIONS.forEach((s) => {
         const opt = document.createElement("option");
-        opt.value = val;
-        opt.textContent = label;
-        if (el.dash === val) opt.selected = true;
+        opt.value = s.id;
+        opt.textContent = s.label;
+        if ((el.dash || "") === s.id || el.dash === "dashed" && s.id === "4 3" || el.dash === "dotted" && s.id === "2 4") {
+          opt.selected = true;
+        }
         dashSelect.appendChild(opt);
       });
       dashSelect.addEventListener("change", (e) => setProp("dash", e.target.value, true));
-      appCard.appendChild(buildRow("Style", dashSelect));
+      appCard.appendChild(buildRow("Border Style", dashSelect));
       container.appendChild(appCard);
       const textCard = document.createElement("div");
       textCard.className = "prop-card";
@@ -6968,8 +6914,11 @@
     showToast(`Exported ${filename}`);
   }
   function generateSVGString(scale = 1) {
-    const b = bounds(state.scene.els) || { x: 0, y: 0, w: 400, h: 300 };
-    const padding = 40;
+    const frame = state.scene.frame && state.scene.frame.enabled !== false && state.scene.frame.w > 0 ? state.scene.frame : null;
+    const b = frame || bounds(state.scene.els) || { x: 0, y: 0, w: 400, h: 300 };
+    const padding = frame ? 0 : 40;
+    const minX = b.x - padding;
+    const minY = b.y - padding;
     const w = b.w + 2 * padding;
     const h = b.h + 2 * padding;
     const activeFont = getFontConfig(state.scene.font);
@@ -6979,17 +6928,17 @@
     const defsContent = [...markerDefs.values()].join("\n");
     return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg"
-     viewBox="${b.x - padding} ${b.y - padding} ${w} ${h}"
+     viewBox="${minX} ${minY} ${w} ${h}"
      width="${w * scale}"
      height="${h * scale}">
   <defs>
     <style>
-      @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&amp;family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500;600&amp;family=Instrument+Serif:ital@0;1&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Lato:wght@400;700&amp;family=Montserrat:wght@400;500;600;700&amp;family=Open+Sans:wght@400;500;600;700&amp;family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&amp;family=Poppins:wght@400;500;600;700&amp;family=Roboto:wght@400;500;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap');
+      @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&amp;family=DM+Sans:wght@400;500;700&amp;family=Fira+Code:wght@400;500;600&amp;family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=Instrument+Serif:ital@0;1&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Lato:wght@400;700&amp;family=Manrope:wght@400;500;600;700&amp;family=Merriweather:wght@400;700&amp;family=Montserrat:wght@400;500;600;700&amp;family=Nunito:wght@400;600;700&amp;family=Open+Sans:wght@400;500;600;700&amp;family=Outfit:wght@400;500;600;700&amp;family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Poppins:wght@400;500;600;700&amp;family=Raleway:wght@400;500;600;700&amp;family=Roboto:wght@400;500;700&amp;family=Source+Sans+3:wght@400;600;700&amp;family=Space+Grotesk:wght@400;500;600;700&amp;family=Space+Mono:wght@400;700&amp;family=Work+Sans:wght@400;500;600;700&amp;display=swap');
       text { font-family: ${activeFont.f1}; }
     </style>
     ${defsContent}
   </defs>
-  <rect x="${b.x - padding}" y="${b.y - padding}" width="${w}" height="${h}" fill="${state.scene.bg}"/>
+  <rect x="${minX}" y="${minY}" width="${w}" height="${h}" fill="${state.scene.bg}"/>
   ${elementsBody}
 </svg>`;
   }
@@ -6997,6 +6946,9 @@
     const payload = {
       title: state.diagramTitle || "Diagram",
       bg: state.scene.bg,
+      theme: state.scene.theme,
+      font: state.scene.font,
+      frame: state.scene.frame,
       els: state.scene.els
     };
     const jsonStr = JSON.stringify(payload, null, 2);
@@ -7037,7 +6989,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${esc(state.diagramTitle || "Exported Diagram")}</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Lato:wght@400;700&family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Poppins:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=DM+Sans:wght@400;500;700&family=Fira+Code:wght@400;500;600&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Lato:wght@400;700&family=Manrope:wght@400;500;600;700&family=Merriweather:wght@400;700&family=Montserrat:wght@400;500;600;700&family=Nunito:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Raleway:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Source+Sans+3:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Work+Sans:wght@400;500;600;700&display=swap">
   <style>
     body {
       margin: 0;
@@ -7629,62 +7581,30 @@
     if (btnExportSVG) btnExportSVG.addEventListener("click", exportSVG);
     if (btnExportPNG) btnExportPNG.addEventListener("click", () => exportPNG(2));
     if (btnExportHTML) btnExportHTML.addEventListener("click", exportHTML);
-    const btnChangeTheme = document.getElementById("btn-change-theme");
-    const themeDropdownWrapper = document.getElementById("theme-dropdown-wrapper");
-    const themeDropdownMenu = document.getElementById("theme-dropdown-menu");
-    const themeBtnSwatch = document.getElementById("theme-btn-swatch");
-    const themeBtnLabel = document.getElementById("theme-btn-label");
-    function renderThemeDropdownItems() {
-      if (!themeDropdownMenu) return;
-      themeDropdownMenu.innerHTML = "";
-      const active = getActiveTheme();
-      COLOR_THEMES.forEach((t) => {
-        const item = document.createElement("button");
-        item.className = "theme-menu-item" + (t.id === active.id ? " active" : "");
-        item.dataset.themeId = t.id;
-        const isCustom = !t.isDefault;
-        item.innerHTML = `
-        <div style="display:flex;align-items:center;gap:6px;">
-          <span style="font-weight:600;">${t.name}</span>
-          ${isCustom ? '<span style="font-size:9.5px;padding:1px 4px;border-radius:3px;background:rgba(37,99,235,0.12);color:var(--primary);font-weight:700;">CUSTOM</span>' : ""}
-        </div>
-        <div class="theme-menu-dots">
-          <span class="theme-menu-dot" style="background:${t.primary}" title="Primary: ${t.primary}"></span>
-          <span class="theme-menu-dot" style="background:${t.secondary || t.primary}" title="Secondary: ${t.secondary}"></span>
-          <span class="theme-menu-dot" style="background:${t.ink || "#000"}" title="Ink: ${t.ink}"></span>
-          <span class="theme-menu-dot" style="background:${t.bg || "#fff"}" title="BG: ${t.bg}"></span>
-        </div>
-      `;
-        item.addEventListener("click", () => {
-          applyColorTheme(t);
-          updateThemeButtonUI(t);
-          if (themeDropdownWrapper) themeDropdownWrapper.classList.remove("open");
-          showToast(`Theme changed to "${t.name}"`);
-        });
-        themeDropdownMenu.appendChild(item);
+    const fontSelect = document.getElementById("header-font-select");
+    if (fontSelect) {
+      FONT_OPTIONS.forEach((f) => {
+        const opt = document.createElement("option");
+        opt.value = f.id;
+        opt.textContent = f.name;
+        opt.style.fontFamily = f.f1;
+        fontSelect.appendChild(opt);
       });
-    }
-    function updateThemeButtonUI(theme) {
-      if (!theme) return;
-      if (themeBtnSwatch) themeBtnSwatch.style.background = theme.primary;
-      if (themeBtnLabel) themeBtnLabel.textContent = `Theme: ${theme.name}`;
-      renderThemeDropdownItems();
-    }
-    renderThemeDropdownItems();
-    if (btnChangeTheme && themeDropdownWrapper) {
-      btnChangeTheme.addEventListener("click", (e) => {
-        e.stopPropagation();
-        themeDropdownWrapper.classList.toggle("open");
-        if (exportDropdown) exportDropdown.classList.remove("open");
+      const activeFont = getFontConfig(state.scene.font);
+      fontSelect.value = activeFont.id;
+      fontSelect.addEventListener("change", (e) => {
+        state.scene.font = e.target.value;
+        commit();
+        renderCanvas();
+        const cfg = getFontConfig(e.target.value);
+        showToast(`Font changed to "${cfg.name}"`);
       });
-      document.addEventListener("click", (e) => {
-        if (!themeDropdownWrapper.contains(e.target)) {
-          themeDropdownWrapper.classList.remove("open");
+      on("render", () => {
+        if (state.scene && state.scene.font && fontSelect.value !== state.scene.font) {
+          fontSelect.value = state.scene.font;
         }
       });
     }
-    on("theme-change", updateThemeButtonUI);
-    updateThemeButtonUI(getActiveTheme());
     const btnThemeToggle = document.getElementById("btn-theme-toggle");
     if (btnThemeToggle) {
       btnThemeToggle.addEventListener("click", () => {

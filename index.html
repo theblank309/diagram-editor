@@ -6,10 +6,10 @@
   <title>Diagram Studio - Professional Visual Architecture & Modeling</title>
   <meta name="description" content="Professional diagram editor supporting Architecture, Flowchart, Sequence, ER, Timeline, High-Level, Process, and Database Schema modeling.">
 
-  <!-- Typography: Popular 10 Web Fonts + 11th Architecture Font (from react-lambda-chatbot-architecture-v2.html) -->
+  <!-- Typography: 25 Web, Architectural & Technical Diagram Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Lato:wght@400;700&family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Poppins:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=DM+Sans:wght@400;500;700&family=Fira+Code:wght@400;500;600&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Lato:wght@400;700&family=Manrope:wght@400;500;600;700&family=Merriweather:wght@400;700&family=Montserrat:wght@400;500;600;700&family=Nunito:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Raleway:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Source+Sans+3:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <!-- Stylesheets separated cleanly into css/ -->
   <link rel="stylesheet" href="css/variables.css">
@@ -52,6 +52,14 @@
             <option value="process">Process</option>
             <option value="database-schema">Database schema</option>
           </select>
+        </div>
+
+        <div class="topbar-divider"></div>
+
+        <!-- Diagram Font Selector Dropdown -->
+        <div class="diagram-font-container" title="Select Diagram Font">
+          <span class="diagram-font-label">Font:</span>
+          <select id="header-font-select" aria-label="Select Diagram Font"></select>
         </div>
 
         <div class="topbar-divider"></div>
@@ -117,18 +125,6 @@
               Save as Standalone HTML
             </button>
           </div>
-        </div>
-
-        <!-- Change Diagram Theme Button & Dropdown -->
-        <div class="dropdown-wrapper" id="theme-dropdown-wrapper">
-          <button id="btn-change-theme" class="btn" title="Change diagram color theme">
-            <span class="theme-btn-swatch" id="theme-btn-swatch" style="background:#c8102e"></span>
-            <span id="theme-btn-label">Theme: Red Focus</span>
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-              <path d="M6 9l6 6 6-6"/>
-            </svg>
-          </button>
-          <div class="dropdown-menu theme-dropdown-menu" id="theme-dropdown-menu"></div>
         </div>
 
         <div class="topbar-divider"></div>

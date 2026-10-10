@@ -10,6 +10,7 @@ export const state = {
     bg: '#faf9f7',
     theme: 'red-focus',
     font: 'geist',
+    frame: null,
     els: []
   },
 
@@ -169,10 +170,53 @@ export function loadScene(newScene) {
   });
   setUidCounter(maxId + 10);
 
+  // Ensure export boundary frame exists
+  if (!state.scene.frame) {
+    getDiagramFrame(true);
+  }
+
   state.selectedIds = new Set();
   state.history = [JSON.stringify(state.scene)];
   state.redoStack = [];
   fitToScreen();
+  emit('render');
+  emit('panel');
+}
+
+/**
+ * Get or automatically create the diagram export boundary frame
+ */
+export function getDiagramFrame(autoCreate = true) {
+  if (state.scene.frame && state.scene.frame.w > 0) {
+    return state.scene.frame;
+  }
+  if (!autoCreate) return null;
+  const b = bounds(state.scene.els) || { x: 40, y: 40, w: 900, h: 600 };
+  const pad = 40;
+  state.scene.frame = {
+    enabled: true,
+    x: Math.round(b.x - pad),
+    y: Math.round(b.y - pad),
+    w: Math.round(Math.max(400, b.w + pad * 2)),
+    h: Math.round(Math.max(250, b.h + pad * 2))
+  };
+  return state.scene.frame;
+}
+
+/**
+ * Snugly fit diagram export boundary around all current elements
+ */
+export function fitFrameToDiagram(padding = 40) {
+  const b = bounds(state.scene.els);
+  if (!b) return;
+  state.scene.frame = {
+    enabled: true,
+    x: Math.round(b.x - padding),
+    y: Math.round(b.y - padding),
+    w: Math.round(Math.max(300, b.w + padding * 2)),
+    h: Math.round(Math.max(200, b.h + padding * 2))
+  };
+  commit();
   emit('render');
   emit('panel');
 }

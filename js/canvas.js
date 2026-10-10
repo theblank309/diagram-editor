@@ -627,6 +627,39 @@ export function initCanvasEvents() {
         st.moved = true;
         break;
       }
+
+      case 'frame-mv': {
+        const dx = sn(p[0] - st.s[0]);
+        const dy = sn(p[1] - st.s[1]);
+        state.scene.frame.x = Math.round(st.o.x + dx);
+        state.scene.frame.y = Math.round(st.o.y + dy);
+        st.moved = true;
+        break;
+      }
+
+      case 'frame-rs': {
+        const fr = state.scene.frame;
+        const d = st.dir;
+        const o = st.o;
+        let x = o.x, y = o.y, w = o.w, h = o.h;
+
+        if (d.includes('e')) w = Math.max(100, sn(p[0]) - o.x);
+        if (d.includes('w')) {
+          const right = o.x + o.w;
+          x = Math.min(sn(p[0]), right - 100);
+          w = right - x;
+        }
+        if (d.includes('s')) h = Math.max(100, sn(p[1]) - o.y);
+        if (d.includes('n')) {
+          const bottom = o.y + o.h;
+          y = Math.min(sn(p[1]), bottom - 100);
+          h = bottom - y;
+        }
+
+        Object.assign(fr, { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) });
+        st.moved = true;
+        break;
+      }
     }
 
     renderCanvas();
@@ -845,6 +878,28 @@ function handleToolDraw(p) {
  */
 function handleHandleDown(hd, p) {
   const k = hd.dataset.hd;
+
+  if (k && k.startsWith('frame-')) {
+    const frame = state.scene.frame;
+    if (!frame) return;
+    if (k === 'frame-badge') {
+      state.interaction = {
+        k: 'frame-mv',
+        s: p,
+        o: { x: frame.x, y: frame.y }
+      };
+    } else {
+      const dir = k.replace('frame-', '');
+      state.interaction = {
+        k: 'frame-rs',
+        dir,
+        s: p,
+        o: { x: frame.x, y: frame.y, w: frame.w, h: frame.h }
+      };
+    }
+    return;
+  }
+
   const el = getSelectedElements()[0];
   const idx = hd.dataset.i != null ? +hd.dataset.i : null;
 

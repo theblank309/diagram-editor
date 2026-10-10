@@ -130,6 +130,50 @@ html, body {
   font-weight: normal;
 }
 
+/* Diagram Font Selector in Topbar */
+.diagram-font-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-app);
+  padding: 4px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--panel-border);
+  transition: border-color var(--transition-fast);
+}
+
+.diagram-font-container:focus-within {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 2px var(--accent-light);
+}
+
+.diagram-font-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+#header-font-select {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: transparent;
+  border: none;
+  outline: none;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+#header-font-select option {
+  background: var(--panel-bg);
+  color: var(--text-primary);
+  font-weight: normal;
+}
+
 /* Editable Diagram Title */
 .diagram-title-container {
   display: flex;
@@ -305,8 +349,19 @@ html, body {
   flex-direction: column;
   z-index: 10;
   flex-shrink: 0;
+  height: 100%;
   overflow-y: auto;
   overflow-x: hidden;
+  scrollbar-width: thin;
+}
+
+#sidebar-properties::-webkit-scrollbar {
+  width: 5px;
+}
+
+#sidebar-properties::-webkit-scrollbar-thumb {
+  background: var(--panel-border);
+  border-radius: 4px;
 }
 
 /* Floating Bottom Controls */
@@ -372,18 +427,10 @@ html, body {
 /* Responsive adjustments */
 @media (max-width: 900px) {
   #sidebar-palette {
-    width: 220px;
+    width: 230px;
   }
   #sidebar-properties {
-    position: absolute;
-    right: 0;
-    top: 0;
-    bottom: 0;
-    box-shadow: var(--shadow-lg);
-    transform: translateX(100%);
-    transition: transform var(--transition-normal);
-  }
-  #sidebar-properties.open {
-    transform: translateX(0);
+    width: 270px;
+    min-width: 270px;
   }
 }

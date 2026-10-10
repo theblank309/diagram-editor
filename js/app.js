@@ -25,7 +25,7 @@ import {
 import { initPalette, switchDiagramType } from './palette.js';
 import { initPropertiesPanel, applyColorTheme, getActiveTheme } from './properties.js';
 import { TEMPLATES } from './templates.js';
-import { COLOR_THEMES } from './config.js';
+import { FONT_OPTIONS, getFontConfig } from './config.js';
 import {
   exportJSON,
   exportSVG,
@@ -157,70 +157,34 @@ function bindTopbarControls() {
   if (btnExportPNG) btnExportPNG.addEventListener('click', () => exportPNG(2));
   if (btnExportHTML) btnExportHTML.addEventListener('click', exportHTML);
 
-  // Change Diagram Color Theme Button & Menu
-  const btnChangeTheme = document.getElementById('btn-change-theme');
-  const themeDropdownWrapper = document.getElementById('theme-dropdown-wrapper');
-  const themeDropdownMenu = document.getElementById('theme-dropdown-menu');
-  const themeBtnSwatch = document.getElementById('theme-btn-swatch');
-  const themeBtnLabel = document.getElementById('theme-btn-label');
-
-  function renderThemeDropdownItems() {
-    if (!themeDropdownMenu) return;
-    themeDropdownMenu.innerHTML = '';
-    const active = getActiveTheme();
-    COLOR_THEMES.forEach(t => {
-      const item = document.createElement('button');
-      item.className = 'theme-menu-item' + (t.id === active.id ? ' active' : '');
-      item.dataset.themeId = t.id;
-      const isCustom = !t.isDefault;
-      item.innerHTML = `
-        <div style="display:flex;align-items:center;gap:6px;">
-          <span style="font-weight:600;">${t.name}</span>
-          ${isCustom ? '<span style="font-size:9.5px;padding:1px 4px;border-radius:3px;background:rgba(37,99,235,0.12);color:var(--primary);font-weight:700;">CUSTOM</span>' : ''}
-        </div>
-        <div class="theme-menu-dots">
-          <span class="theme-menu-dot" style="background:${t.primary}" title="Primary: ${t.primary}"></span>
-          <span class="theme-menu-dot" style="background:${t.secondary || t.primary}" title="Secondary: ${t.secondary}"></span>
-          <span class="theme-menu-dot" style="background:${t.ink || '#000'}" title="Ink: ${t.ink}"></span>
-          <span class="theme-menu-dot" style="background:${t.bg || '#fff'}" title="BG: ${t.bg}"></span>
-        </div>
-      `;
-      item.addEventListener('click', () => {
-        applyColorTheme(t);
-        updateThemeButtonUI(t);
-        if (themeDropdownWrapper) themeDropdownWrapper.classList.remove('open');
-        showToast(`Theme changed to "${t.name}"`);
-      });
-      themeDropdownMenu.appendChild(item);
-    });
-  }
-
-  function updateThemeButtonUI(theme) {
-    if (!theme) return;
-    if (themeBtnSwatch) themeBtnSwatch.style.background = theme.primary;
-    if (themeBtnLabel) themeBtnLabel.textContent = `Theme: ${theme.name}`;
-    renderThemeDropdownItems();
-  }
-
-  renderThemeDropdownItems();
-
-  if (btnChangeTheme && themeDropdownWrapper) {
-    btnChangeTheme.addEventListener('click', e => {
-      e.stopPropagation();
-      themeDropdownWrapper.classList.toggle('open');
-      if (exportDropdown) exportDropdown.classList.remove('open');
+  // Header Diagram Font Selector
+  const fontSelect = document.getElementById('header-font-select');
+  if (fontSelect) {
+    FONT_OPTIONS.forEach(f => {
+      const opt = document.createElement('option');
+      opt.value = f.id;
+      opt.textContent = f.name;
+      opt.style.fontFamily = f.f1;
+      fontSelect.appendChild(opt);
     });
 
-    document.addEventListener('click', e => {
-      if (!themeDropdownWrapper.contains(e.target)) {
-        themeDropdownWrapper.classList.remove('open');
+    const activeFont = getFontConfig(state.scene.font);
+    fontSelect.value = activeFont.id;
+
+    fontSelect.addEventListener('change', e => {
+      state.scene.font = e.target.value;
+      commit();
+      renderCanvas();
+      const cfg = getFontConfig(e.target.value);
+      showToast(`Font changed to "${cfg.name}"`);
+    });
+
+    on('render', () => {
+      if (state.scene && state.scene.font && fontSelect.value !== state.scene.font) {
+        fontSelect.value = state.scene.font;
       }
     });
   }
-
-  // Update theme button when theme changes anywhere in app
-  on('theme-change', updateThemeButtonUI);
-  updateThemeButtonUI(getActiveTheme());
 
   // Dark / Light Theme Toggle Button
   const btnThemeToggle = document.getElementById('btn-theme-toggle');

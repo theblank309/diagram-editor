@@ -309,13 +309,13 @@ export function deleteCustomTheme(themeId) {
   return { success: true };
 }
 
-// 10 Popular Web/Diagram Fonts + 11th Architecture Font (from react-lambda-chatbot-architecture-v2.html)
+// 25 Popular Web, Architectural & Technical Diagram Fonts
 export const FONT_OPTIONS = Object.freeze([
   {
     id: 'geist',
-    name: 'Geist (Architecture v2)',
-    category: 'Architecture Default',
-    description: 'Exact typography from react-lambda-chatbot-architecture-v2.html',
+    name: 'Geist',
+    category: 'Modern Sans',
+    description: 'Clean modern sans with precision geometry',
     f1: "'Geist', system-ui, -apple-system, sans-serif",
     f2: "'Geist Mono', ui-monospace, monospace",
     f3: "'Instrument Serif', 'Noto Serif', serif",
@@ -334,7 +334,7 @@ export const FONT_OPTIONS = Object.freeze([
     id: 'roboto',
     name: 'Roboto',
     category: 'Popular Sans',
-    description: 'Google Material standard geometric sans-serif',
+    description: 'Google standard geometric sans-serif',
     f1: "'Roboto', system-ui, -apple-system, sans-serif",
     f2: "'Roboto Mono', monospace",
     f3: "'Playfair Display', serif"
@@ -342,7 +342,7 @@ export const FONT_OPTIONS = Object.freeze([
   {
     id: 'open-sans',
     name: 'Open Sans',
-    category: 'Popular Neutral',
+    category: 'Neutral Humanist',
     description: 'Friendly, highly legible neutral humanist sans-serif',
     f1: "'Open Sans', system-ui, sans-serif",
     f2: "'Geist Mono', monospace",
@@ -351,7 +351,7 @@ export const FONT_OPTIONS = Object.freeze([
   {
     id: 'poppins',
     name: 'Poppins',
-    category: 'Popular Geometric',
+    category: 'Geometric Display',
     description: 'Modern geometric display font with smooth curves',
     f1: "'Poppins', system-ui, sans-serif",
     f2: "'Fira Code', monospace",
@@ -360,7 +360,7 @@ export const FONT_OPTIONS = Object.freeze([
   {
     id: 'montserrat',
     name: 'Montserrat',
-    category: 'Popular Architectural',
+    category: 'Architectural Sans',
     description: 'Distinctive architectural urban sans-serif',
     f1: "'Montserrat', system-ui, sans-serif",
     f2: "'Geist Mono', monospace",
@@ -369,7 +369,7 @@ export const FONT_OPTIONS = Object.freeze([
   {
     id: 'lato',
     name: 'Lato',
-    category: 'Popular Humanist',
+    category: 'Humanist Corporate',
     description: 'Warm, balanced humanist corporate sans',
     f1: "'Lato', system-ui, sans-serif",
     f2: "'Geist Mono', monospace",
@@ -378,7 +378,7 @@ export const FONT_OPTIONS = Object.freeze([
   {
     id: 'source-sans',
     name: 'Source Sans 3',
-    category: 'Popular Technical',
+    category: 'Technical Sans',
     description: 'Adobe standard technical documentation sans',
     f1: "'Source Sans 3', system-ui, sans-serif",
     f2: "'Fira Code', monospace",
@@ -387,7 +387,7 @@ export const FONT_OPTIONS = Object.freeze([
   {
     id: 'jetbrains-mono',
     name: 'JetBrains Mono',
-    category: 'Popular Developer Mono',
+    category: 'Developer Mono',
     description: 'Designed specifically for developers & technical charts',
     f1: "'JetBrains Mono', monospace",
     f2: "'JetBrains Mono', monospace",
@@ -396,7 +396,7 @@ export const FONT_OPTIONS = Object.freeze([
   {
     id: 'fira-code',
     name: 'Fira Code',
-    category: 'Popular Engineering',
+    category: 'Engineering Mono',
     description: 'Monospaced engineering font with technical precision',
     f1: "'Fira Code', monospace",
     f2: "'Fira Code', monospace",
@@ -405,8 +405,8 @@ export const FONT_OPTIONS = Object.freeze([
   {
     id: 'instrument-serif',
     name: 'Instrument Serif',
-    category: 'Architecture Headline Serif',
-    description: 'Editorial serif from react-lambda-chatbot-architecture-v2.html',
+    category: 'Headline Serif',
+    description: 'Editorial serif with high contrast',
     f1: "'Instrument Serif', 'Noto Serif', serif",
     f2: "'Geist Mono', monospace",
     f3: "'Instrument Serif', serif"
@@ -414,11 +414,128 @@ export const FONT_OPTIONS = Object.freeze([
   {
     id: 'playfair',
     name: 'Playfair Display',
-    category: 'Popular Editorial Serif',
+    category: 'Editorial Serif',
     description: 'High-contrast classic editorial headline serif',
     f1: "'Playfair Display', serif",
     f2: "'Geist Mono', monospace",
     f3: "'Playfair Display', serif"
+  },
+  {
+    id: 'plus-jakarta',
+    name: 'Plus Jakarta Sans',
+    category: 'Modern Geometric',
+    description: 'Fresh, polished modern tech brand sans',
+    f1: "'Plus Jakarta Sans', system-ui, sans-serif",
+    f2: "'JetBrains Mono', monospace",
+    f3: "'Playfair Display', serif"
+  },
+  {
+    id: 'dm-sans',
+    name: 'DM Sans',
+    category: 'Low Contrast Geometric',
+    description: 'Crisp, contemporary low-contrast geometric sans',
+    f1: "'DM Sans', system-ui, sans-serif",
+    f2: "'Geist Mono', monospace",
+    f3: "'Instrument Serif', serif"
+  },
+  {
+    id: 'space-grotesk',
+    name: 'Space Grotesk',
+    category: 'Tech Proportional',
+    description: 'Tech-forward quirky proportional sans',
+    f1: "'Space Grotesk', system-ui, sans-serif",
+    f2: "'Space Mono', monospace",
+    f3: "'Instrument Serif', serif"
+  },
+  {
+    id: 'space-mono',
+    name: 'Space Mono',
+    category: 'Retro Tech Mono',
+    description: 'Retro-futuristic typewriter monospace',
+    f1: "'Space Mono', monospace",
+    f2: "'Space Mono', monospace",
+    f3: "'Instrument Serif', serif"
+  },
+  {
+    id: 'outfit',
+    name: 'Outfit',
+    category: 'Contemporary Geometric',
+    description: 'Delicate, refined modern geometric sans',
+    f1: "'Outfit', system-ui, sans-serif",
+    f2: "'Fira Code', monospace",
+    f3: "'Playfair Display', serif"
+  },
+  {
+    id: 'work-sans',
+    name: 'Work Sans',
+    category: 'Screen Workhorse',
+    description: 'Sturdy, highly readable screen typeface',
+    f1: "'Work Sans', system-ui, sans-serif",
+    f2: "'Geist Mono', monospace",
+    f3: "'Instrument Serif', serif"
+  },
+  {
+    id: 'nunito',
+    name: 'Nunito',
+    category: 'Rounded Sans',
+    description: 'Balanced rounded terminals with warm appeal',
+    f1: "'Nunito', system-ui, sans-serif",
+    f2: "'Geist Mono', monospace",
+    f3: "'Playfair Display', serif"
+  },
+  {
+    id: 'manrope',
+    name: 'Manrope',
+    category: 'Precision Semi-Geometric',
+    description: 'Modern European open-source semi-geometric sans',
+    f1: "'Manrope', system-ui, sans-serif",
+    f2: "'JetBrains Mono', monospace",
+    f3: "'Playfair Display', serif"
+  },
+  {
+    id: 'raleway',
+    name: 'Raleway',
+    category: 'Architectural Display',
+    description: 'Elegant geometric sans with artistic flair',
+    f1: "'Raleway', system-ui, sans-serif",
+    f2: "'Geist Mono', monospace",
+    f3: "'Playfair Display', serif"
+  },
+  {
+    id: 'ibm-plex-sans',
+    name: 'IBM Plex Sans',
+    category: 'Industrial Sans',
+    description: 'Engineered corporate industrial sans',
+    f1: "'IBM Plex Sans', system-ui, sans-serif",
+    f2: "'IBM Plex Mono', monospace",
+    f3: "'Instrument Serif', serif"
+  },
+  {
+    id: 'ibm-plex-mono',
+    name: 'IBM Plex Mono',
+    category: 'Engineered Mono',
+    description: 'Engineered monospace for technical specifications',
+    f1: "'IBM Plex Mono', monospace",
+    f2: "'IBM Plex Mono', monospace",
+    f3: "'Instrument Serif', serif"
+  },
+  {
+    id: 'merriweather',
+    name: 'Merriweather',
+    category: 'Readable Serif',
+    description: 'Warm, pleasant text serif designed for screens',
+    f1: "'Merriweather', serif",
+    f2: "'Geist Mono', monospace",
+    f3: "'Merriweather', serif"
+  },
+  {
+    id: 'cinzel',
+    name: 'Cinzel',
+    category: 'Classical Serif',
+    description: 'Classical Roman proportions architectural serif',
+    f1: "'Cinzel', serif",
+    f2: "'Geist Mono', monospace",
+    f3: "'Cinzel', serif"
   }
 ]);
 
@@ -433,14 +550,32 @@ export const F1 = FONT_OPTIONS[0].f1;
 export const F2 = FONT_OPTIONS[0].f2;
 export const F3 = FONT_OPTIONS[0].f3;
 
+// Available Line Dash Styles
+export const LINE_STYLE_OPTIONS = Object.freeze([
+  { id: '', label: 'Solid', dash: '' },
+  { id: '4 3', label: 'Dashed (Architectural 4 3)', dash: '4 3' },
+  { id: '6 4', label: 'Dashed Medium (6 4)', dash: '6 4' },
+  { id: '10 5', label: 'Dashed Long (10 5)', dash: '10 5' },
+  { id: '2 4', label: 'Dotted Fine (2 4)', dash: '2 4' },
+  { id: '2 8', label: 'Dotted Loose (2 8)', dash: '2 8' },
+  { id: '8 4 2 4', label: 'Dash-Dot (8 4 2 4)', dash: '8 4 2 4' },
+  { id: '8 3 2 3 2 3', label: 'Dash-Dot-Dot (8 3 2 3 2 3)', dash: '8 3 2 3 2 3' },
+  { id: '14 4 4 4', label: 'Long Dash - Short (14 4 4 4)', dash: '14 4 4 4' }
+]);
+
 // Stroke dash arrays
 export const DS = {
   dashed: '4 3',
   '4 3': '4 3',
   '6 4': '6 4',
+  '10 5': '10 5',
   dotted: '2 4',
   '2 4': '2 4',
-  longdash: '12 6',
+  '2 8': '2 8',
+  '8 4 2 4': '8 4 2 4',
+  '8 3 2 3 2 3': '8 3 2 3 2 3',
+  '14 4 4 4': '14 4 4 4',
+  longdash: '10 5',
   '12 6': '12 6'
 };
 

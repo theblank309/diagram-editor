@@ -54,8 +54,13 @@ export async function downloadFile(filename, content, mimeType = 'text/plain') {
  * Generate full SVG string of current diagram
  */
 export function generateSVGString(scale = 1) {
-  const b = bounds(state.scene.els) || { x: 0, y: 0, w: 400, h: 300 };
-  const padding = 40;
+  const frame = (state.scene.frame && state.scene.frame.enabled !== false && state.scene.frame.w > 0)
+    ? state.scene.frame
+    : null;
+  const b = frame || bounds(state.scene.els) || { x: 0, y: 0, w: 400, h: 300 };
+  const padding = frame ? 0 : 40;
+  const minX = b.x - padding;
+  const minY = b.y - padding;
   const w = b.w + 2 * padding;
   const h = b.h + 2 * padding;
   const activeFont = getFontConfig(state.scene.font);
@@ -67,17 +72,17 @@ export function generateSVGString(scale = 1) {
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg"
-     viewBox="${b.x - padding} ${b.y - padding} ${w} ${h}"
+     viewBox="${minX} ${minY} ${w} ${h}"
      width="${w * scale}"
      height="${h * scale}">
   <defs>
     <style>
-      @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&amp;family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500;600&amp;family=Instrument+Serif:ital@0;1&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Lato:wght@400;700&amp;family=Montserrat:wght@400;500;600;700&amp;family=Open+Sans:wght@400;500;600;700&amp;family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&amp;family=Poppins:wght@400;500;600;700&amp;family=Roboto:wght@400;500;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap');
+      @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&amp;family=DM+Sans:wght@400;500;700&amp;family=Fira+Code:wght@400;500;600&amp;family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=Instrument+Serif:ital@0;1&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Lato:wght@400;700&amp;family=Manrope:wght@400;500;600;700&amp;family=Merriweather:wght@400;700&amp;family=Montserrat:wght@400;500;600;700&amp;family=Nunito:wght@400;600;700&amp;family=Open+Sans:wght@400;500;600;700&amp;family=Outfit:wght@400;500;600;700&amp;family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Poppins:wght@400;500;600;700&amp;family=Raleway:wght@400;500;600;700&amp;family=Roboto:wght@400;500;700&amp;family=Source+Sans+3:wght@400;600;700&amp;family=Space+Grotesk:wght@400;500;600;700&amp;family=Space+Mono:wght@400;700&amp;family=Work+Sans:wght@400;500;600;700&amp;display=swap');
       text { font-family: ${activeFont.f1}; }
     </style>
     ${defsContent}
   </defs>
-  <rect x="${b.x - padding}" y="${b.y - padding}" width="${w}" height="${h}" fill="${state.scene.bg}"/>
+  <rect x="${minX}" y="${minY}" width="${w}" height="${h}" fill="${state.scene.bg}"/>
   ${elementsBody}
 </svg>`;
 }
@@ -89,6 +94,9 @@ export function exportJSON() {
   const payload = {
     title: state.diagramTitle || 'Diagram',
     bg: state.scene.bg,
+    theme: state.scene.theme,
+    font: state.scene.font,
+    frame: state.scene.frame,
     els: state.scene.els
   };
   const jsonStr = JSON.stringify(payload, null, 2);
@@ -145,7 +153,7 @@ export function exportHTML() {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${esc(state.diagramTitle || 'Exported Diagram')}</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Lato:wght@400;700&family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Poppins:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=DM+Sans:wght@400;500;700&family=Fira+Code:wght@400;500;600&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Lato:wght@400;700&family=Manrope:wght@400;500;600;700&family=Merriweather:wght@400;700&family=Montserrat:wght@400;500;600;700&family=Nunito:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Raleway:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Source+Sans+3:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Work+Sans:wght@400;500;600;700&display=swap">
   <style>
     body {
       margin: 0;

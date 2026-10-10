@@ -10,6 +10,7 @@ import {
   DS,
   COLOR_THEMES,
   LINE_PRESETS,
+  LINE_STYLE_OPTIONS,
   DEFAULT_COLOR_THEMES,
   isDefaultTheme,
   addCustomTheme,
@@ -28,7 +29,9 @@ import {
   emit,
   setTool,
   showToast,
-  getElement
+  getElement,
+  getDiagramFrame,
+  fitFrameToDiagram
 } from './state.js';
 import {
   renderCanvas,
@@ -52,7 +55,10 @@ export function getActiveTheme() {
  */
 export function applyColorTheme(theme) {
   state.scene.theme = theme.id || theme.name.toLowerCase().replace(/\s+/g, '-');
-  state.scene.bg = theme.bg;
+  // Background colour does not change from default
+  if (!state.scene.bg) {
+    state.scene.bg = '#faf9f7';
+  }
   state.scene.els.forEach(el => {
     if (el.t === 'box') {
       if (el.shape === 'zone') {
@@ -241,25 +247,15 @@ function buildFontSelect(label, currentFont, onChange) {
   if (!currentFont) defOpt.selected = true;
   select.appendChild(defOpt);
 
-  const groupHtml = document.createElement('optgroup');
-  groupHtml.label = 'Architecture Template (From HTML)';
-  const groupPopular = document.createElement('optgroup');
-  groupPopular.label = 'Popular Web Fonts (10 Choices)';
-
   FONT_OPTIONS.forEach(f => {
     const opt = document.createElement('option');
     opt.value = f.id;
-    opt.textContent = `${f.name} — ${f.category}`;
+    opt.textContent = f.name;
+    opt.style.fontFamily = f.f1;
     if (currentFont === f.id) opt.selected = true;
-    if (f.isHtmlDefault || f.id === 'instrument-serif') {
-      groupHtml.appendChild(opt);
-    } else {
-      groupPopular.appendChild(opt);
-    }
+    select.appendChild(opt);
   });
 
-  select.appendChild(groupHtml);
-  select.appendChild(groupPopular);
   select.addEventListener('change', e => onChange(e.target.value));
 
   return buildRow(label, select);
@@ -274,15 +270,61 @@ function buildColorControl(label, prop, withOpacity = false) {
   const n = norm(val === 'none' ? '#ffffff' : val);
   let alpha = val === 'none' ? 1 : n.a;
 
+  const block = document.createElement('div');
+  block.className = 'color-control-block';
+
+  // Top row: color picker input + (optional none button) + (optional opacity slider)
+  const topRow = document.createElement('div');
+  topRow.className = 'color-control-top-row';
+
   const colorInput = document.createElement('input');
   colorInput.type = 'color';
   colorInput.className = 'prop-color-input';
   colorInput.value = n.h;
+  colorInput.title = 'Choose custom color';
   colorInput.addEventListener('input', () => {
     setProp(prop, css(colorInput.value, alpha));
   });
   colorInput.addEventListener('change', () => commit());
+  topRow.appendChild(colorInput);
 
+  const actions = document.createElement('div');
+  actions.className = 'color-control-actions';
+
+  if (prop === 'fill') {
+    const noneBtn = document.createElement('button');
+    noneBtn.className = 'btn-none-color' + (val === 'none' ? ' active' : '');
+    noneBtn.textContent = 'None';
+    noneBtn.title = 'Transparent / No fill';
+    noneBtn.addEventListener('click', () => {
+      setProp('fill', 'none', true);
+      renderPropertiesPanel();
+    });
+    actions.appendChild(noneBtn);
+  }
+
+  if (withOpacity) {
+    const range = document.createElement('input');
+    range.type = 'range';
+    range.className = 'prop-range';
+    range.min = '0';
+    range.max = '1';
+    range.step = '0.02';
+    range.value = String(alpha);
+    range.title = `Opacity: ${Math.round(alpha * 100)}%`;
+    range.addEventListener('input', e => {
+      alpha = +e.target.value;
+      range.title = `Opacity: ${Math.round(alpha * 100)}%`;
+      setProp(prop, css(colorInput.value, alpha));
+    });
+    range.addEventListener('change', () => commit());
+    actions.appendChild(range);
+  }
+
+  topRow.appendChild(actions);
+  block.appendChild(topRow);
+
+  // Bottom row: theme palette swatches
   const chipsContainer = document.createElement('div');
   chipsContainer.className = 'color-chips-row';
 
@@ -308,104 +350,11 @@ function buildColorControl(label, prop, withOpacity = false) {
     });
     chipsContainer.appendChild(chip);
   });
+  block.appendChild(chipsContainer);
 
-  const controls = [colorInput, chipsContainer];
-
-  if (prop === 'fill') {
-    const noneBtn = document.createElement('button');
-    noneBtn.className = 'btn-none-color';
-    noneBtn.textContent = 'None';
-    noneBtn.addEventListener('click', () => {
-      setProp('fill', 'none', true);
-      renderPropertiesPanel();
-    });
-    controls.push(noneBtn);
-  }
-
-  if (withOpacity) {
-    const range = document.createElement('input');
-    range.type = 'range';
-    range.className = 'prop-range';
-    range.min = '0';
-    range.max = '1';
-    range.step = '0.02';
-    range.value = String(alpha);
-    range.title = 'Opacity';
-    range.addEventListener('input', e => {
-      alpha = +e.target.value;
-      setProp(prop, css(colorInput.value, alpha));
-    });
-    range.addEventListener('change', () => commit());
-    controls.push(range);
-  }
-
-  return buildRow(label, ...controls);
+  return buildRow(label, block);
 }
 
-const PORT_OPTIONS_GROUPED = [
-  {
-    group: 'Automatic',
-    options: [['auto', 'Auto (Optimal Center)']]
-  },
-  {
-    group: 'Top Side (3 points)',
-    options: [
-      ['top-left', 'Top Left (25%)'],
-      ['top', 'Top Middle (50%)'],
-      ['top-right', 'Top Right (75%)']
-    ]
-  },
-  {
-    group: 'Right Side (3 points)',
-    options: [
-      ['right-top', 'Right Top (25%)'],
-      ['right', 'Right Middle (50%)'],
-      ['right-bottom', 'Right Bottom (75%)']
-    ]
-  },
-  {
-    group: 'Bottom Side (3 points)',
-    options: [
-      ['bottom-left', 'Bottom Left (25%)'],
-      ['bottom', 'Bottom Middle (50%)'],
-      ['bottom-right', 'Bottom Right (75%)']
-    ]
-  },
-  {
-    group: 'Left Side (3 points)',
-    options: [
-      ['left-top', 'Left Top (25%)'],
-      ['left', 'Left Middle (50%)'],
-      ['left-bottom', 'Left Bottom (75%)']
-    ]
-  }
-];
-
-function buildPortSelect(label, currentVal, onChange) {
-  const select = document.createElement('select');
-  select.className = 'prop-select';
-
-  PORT_OPTIONS_GROUPED.forEach(grp => {
-    const optgroup = document.createElement('optgroup');
-    optgroup.label = grp.group;
-    grp.options.forEach(([val, text]) => {
-      const opt = document.createElement('option');
-      opt.value = val;
-      opt.textContent = text;
-      const isSelected = (currentVal || 'auto') === val ||
-        (val === 'top' && currentVal === 'top-mid') ||
-        (val === 'right' && currentVal === 'right-mid') ||
-        (val === 'bottom' && currentVal === 'bottom-mid') ||
-        (val === 'left' && currentVal === 'left-mid');
-      if (isSelected) opt.selected = true;
-      optgroup.appendChild(opt);
-    });
-    select.appendChild(optgroup);
-  });
-
-  select.addEventListener('change', e => onChange(e.target.value));
-  return buildRow(label, select);
-}
 
 /**
  * Dynamically extract shape/component categories scoped strictly to the current diagram type
@@ -494,39 +443,22 @@ export function renderPropertiesPanel() {
     themeTitle.innerHTML = `
       <span>Color Theme</span>
       <span class="prop-badge" style="font-size:9px;padding:2px 6px;border-radius:4px;background:${isDefault ? 'rgba(0,0,0,0.06)' : 'rgba(37,99,235,0.1)'};color:${isDefault ? 'var(--text-secondary)' : '#2563eb'};">
-        ${isDefault ? 'Protected' : 'Custom'}
+        ${isDefault ? 'Standard' : 'Custom'}
       </span>
     `;
     themeCard.appendChild(themeTitle);
 
-    // Theme selector dropdown grouped by Default vs Custom
+    // Theme selector dropdown
     const themeSelect = document.createElement('select');
     themeSelect.className = 'prop-select';
 
-    const defaultGroup = document.createElement('optgroup');
-    defaultGroup.label = 'Default Themes (Protected)';
-    DEFAULT_COLOR_THEMES.forEach(t => {
+    COLOR_THEMES.forEach(t => {
       const opt = document.createElement('option');
       opt.value = t.id;
-      opt.textContent = `${t.name} (Protected)`;
+      opt.textContent = t.name;
       if (t.id === activeTheme.id || t.name === activeTheme.name) opt.selected = true;
-      defaultGroup.appendChild(opt);
+      themeSelect.appendChild(opt);
     });
-    themeSelect.appendChild(defaultGroup);
-
-    const customThemes = COLOR_THEMES.filter(t => !isDefaultTheme(t.id));
-    if (customThemes.length > 0) {
-      const customGroup = document.createElement('optgroup');
-      customGroup.label = 'Custom Themes (User)';
-      customThemes.forEach(t => {
-        const opt = document.createElement('option');
-        opt.value = t.id;
-        opt.textContent = t.name;
-        if (t.id === activeTheme.id || t.name === activeTheme.name) opt.selected = true;
-        customGroup.appendChild(opt);
-      });
-      themeSelect.appendChild(customGroup);
-    }
 
     themeSelect.addEventListener('change', e => {
       const selectedTheme = COLOR_THEMES.find(t => (t.id || t.name.toLowerCase().replace(/\s+/g, '-')) === e.target.value);
@@ -534,30 +466,7 @@ export function renderPropertiesPanel() {
     });
     themeCard.appendChild(themeSelect);
 
-    // Color Swatches Preview (Enforcing max 8 colors)
-    const themePalette = (activeTheme.colors && activeTheme.colors.length > 0)
-      ? activeTheme.colors.slice(0, 8)
-      : [activeTheme.primary, activeTheme.secondary, activeTheme.ink, activeTheme.mu, activeTheme.bg].filter(Boolean).slice(0, 8);
-
-    const swatchesPill = document.createElement('div');
-    swatchesPill.className = 'theme-pill-preview';
-    swatchesPill.innerHTML = `
-      <span style="font-size:11px;color:var(--text-secondary);font-weight:500;">Theme Palette (${themePalette.length}/8 colors)</span>
-      <div class="theme-swatches-pill" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">
-        ${themePalette.map(c => `<span class="theme-dot" style="background:${c};width:14px;height:14px;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,0.15);" title="${c}"></span>`).join('')}
-      </div>
-    `;
-    themeCard.appendChild(swatchesPill);
-
-    // Status Notice or Custom Theme Delete Action
-    if (isDefault) {
-      const lockedNotice = document.createElement('div');
-      lockedNotice.style.fontSize = '10.5px';
-      lockedNotice.style.color = 'var(--text-muted)';
-      lockedNotice.style.marginTop = '2px';
-      lockedNotice.innerHTML = `<span>🔒 Default color themes are protected and cannot be modified.</span>`;
-      themeCard.appendChild(lockedNotice);
-    } else {
+    if (!isDefault) {
       const delThemeBtn = document.createElement('button');
       delThemeBtn.className = 'btn btn-sm btn-ghost';
       delThemeBtn.style.color = '#dc2626';
@@ -654,112 +563,16 @@ export function renderPropertiesPanel() {
     themeCard.appendChild(jsonForm);
     container.appendChild(themeCard);
 
-    // Diagram Typography / Font Selection Card
-    const fontCard = document.createElement('div');
-    fontCard.className = 'prop-card';
-    const activeFont = getFontConfig(state.scene.font);
-    fontCard.innerHTML = `
-      <div class="prop-card-title" style="display:flex;justify-content:space-between;align-items:center;">
-        <span>Diagram Font</span>
-        <span class="prop-badge" style="font-size:9px;padding:2px 6px;border-radius:4px;background:rgba(37,99,235,0.1);color:#2563eb;">${activeFont.category || 'Font'}</span>
-      </div>
-    `;
-
-    const fontSelect = document.createElement('select');
-    fontSelect.className = 'prop-select';
-
-    const groupHtml = document.createElement('optgroup');
-    groupHtml.label = 'Architecture Template (From HTML)';
-    const groupPopular = document.createElement('optgroup');
-    groupPopular.label = 'Popular Web & Diagram Fonts (10 Choices)';
-
-    FONT_OPTIONS.forEach(f => {
-      const opt = document.createElement('option');
-      opt.value = f.id;
-      opt.textContent = `${f.name} — ${f.category}`;
-      if (f.id === activeFont.id) opt.selected = true;
-      if (f.isHtmlDefault || f.id === 'instrument-serif') {
-        groupHtml.appendChild(opt);
-      } else {
-        groupPopular.appendChild(opt);
-      }
-    });
-
-    fontSelect.appendChild(groupHtml);
-    fontSelect.appendChild(groupPopular);
-
-    fontSelect.addEventListener('change', e => {
-      state.scene.font = e.target.value;
-      commit();
-      renderCanvas();
-      renderPropertiesPanel();
-      const updated = getFontConfig(e.target.value);
-      showToast(`Diagram font changed to "${updated.name}"`);
-    });
-    fontCard.appendChild(fontSelect);
-
-    // Font Live Preview
-    const fontPreview = document.createElement('div');
-    fontPreview.style.marginTop = '6px';
-    fontPreview.style.padding = '8px';
-    fontPreview.style.background = 'var(--bg-app)';
-    fontPreview.style.borderRadius = 'var(--radius-sm)';
-    fontPreview.style.border = '1px solid var(--panel-border-subtle)';
-    fontPreview.innerHTML = `
-      <div style="font-size:10px;color:var(--text-muted);font-weight:600;margin-bottom:2px;">Live Preview</div>
-      <div style="font-family:${activeFont.f1};font-size:13px;font-weight:600;color:var(--text-primary);line-height:1.2;">
-        React + Lambda Chatbot Architecture
-      </div>
-      <div style="font-family:${activeFont.f2};font-size:10.5px;color:var(--text-secondary);margin-top:2px;">
-        VPC · Private Subnet · (Browser) · 12345
-      </div>
-    `;
-    fontCard.appendChild(fontPreview);
-    container.appendChild(fontCard);
-
     // Canvas Background
     const bgInput = document.createElement('input');
     bgInput.type = 'color';
     bgInput.className = 'prop-color-input';
-    bgInput.value = norm(state.scene.bg).h;
+    bgInput.value = norm(state.scene.bg || '#faf9f7').h;
     bgInput.addEventListener('input', e => {
       state.scene.bg = e.target.value;
       renderCanvas();
     });
-    bgInput.addEventListener('change', () => commit());
     container.appendChild(buildRow('Canvas BG', bgInput));
-
-    // Global diagram palette recolor (compact)
-    const palette = getDiagramPalette();
-    if (palette.length > 0) {
-      const palCard = document.createElement('div');
-      palCard.className = 'prop-card';
-      palCard.innerHTML = `<div class="prop-card-title">Diagram Colors <span style="font-size:10px;text-transform:none;font-weight:normal;color:var(--text-muted);">Click to recolor</span></div>`;
-
-      const swatchRow = document.createElement('div');
-      swatchRow.className = 'color-chips-row';
-      palette.forEach(col => {
-        let cur = col;
-        const colInput = document.createElement('input');
-        colInput.type = 'color';
-        colInput.className = 'prop-color-input';
-        colInput.value = norm(col).h;
-        colInput.title = `Click to change ${col} globally`;
-        colInput.addEventListener('input', () => {
-          const next = css(colInput.value, norm(col).a);
-          recolorDiagram(cur, next);
-          cur = next;
-          renderCanvas();
-        });
-        colInput.addEventListener('change', () => {
-          commit();
-          renderPropertiesPanel();
-        });
-        swatchRow.appendChild(colInput);
-      });
-      palCard.appendChild(swatchRow);
-      container.appendChild(palCard);
-    }
 
     // Quick Actions: Add Legend
     const btnLegend = document.createElement('button');
@@ -935,7 +748,7 @@ export function renderPropertiesPanel() {
       { id: 'elbow', label: 'Elbow', title: 'Elbow: Orthogonal with smooth rounded fillets (Canonical)' },
       { id: 'straight', label: 'Straight', title: 'Straight: Direct point-to-point line' },
       { id: 'curve', label: 'Curved', title: 'Curved: Smooth continuous cubic Bézier spline' },
-      { id: 'step', label: 'Step (90°)', title: 'Step: Sharp orthogonal right-angled corners' }
+      { id: 'step', label: 'Step', title: 'Step (90°): Sharp orthogonal right-angled corners' }
     ];
 
     const currentRoute = el.route === 'poly' ? 'straight' : (el.route === 'arc' ? 'curve' : (el.route || 'elbow'));
@@ -956,25 +769,7 @@ export function renderPropertiesPanel() {
     routeCard.appendChild(segmentedWrap);
     container.appendChild(routeCard);
 
-    // 2. Connection Ports Card (3 points per side - 12 total points)
-    const portsCard = document.createElement('div');
-    portsCard.className = 'prop-card';
-    portsCard.innerHTML = `<div class="prop-card-title">Attached Ports (3 Points/Side)</div>`;
-
-    portsCard.appendChild(buildPortSelect('Start Port', el.aPort, val => {
-      el.aPort = val;
-      commit();
-      renderCanvas();
-    }));
-
-    portsCard.appendChild(buildPortSelect('End Port', el.bPort, val => {
-      el.bPort = val;
-      commit();
-      renderCanvas();
-    }));
-    container.appendChild(portsCard);
-
-    // 3. Line Style & Arrows Card
+    // 2. Line Style & Arrows Card
     const styleCard = document.createElement('div');
     styleCard.className = 'prop-card';
     styleCard.innerHTML = `<div class="prop-card-title">Style & Arrowheads</div>`;
@@ -1021,30 +816,22 @@ export function renderPropertiesPanel() {
     swRange.addEventListener('change', () => commit());
     styleCard.appendChild(buildRow('Width', swRange));
 
-    // Dash Style
+    // Dash / Line Style with full rich options
     const dashSelect = document.createElement('select');
     dashSelect.className = 'prop-select';
-    [
-      ['', 'Solid'],
-      ['4 3', 'Dashed (4 3 - Architectural)'],
-      ['dashed', 'Dashed (6 4)'],
-      ['dotted', 'Dotted (2 4)']
-    ].forEach(([val, label]) => {
+    LINE_STYLE_OPTIONS.forEach(s => {
       const opt = document.createElement('option');
-      opt.value = val;
-      opt.textContent = label;
-      if (el.dash === val) opt.selected = true;
+      opt.value = s.id;
+      opt.textContent = s.label;
+      if ((el.dash || '') === s.id || (el.dash === 'dashed' && s.id === '4 3') || (el.dash === 'dotted' && s.id === '2 4')) {
+        opt.selected = true;
+      }
       dashSelect.appendChild(opt);
     });
     dashSelect.addEventListener('change', e => setProp('dash', e.target.value, true));
     styleCard.appendChild(buildRow('Line Style', dashSelect));
 
-    // Arrowheads in a clean 2-column row
-    const arrowsRow = document.createElement('div');
-    arrowsRow.style.display = 'grid';
-    arrowsRow.style.gridTemplateColumns = '1fr 1fr';
-    arrowsRow.style.gap = '8px';
-
+    // Arrowheads with full width and clear labels
     const h1Select = document.createElement('select');
     h1Select.className = 'prop-select';
     MARKER_OPTIONS.forEach(([val, label]) => {
@@ -1067,68 +854,9 @@ export function renderPropertiesPanel() {
     });
     h2Select.addEventListener('change', e => setProp('h2', e.target.value, true));
 
-    arrowsRow.appendChild(buildRow('Start', h1Select));
-    arrowsRow.appendChild(buildRow('End', h2Select));
-    styleCard.appendChild(arrowsRow);
+    styleCard.appendChild(buildRow('Start Arrow', h1Select));
+    styleCard.appendChild(buildRow('End Arrow', h2Select));
     container.appendChild(styleCard);
-
-    // 4. Waypoints Card
-    const customCount = el.p && el.p.length > 2 ? el.p.length - 2 : 0;
-    const wpCard = document.createElement('div');
-    wpCard.className = 'prop-card';
-    wpCard.innerHTML = `
-      <div class="prop-card-title">
-        <span>Waypoints</span>
-        <span class="prop-badge">${customCount ? `${customCount} custom` : 'Auto'}</span>
-      </div>
-    `;
-
-    const wpBtnRow = document.createElement('div');
-    wpBtnRow.style.display = 'flex';
-    wpBtnRow.style.gap = '6px';
-
-    const btnAddWp = document.createElement('button');
-    btnAddWp.className = 'btn';
-    btnAddWp.style.flex = '1';
-    btnAddWp.textContent = '+ Add Waypoint';
-    btnAddWp.title = 'Add an adjustable point to bend this line';
-    btnAddWp.addEventListener('click', () => {
-      const R = route(el, getElement);
-      const q = R.pts;
-      if (!el.p || el.p.length <= 2) {
-        el.p = q.map(pt => [Math.round(pt[0]), Math.round(pt[1])]);
-      }
-      const midIdx = Math.floor(el.p.length / 2);
-      const p1 = el.p[midIdx - 1];
-      const p2 = el.p[midIdx];
-      const newPt = [Math.round((p1[0] + p2[0]) / 2), Math.round((p1[1] + p2[1]) / 2)];
-      el.p.splice(midIdx, 0, newPt);
-      commit();
-      renderCanvas();
-      renderPropertiesPanel();
-      showToast('Waypoint added at center. Drag it to adjust!');
-    });
-    wpBtnRow.appendChild(btnAddWp);
-
-    if (customCount > 0) {
-      const btnResetWp = document.createElement('button');
-      btnResetWp.className = 'btn';
-      btnResetWp.textContent = 'Reset';
-      btnResetWp.title = 'Clear custom waypoints and reset to clean automatic route';
-      btnResetWp.addEventListener('click', () => {
-        const R = route(el, getElement);
-        const q = R.pts;
-        el.p = [q[0], q[q.length - 1]];
-        commit();
-        renderCanvas();
-        renderPropertiesPanel();
-        showToast('Reset to automatic routing');
-      });
-      wpBtnRow.appendChild(btnResetWp);
-    }
-
-    wpCard.appendChild(wpBtnRow);
-    container.appendChild(wpCard);
 
     // 5. Line Label & Position Card
     const labelCard = document.createElement('div');
@@ -1305,20 +1033,17 @@ export function renderPropertiesPanel() {
     // Dash Style
     const dashSelect = document.createElement('select');
     dashSelect.className = 'prop-select';
-    [
-      ['', 'Solid Border'],
-      ['4 3', 'Dashed (4 3)'],
-      ['dashed', 'Dashed (6 4)'],
-      ['dotted', 'Dotted (2 4)']
-    ].forEach(([val, label]) => {
+    LINE_STYLE_OPTIONS.forEach(s => {
       const opt = document.createElement('option');
-      opt.value = val;
-      opt.textContent = label;
-      if (el.dash === val) opt.selected = true;
+      opt.value = s.id;
+      opt.textContent = s.label;
+      if ((el.dash || '') === s.id || (el.dash === 'dashed' && s.id === '4 3') || (el.dash === 'dotted' && s.id === '2 4')) {
+        opt.selected = true;
+      }
       dashSelect.appendChild(opt);
     });
     dashSelect.addEventListener('change', e => setProp('dash', e.target.value, true));
-    appCard.appendChild(buildRow('Style', dashSelect));
+    appCard.appendChild(buildRow('Border Style', dashSelect));
 
     container.appendChild(appCard);
 

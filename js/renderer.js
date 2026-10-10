@@ -911,6 +911,38 @@ export function renderOverlayUI(elements, selectedSet, viewport, state) {
   const getEl = id => elements.find(e => e.id === id);
   const single = selectedSet.size === 1 ? getEl([...selectedSet][0]) : null;
 
+  // Light border around diagram with resize handles
+  if (state && state.scene && state.scene.frame && state.scene.frame.enabled !== false && state.scene.frame.w > 0) {
+    const fr = state.scene.frame;
+    const isDark = state.scene.bg && (
+      state.scene.bg.toLowerCase() === '#1e1e1e' ||
+      state.scene.bg.toLowerCase() === '#0f172a' ||
+      state.scene.bg.toLowerCase() === '#18181b' ||
+      state.scene.bg.toLowerCase() === '#151515' ||
+      state.scene.bg.toLowerCase() === '#111827'
+    );
+    const fStroke = isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(0, 0, 0, 0.13)';
+    const handleBorder = isDark ? 'rgba(255, 255, 255, 0.45)' : 'rgba(100, 116, 139, 0.55)';
+    const handleFill = isDark ? '#0f172a' : '#ffffff';
+    const fHs = 7.5 * invZoom;
+
+    // Light border outline around full diagram
+    out += `<rect x="${fr.x}" y="${fr.y}" width="${fr.w}" height="${fr.h}" fill="none" stroke="${fStroke}" stroke-width="${1.2 * invZoom}" stroke-dasharray="${6 * invZoom} ${4 * invZoom}" rx="${8 * invZoom}" pointer-events="none"/>`;
+
+    // 8 clean subtle resize handles
+    const fHandle = (kind, hx, hy) =>
+      `<rect data-hd="frame-${kind}" x="${hx - fHs / 2}" y="${hy - fHs / 2}" width="${fHs}" height="${fHs}" rx="${2 * invZoom}" fill="${handleFill}" stroke="${handleBorder}" stroke-width="${1.2 * invZoom}" style="cursor:${kind}-resize" title="Drag to resize diagram border"/>`;
+
+    out += fHandle('nw', fr.x, fr.y);
+    out += fHandle('ne', fr.x + fr.w, fr.y);
+    out += fHandle('sw', fr.x, fr.y + fr.h);
+    out += fHandle('se', fr.x + fr.w, fr.y + fr.h);
+    out += fHandle('n', fr.x + fr.w / 2, fr.y);
+    out += fHandle('s', fr.x + fr.w / 2, fr.y + fr.h);
+    out += fHandle('w', fr.x, fr.y + fr.h / 2);
+    out += fHandle('e', fr.x + fr.w, fr.y + fr.h / 2);
+  }
+
   // Selected bounding boxes
   selectedSet.forEach(id => {
     const el = getEl(id);
