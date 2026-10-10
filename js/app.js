@@ -423,9 +423,14 @@ function bindKeyboardShortcuts() {
       return;
     }
 
-    // Layer z-ordering: [ for back, ] for front
+    // Layer z-ordering: [ for backward/back, ] for forward/front
     if (key === '[' || key === ']') {
-      changeZOrder(key === ']');
+      e.preventDefault();
+      if (isCtrlOrMeta) {
+        changeZOrder(key === ']' ? 'front' : 'back');
+      } else {
+        changeZOrder(key === ']' ? 'forward' : 'backward');
+      }
       return;
     }
 

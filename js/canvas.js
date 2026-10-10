@@ -2,7 +2,7 @@
  * canvas.js - SVG Canvas Viewport, Grid, Rendering, and Pointer Interaction Engine
  */
 import { sn, F1, lines, K } from './config.js';
-import { G, route, shapeAt, edge, getAnchorPorts, getClosestPort, getOptimalPorts } from './geometry.js';
+import { G, route, shapeAt, edge, getAnchorPorts, getClosestPort, getOptimalPorts, lpoly, closestRatioOnPoly, distToPoly } from './geometry.js';
 import { drawElement, renderOverlayUI, markerDefs } from './renderer.js';
 import {
   state,
@@ -262,19 +262,70 @@ export function deleteSelected() {
 /**
  * Change z-order of selected elements
  */
-export function changeZOrder(bringToFront = true) {
+export function changeZOrder(action = true) {
   const selected = getSelectedElements();
   if (!selected.length) return;
+  const total = state.scene.els.length;
+  if (total <= 1) return;
 
-  state.scene.els = state.scene.els.filter(e => !state.selectedIds.has(e.id));
-  if (bringToFront) {
-    state.scene.els.push(...selected);
-  } else {
-    state.scene.els.unshift(...selected);
+  const isFront = action === true || action === 'front';
+  const isBack = action === false || action === 'back';
+  const isForward = action === 'forward';
+  const isBackward = action === 'backward';
+
+  const oldOrder = state.scene.els.map(e => e.id).join(',');
+  const selectedInOrder = state.scene.els.filter(e => state.selectedIds.has(e.id));
+
+  if (isFront) {
+    state.scene.els = state.scene.els.filter(e => !state.selectedIds.has(e.id));
+    state.scene.els.push(...selectedInOrder);
+  } else if (isBack) {
+    const remaining = state.scene.els.filter(e => !state.selectedIds.has(e.id));
+    const allSelectedAreZones = selectedInOrder.every(e => e.shape === 'zone');
+    if (!allSelectedAreZones) {
+      // Find highest zone index in remaining elements so components stay in front of background container zones
+      let lastZoneIdx = -1;
+      for (let i = 0; i < remaining.length; i++) {
+        if (remaining[i].shape === 'zone') lastZoneIdx = i;
+      }
+      if (lastZoneIdx >= 0) {
+        remaining.splice(lastZoneIdx + 1, 0, ...selectedInOrder);
+        state.scene.els = remaining;
+      } else {
+        remaining.unshift(...selectedInOrder);
+        state.scene.els = remaining;
+      }
+    } else {
+      remaining.unshift(...selectedInOrder);
+      state.scene.els = remaining;
+    }
+  } else if (isForward) {
+    for (let i = state.scene.els.length - 2; i >= 0; i--) {
+      if (state.selectedIds.has(state.scene.els[i].id) && !state.selectedIds.has(state.scene.els[i + 1].id)) {
+        const tmp = state.scene.els[i];
+        state.scene.els[i] = state.scene.els[i + 1];
+        state.scene.els[i + 1] = tmp;
+      }
+    }
+  } else if (isBackward) {
+    for (let i = 1; i < state.scene.els.length; i++) {
+      if (state.selectedIds.has(state.scene.els[i].id) && !state.selectedIds.has(state.scene.els[i - 1].id)) {
+        const tmp = state.scene.els[i];
+        state.scene.els[i] = state.scene.els[i - 1];
+        state.scene.els[i - 1] = tmp;
+      }
+    }
   }
 
-  commit();
-  renderCanvas();
+  const newOrder = state.scene.els.map(e => e.id).join(',');
+  if (oldOrder === newOrder) {
+    showToast(isFront ? 'Already at front' : isBack ? 'Already at back' : 'No z-order change');
+  } else {
+    showToast(isFront ? 'Brought to front' : isBack ? 'Sent to back' : isForward ? 'Brought forward' : 'Sent backward');
+    commit();
+    renderCanvas();
+    emit('panel');
+  }
 }
 
 /**
@@ -600,10 +651,34 @@ export function initCanvasEvents() {
 
       case 'label': {
         const l = st.el;
-        const dx = p[0] - st.startP[0];
-        const dy = p[1] - st.startP[1];
-        l.lx = Math.round(st.origLx + dx);
-        l.ly = Math.round(st.origLy + dy);
+        const R = route(l, getElement);
+        const newRatio = closestRatioOnPoly(R.pts, p);
+        const basePt = lpoly(R.pts, newRatio);
+        const offsetDist = Math.hypot(p[0] - basePt[0], p[1] - basePt[1]);
+
+        let newLx = 0;
+        let newLy = 0;
+        if (offsetDist > 16) {
+          newLx = Math.round(p[0] - basePt[0]);
+          newLy = Math.round(p[1] - basePt[1]);
+        }
+
+        l.lpRatio = newRatio;
+        l.mid = newRatio;
+        l.lx = newLx;
+        l.ly = newLy;
+
+        if (Array.isArray(l.labels) && l.labels[st.labelIdx]) {
+          l.labels[st.labelIdx].pos = newRatio;
+          l.labels[st.labelIdx].lx = newLx;
+          l.labels[st.labelIdx].ly = newLy;
+          if (st.labelIdx === 0) l.label = l.labels[0].text;
+        } else if (l.labels && l.labels[0]) {
+          l.labels[0].pos = newRatio;
+          l.labels[0].lx = newLx;
+          l.labels[0].ly = newLy;
+        }
+
         st.moved = true;
         break;
       }
@@ -781,10 +856,39 @@ export function initCanvasEvents() {
 
   svg.addEventListener('drop', e => {
     e.preventDefault();
+    const toolId = e.dataTransfer.getData('application/diagram-tool');
     const componentId = e.dataTransfer.getData('application/diagram-component');
-    if (!componentId) return;
-
     const p = worldPoint(e, svg, state.viewport);
+
+    if (toolId === 'text') {
+      const nearLine = findLineNearPoint(p, 25);
+      if (nearLine) {
+        addOrEditLineLabelAt(nearLine, p);
+      } else {
+        const q = [sn(p[0]), sn(p[1])];
+        const el = {
+          t: 'text',
+          id: 'e' + Date.now(),
+          x: q[0],
+          y: q[1] + 14,
+          text: 'Text Note',
+          fs: 13,
+          tc: '#1e293b',
+          anchor: 'start',
+          mono: 0,
+          bold: 0
+        };
+        state.scene.els.push(el);
+        state.selectedIds = new Set([el.id]);
+        commit();
+        renderCanvas();
+        emit('panel');
+        setTimeout(() => openInlineEditor(el), 40);
+      }
+      return;
+    }
+
+    if (!componentId) return;
     emit('drop-component', { id: componentId, x: sn(p[0]), y: sn(p[1]) });
   });
 
@@ -795,6 +899,59 @@ export function initCanvasEvents() {
 }
 
 /**
+ * Find if world point p is near any connector line path
+ */
+export function findLineNearPoint(p, maxDist = 24) {
+  let closestLine = null;
+  let minDist = maxDist;
+  const lines = state.scene.els.filter(e => e.t === 'line');
+  for (const l of lines) {
+    const R = route(l, getElement);
+    const d = distToPoly(R.pts, p);
+    if (d < minDist) {
+      minDist = d;
+      closestLine = l;
+    }
+  }
+  return closestLine;
+}
+
+/**
+ * Add or position a text label along a line at world point p
+ */
+export function addOrEditLineLabelAt(line, p) {
+  const R = route(line, getElement);
+  const ratio = closestRatioOnPoly(R.pts, p);
+  const basePt = lpoly(R.pts, ratio);
+  const offsetDist = Math.hypot(p[0] - basePt[0], p[1] - basePt[1]);
+  let lx = 0, ly = 0;
+  if (offsetDist > 16) {
+    lx = Math.round(p[0] - basePt[0]);
+    ly = Math.round(p[1] - basePt[1]);
+  }
+
+  if (!Array.isArray(line.labels)) {
+    line.labels = line.label ? [{ text: line.label, pos: line.lpRatio || 0.5, lx: line.lx || 0, ly: line.ly || 0 }] : [];
+  }
+
+  const newLabel = { text: 'Label', pos: ratio, lx, ly };
+  line.labels.push(newLabel);
+  line.label = line.labels[0].text;
+  line.lpRatio = ratio;
+  line.mid = ratio;
+  line.lx = lx;
+  line.ly = ly;
+
+  state.selectedIds = new Set([line.id]);
+  setTool('sel');
+  commit();
+  renderCanvas();
+  emit('panel');
+  showToast('Label added to line. Drag to reposition.');
+  setTimeout(() => openInlineEditor(line), 40);
+}
+
+/**
  * Handle tool draw action
  */
 function handleToolDraw(p) {
@@ -802,6 +959,12 @@ function handleToolDraw(p) {
   const tool = state.currentTool;
 
   if (tool === 'text') {
+    const nearLine = findLineNearPoint(p, 25);
+    if (nearLine) {
+      addOrEditLineLabelAt(nearLine, p);
+      return;
+    }
+
     const el = {
       t: 'text',
       id: 'e' + Date.now(),
@@ -911,10 +1074,11 @@ function handleHandleDown(hd, p) {
     return;
   }
 
-  const el = getSelectedElements()[0];
+  const el = (hd.dataset.id ? getElement(hd.dataset.id) : null) || getSelectedElements()[0];
   const idx = hd.dataset.i != null ? +hd.dataset.i : null;
 
   if (!el) return;
+  state.selectedIds = new Set([el.id]);
 
   if (k === 'v') {
     const now = Date.now();
@@ -968,13 +1132,49 @@ function handleHandleDown(hd, p) {
     return;
   }
 
-  if (k === 'label') {
+  if (k === 'add-label') {
+    if (!Array.isArray(el.labels)) {
+      el.labels = el.label ? [{ text: el.label, pos: el.lpRatio != null ? el.lpRatio : 0.5, lx: el.lx || 0, ly: el.ly || 0 }] : [];
+    }
+    const newLbl = { text: 'Label', pos: el.lpRatio != null ? el.lpRatio : 0.5, lx: el.lx || 0, ly: el.ly || 0 };
+    el.labels.push(newLbl);
+    el.label = el.labels[0].text;
+    commit();
+    renderCanvas();
+    emit('panel');
     state.interaction = {
       k: 'label',
       el,
+      labelIdx: el.labels.length - 1,
       startP: p,
-      origLx: el.lx || 0,
-      origLy: el.ly || 0
+      origPos: newLbl.pos,
+      origLx: newLbl.lx,
+      origLy: newLbl.ly
+    };
+    return;
+  }
+
+  if (k === 'label') {
+    const labelIdx = hd.dataset.i != null ? +hd.dataset.i : 0;
+    const now = Date.now();
+    const lblKey = `label_${el.id}_${labelIdx}`;
+    if (state.lastClick && state.lastClick.id === lblKey && now - state.lastClick.t < 380) {
+      state.lastClick = null;
+      openInlineEditor(el);
+      return;
+    }
+    state.lastClick = { id: lblKey, t: now };
+
+    const allLabels = el.labels && el.labels.length > 0 ? el.labels : [{ text: el.label || '', pos: el.lpRatio || 0.5 }];
+    const targetLbl = allLabels[labelIdx] || allLabels[0] || {};
+    state.interaction = {
+      k: 'label',
+      el,
+      labelIdx,
+      startP: p,
+      origPos: targetLbl.pos != null ? targetLbl.pos : (el.lpRatio != null ? el.lpRatio : 0.5),
+      origLx: targetLbl.lx != null ? targetLbl.lx : (el.lx || 0),
+      origLy: targetLbl.ly != null ? targetLbl.ly : (el.ly || 0)
     };
     return;
   }

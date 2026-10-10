@@ -104,6 +104,14 @@ function renderCommonTools() {
       renderCommonTools();
     });
 
+    if (toolDef.tool === 'text') {
+      btn.draggable = true;
+      btn.addEventListener('dragstart', e => {
+        e.dataTransfer.setData('application/diagram-tool', 'text');
+        e.dataTransfer.setData('text/plain', 'text');
+      });
+    }
+
     container.appendChild(btn);
   });
 }

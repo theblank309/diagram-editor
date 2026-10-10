@@ -76,6 +76,74 @@ export function lpoly(P, ratio = 0.5) {
 }
 
 /**
+ * Find the closest ratio [0..1] along polyline P for any world point p
+ */
+export function closestRatioOnPoly(P, p) {
+  if (!P || P.length < 2) return 0.5;
+  let totalLength = 0;
+  const segLens = [];
+  for (let i = 0; i < P.length - 1; i++) {
+    const len = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]);
+    segLens.push(len);
+    totalLength += len;
+  }
+  if (totalLength === 0) return 0.5;
+
+  let bestDistSq = Infinity;
+  let bestCumLen = 0;
+  let cumLen = 0;
+
+  for (let i = 0; i < P.length - 1; i++) {
+    const p1 = P[i];
+    const p2 = P[i + 1];
+    const segLen = segLens[i];
+    if (segLen === 0) continue;
+
+    const dx = p2[0] - p1[0];
+    const dy = p2[1] - p1[1];
+    let u = ((p[0] - p1[0]) * dx + (p[1] - p1[1]) * dy) / (segLen * segLen);
+    u = Math.max(0, Math.min(1, u));
+
+    const projX = p1[0] + u * dx;
+    const projY = p1[1] + u * dy;
+    const distSq = (p[0] - projX) ** 2 + (p[1] - projY) ** 2;
+
+    if (distSq < bestDistSq) {
+      bestDistSq = distSq;
+      bestCumLen = cumLen + u * segLen;
+    }
+    cumLen += segLen;
+  }
+
+  return Math.max(0.05, Math.min(0.95, bestCumLen / totalLength));
+}
+
+/**
+ * Minimum distance from point p to polyline P
+ */
+export function distToPoly(P, p) {
+  if (!P || P.length < 2) return Infinity;
+  let minD = Infinity;
+  for (let i = 0; i < P.length - 1; i++) {
+    const p1 = P[i];
+    const p2 = P[i + 1];
+    const dx = p2[0] - p1[0];
+    const dy = p2[1] - p1[1];
+    const l2 = dx * dx + dy * dy;
+    if (l2 === 0) {
+      minD = Math.min(minD, Math.hypot(p[0] - p1[0], p[1] - p1[1]));
+      continue;
+    }
+    let u = ((p[0] - p1[0]) * dx + (p[1] - p1[1]) * dy) / l2;
+    u = Math.max(0, Math.min(1, u));
+    const projX = p1[0] + u * dx;
+    const projY = p1[1] + u * dy;
+    minD = Math.min(minD, Math.hypot(p[0] - projX, p[1] - projY));
+  }
+  return minD;
+}
+
+/**
  * Calculate boundary intersection of element `e` toward external point `q`
  */
 export function edge(e, q) {

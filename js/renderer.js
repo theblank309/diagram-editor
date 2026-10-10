@@ -907,8 +907,10 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
           ? lbl.pos
           : (allLabels.length === 1 ? (e.lpRatio != null ? e.lpRatio : 0.5) : (idx + 1) / (allLabels.length + 1));
         const pt = lpoly(R.pts, Math.max(0.05, Math.min(0.95, posRatio)));
-        const lx = pt[0] + (lbl.lx || 0);
-        const ly = pt[1] + 3 + (lbl.ly || 0);
+        const labelLx = (lbl.lx != null ? lbl.lx : (idx === 0 && e.lx != null ? e.lx : 0));
+        const labelLy = (lbl.ly != null ? lbl.ly : (idx === 0 && e.ly != null ? e.ly : 0));
+        const lx = pt[0] + labelLx;
+        const ly = pt[1] + 3 + labelLy;
         const lblColor = (typeof lbl === 'object' && lbl.color) ? lbl.color : (e.labelColor || color);
         content += `
           <text x="${lx}" y="${ly}" text-anchor="middle" font-family="${labelFont}" font-size="${fs}" font-weight="600" fill="${lblColor}" stroke="${canvasBg}" stroke-width="${Math.max(4, fs * 0.45)}" paint-order="stroke">
@@ -930,8 +932,13 @@ export function getLineLabels(line) {
   if (Array.isArray(line.labels) && line.labels.length > 0) {
     return line.labels;
   }
-  if (line.label) {
-    return [{ text: line.label, pos: line.lpRatio != null ? line.lpRatio : (line.mid != null ? line.mid : 0.5) }];
+  if (line.label && String(line.label).trim()) {
+    return [{
+      text: line.label,
+      pos: line.lpRatio != null ? line.lpRatio : (line.mid != null ? line.mid : 0.5),
+      lx: line.lx || 0,
+      ly: line.ly || 0
+    }];
   }
   return [];
 }
@@ -1068,11 +1075,31 @@ export function renderOverlayUI(elements, selectedSet, viewport, state) {
       }
 
       // 5. Line Label Position & Move Handle
-      if (el.label) {
-        const lx = R.lp[0] + (el.lx || 0);
-        const ly = R.lp[1] + (el.ly || 0);
-        out += `<g data-hd="label" data-id="${el.id}" style="cursor:move" title="Drag to reposition text along/off line">
-          <circle cx="${lx}" cy="${ly}" r="${7 * invZoom}" fill="#ffffff" stroke="${K.ac}" stroke-width="${1.6 * invZoom}"/>
+      const lineLabels = getLineLabels(el);
+      if (lineLabels.length > 0) {
+        lineLabels.forEach((lbl, idx) => {
+          const txt = typeof lbl === 'string' ? lbl : lbl.text;
+          if (!txt || !txt.trim()) return;
+          const posRatio = (typeof lbl === 'object' && lbl.pos != null)
+            ? lbl.pos
+            : (lineLabels.length === 1 ? (el.lpRatio != null ? el.lpRatio : 0.5) : (idx + 1) / (lineLabels.length + 1));
+          const pt = lpoly(R.pts, Math.max(0.05, Math.min(0.95, posRatio)));
+          const labelLx = (lbl.lx != null ? lbl.lx : (idx === 0 && el.lx != null ? el.lx : 0));
+          const labelLy = (lbl.ly != null ? lbl.ly : (idx === 0 && el.ly != null ? el.ly : 0));
+          const lx = pt[0] + labelLx;
+          const ly = pt[1] + labelLy;
+          out += `<g data-hd="label" data-id="${el.id}" data-i="${idx}" style="cursor:move" title="Drag 'T' to slide text along line or adjust offset">
+            <circle cx="${lx}" cy="${ly}" r="${7.5 * invZoom}" fill="#ffffff" stroke="${K.ac}" stroke-width="${1.6 * invZoom}"/>
+            <text x="${lx}" y="${ly + 3 * invZoom}" text-anchor="middle" font-family="${F2}" font-size="${8 * invZoom}" font-weight="700" fill="${K.ac}" pointer-events="none">T</text>
+          </g>`;
+        });
+      } else {
+        const midRatio = el.lpRatio != null ? el.lpRatio : (el.mid != null ? el.mid : 0.5);
+        const pt = lpoly(R.pts, Math.max(0.05, Math.min(0.95, midRatio)));
+        const lx = pt[0] + (el.lx || 0);
+        const ly = pt[1] + (el.ly || 0);
+        out += `<g data-hd="add-label" data-id="${el.id}" style="cursor:pointer" title="Click or drag 'T' to add text label on line">
+          <circle cx="${lx}" cy="${ly}" r="${7.5 * invZoom}" fill="#ffffff" stroke="${K.ac}" stroke-width="${1.4 * invZoom}" stroke-dasharray="${3 * invZoom} ${2 * invZoom}"/>
           <text x="${lx}" y="${ly + 3 * invZoom}" text-anchor="middle" font-family="${F2}" font-size="${8 * invZoom}" font-weight="700" fill="${K.ac}" pointer-events="none">T</text>
         </g>`;
       }

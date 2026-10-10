@@ -691,6 +691,60 @@
     }
     return P[0];
   }
+  function closestRatioOnPoly(P, p) {
+    if (!P || P.length < 2) return 0.5;
+    let totalLength = 0;
+    const segLens = [];
+    for (let i = 0; i < P.length - 1; i++) {
+      const len = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]);
+      segLens.push(len);
+      totalLength += len;
+    }
+    if (totalLength === 0) return 0.5;
+    let bestDistSq = Infinity;
+    let bestCumLen = 0;
+    let cumLen = 0;
+    for (let i = 0; i < P.length - 1; i++) {
+      const p1 = P[i];
+      const p2 = P[i + 1];
+      const segLen = segLens[i];
+      if (segLen === 0) continue;
+      const dx = p2[0] - p1[0];
+      const dy = p2[1] - p1[1];
+      let u = ((p[0] - p1[0]) * dx + (p[1] - p1[1]) * dy) / (segLen * segLen);
+      u = Math.max(0, Math.min(1, u));
+      const projX = p1[0] + u * dx;
+      const projY = p1[1] + u * dy;
+      const distSq = (p[0] - projX) ** 2 + (p[1] - projY) ** 2;
+      if (distSq < bestDistSq) {
+        bestDistSq = distSq;
+        bestCumLen = cumLen + u * segLen;
+      }
+      cumLen += segLen;
+    }
+    return Math.max(0.05, Math.min(0.95, bestCumLen / totalLength));
+  }
+  function distToPoly(P, p) {
+    if (!P || P.length < 2) return Infinity;
+    let minD = Infinity;
+    for (let i = 0; i < P.length - 1; i++) {
+      const p1 = P[i];
+      const p2 = P[i + 1];
+      const dx = p2[0] - p1[0];
+      const dy = p2[1] - p1[1];
+      const l2 = dx * dx + dy * dy;
+      if (l2 === 0) {
+        minD = Math.min(minD, Math.hypot(p[0] - p1[0], p[1] - p1[1]));
+        continue;
+      }
+      let u = ((p[0] - p1[0]) * dx + (p[1] - p1[1]) * dy) / l2;
+      u = Math.max(0, Math.min(1, u));
+      const projX = p1[0] + u * dx;
+      const projY = p1[1] + u * dy;
+      minD = Math.min(minD, Math.hypot(p[0] - projX, p[1] - projY));
+    }
+    return minD;
+  }
   function edge(e, q) {
     const r = G(e);
     const c = cen(r);
@@ -2104,8 +2158,10 @@
           if (!txt || !txt.trim()) return;
           const posRatio = typeof lbl === "object" && lbl.pos != null ? lbl.pos : allLabels.length === 1 ? e.lpRatio != null ? e.lpRatio : 0.5 : (idx + 1) / (allLabels.length + 1);
           const pt = lpoly(R.pts, Math.max(0.05, Math.min(0.95, posRatio)));
-          const lx = pt[0] + (lbl.lx || 0);
-          const ly = pt[1] + 3 + (lbl.ly || 0);
+          const labelLx = lbl.lx != null ? lbl.lx : idx === 0 && e.lx != null ? e.lx : 0;
+          const labelLy = lbl.ly != null ? lbl.ly : idx === 0 && e.ly != null ? e.ly : 0;
+          const lx = pt[0] + labelLx;
+          const ly = pt[1] + 3 + labelLy;
           const lblColor = typeof lbl === "object" && lbl.color ? lbl.color : e.labelColor || color;
           content += `
           <text x="${lx}" y="${ly}" text-anchor="middle" font-family="${labelFont}" font-size="${fs}" font-weight="600" fill="${lblColor}" stroke="${canvasBg}" stroke-width="${Math.max(4, fs * 0.45)}" paint-order="stroke">
@@ -2122,8 +2178,13 @@
     if (Array.isArray(line.labels) && line.labels.length > 0) {
       return line.labels;
     }
-    if (line.label) {
-      return [{ text: line.label, pos: line.lpRatio != null ? line.lpRatio : line.mid != null ? line.mid : 0.5 }];
+    if (line.label && String(line.label).trim()) {
+      return [{
+        text: line.label,
+        pos: line.lpRatio != null ? line.lpRatio : line.mid != null ? line.mid : 0.5,
+        lx: line.lx || 0,
+        ly: line.ly || 0
+      }];
     }
     return [];
   }
@@ -2216,11 +2277,29 @@
         if (q.length === 4 && R.mh && (!el.p || el.p.length <= 2)) {
           out += `<circle data-hd="m" cx="${R.mh[0]}" cy="${R.mh[1]}" r="${4.5 * invZoom}" fill="${K.ac}" stroke="#ffffff" stroke-width="${1.2 * invZoom}" style="cursor:move" title="Drag to adjust elbow trunk position"/>`;
         }
-        if (el.label) {
-          const lx = R.lp[0] + (el.lx || 0);
-          const ly = R.lp[1] + (el.ly || 0);
-          out += `<g data-hd="label" data-id="${el.id}" style="cursor:move" title="Drag to reposition text along/off line">
-          <circle cx="${lx}" cy="${ly}" r="${7 * invZoom}" fill="#ffffff" stroke="${K.ac}" stroke-width="${1.6 * invZoom}"/>
+        const lineLabels = getLineLabels(el);
+        if (lineLabels.length > 0) {
+          lineLabels.forEach((lbl, idx) => {
+            const txt = typeof lbl === "string" ? lbl : lbl.text;
+            if (!txt || !txt.trim()) return;
+            const posRatio = typeof lbl === "object" && lbl.pos != null ? lbl.pos : lineLabels.length === 1 ? el.lpRatio != null ? el.lpRatio : 0.5 : (idx + 1) / (lineLabels.length + 1);
+            const pt = lpoly(R.pts, Math.max(0.05, Math.min(0.95, posRatio)));
+            const labelLx = lbl.lx != null ? lbl.lx : idx === 0 && el.lx != null ? el.lx : 0;
+            const labelLy = lbl.ly != null ? lbl.ly : idx === 0 && el.ly != null ? el.ly : 0;
+            const lx = pt[0] + labelLx;
+            const ly = pt[1] + labelLy;
+            out += `<g data-hd="label" data-id="${el.id}" data-i="${idx}" style="cursor:move" title="Drag 'T' to slide text along line or adjust offset">
+            <circle cx="${lx}" cy="${ly}" r="${7.5 * invZoom}" fill="#ffffff" stroke="${K.ac}" stroke-width="${1.6 * invZoom}"/>
+            <text x="${lx}" y="${ly + 3 * invZoom}" text-anchor="middle" font-family="${F2}" font-size="${8 * invZoom}" font-weight="700" fill="${K.ac}" pointer-events="none">T</text>
+          </g>`;
+          });
+        } else {
+          const midRatio = el.lpRatio != null ? el.lpRatio : el.mid != null ? el.mid : 0.5;
+          const pt = lpoly(R.pts, Math.max(0.05, Math.min(0.95, midRatio)));
+          const lx = pt[0] + (el.lx || 0);
+          const ly = pt[1] + (el.ly || 0);
+          out += `<g data-hd="add-label" data-id="${el.id}" style="cursor:pointer" title="Click or drag 'T' to add text label on line">
+          <circle cx="${lx}" cy="${ly}" r="${7.5 * invZoom}" fill="#ffffff" stroke="${K.ac}" stroke-width="${1.4 * invZoom}" stroke-dasharray="${3 * invZoom} ${2 * invZoom}"/>
           <text x="${lx}" y="${ly + 3 * invZoom}" text-anchor="middle" font-family="${F2}" font-size="${8 * invZoom}" font-weight="700" fill="${K.ac}" pointer-events="none">T</text>
         </g>`;
         }
@@ -2465,17 +2544,65 @@
     emit2("panel");
     showToast("Deleted");
   }
-  function changeZOrder(bringToFront = true) {
+  function changeZOrder(action = true) {
     const selected = getSelectedElements();
     if (!selected.length) return;
-    state.scene.els = state.scene.els.filter((e) => !state.selectedIds.has(e.id));
-    if (bringToFront) {
-      state.scene.els.push(...selected);
-    } else {
-      state.scene.els.unshift(...selected);
+    const total = state.scene.els.length;
+    if (total <= 1) return;
+    const isFront = action === true || action === "front";
+    const isBack = action === false || action === "back";
+    const isForward = action === "forward";
+    const isBackward = action === "backward";
+    const oldOrder = state.scene.els.map((e) => e.id).join(",");
+    const selectedInOrder = state.scene.els.filter((e) => state.selectedIds.has(e.id));
+    if (isFront) {
+      state.scene.els = state.scene.els.filter((e) => !state.selectedIds.has(e.id));
+      state.scene.els.push(...selectedInOrder);
+    } else if (isBack) {
+      const remaining = state.scene.els.filter((e) => !state.selectedIds.has(e.id));
+      const allSelectedAreZones = selectedInOrder.every((e) => e.shape === "zone");
+      if (!allSelectedAreZones) {
+        let lastZoneIdx = -1;
+        for (let i = 0; i < remaining.length; i++) {
+          if (remaining[i].shape === "zone") lastZoneIdx = i;
+        }
+        if (lastZoneIdx >= 0) {
+          remaining.splice(lastZoneIdx + 1, 0, ...selectedInOrder);
+          state.scene.els = remaining;
+        } else {
+          remaining.unshift(...selectedInOrder);
+          state.scene.els = remaining;
+        }
+      } else {
+        remaining.unshift(...selectedInOrder);
+        state.scene.els = remaining;
+      }
+    } else if (isForward) {
+      for (let i = state.scene.els.length - 2; i >= 0; i--) {
+        if (state.selectedIds.has(state.scene.els[i].id) && !state.selectedIds.has(state.scene.els[i + 1].id)) {
+          const tmp = state.scene.els[i];
+          state.scene.els[i] = state.scene.els[i + 1];
+          state.scene.els[i + 1] = tmp;
+        }
+      }
+    } else if (isBackward) {
+      for (let i = 1; i < state.scene.els.length; i++) {
+        if (state.selectedIds.has(state.scene.els[i].id) && !state.selectedIds.has(state.scene.els[i - 1].id)) {
+          const tmp = state.scene.els[i];
+          state.scene.els[i] = state.scene.els[i - 1];
+          state.scene.els[i - 1] = tmp;
+        }
+      }
     }
-    commit();
-    renderCanvas();
+    const newOrder = state.scene.els.map((e) => e.id).join(",");
+    if (oldOrder === newOrder) {
+      showToast(isFront ? "Already at front" : isBack ? "Already at back" : "No z-order change");
+    } else {
+      showToast(isFront ? "Brought to front" : isBack ? "Sent to back" : isForward ? "Brought forward" : "Sent backward");
+      commit();
+      renderCanvas();
+      emit2("panel");
+    }
   }
   function initCanvasEvents() {
     const svg = document.getElementById("svg-canvas");
@@ -2750,10 +2877,30 @@
         }
         case "label": {
           const l = st.el;
-          const dx = p[0] - st.startP[0];
-          const dy = p[1] - st.startP[1];
-          l.lx = Math.round(st.origLx + dx);
-          l.ly = Math.round(st.origLy + dy);
+          const R = route(l, getElement);
+          const newRatio = closestRatioOnPoly(R.pts, p);
+          const basePt = lpoly(R.pts, newRatio);
+          const offsetDist = Math.hypot(p[0] - basePt[0], p[1] - basePt[1]);
+          let newLx = 0;
+          let newLy = 0;
+          if (offsetDist > 16) {
+            newLx = Math.round(p[0] - basePt[0]);
+            newLy = Math.round(p[1] - basePt[1]);
+          }
+          l.lpRatio = newRatio;
+          l.mid = newRatio;
+          l.lx = newLx;
+          l.ly = newLy;
+          if (Array.isArray(l.labels) && l.labels[st.labelIdx]) {
+            l.labels[st.labelIdx].pos = newRatio;
+            l.labels[st.labelIdx].lx = newLx;
+            l.labels[st.labelIdx].ly = newLy;
+            if (st.labelIdx === 0) l.label = l.labels[0].text;
+          } else if (l.labels && l.labels[0]) {
+            l.labels[0].pos = newRatio;
+            l.labels[0].lx = newLx;
+            l.labels[0].ly = newLy;
+          }
           st.moved = true;
           break;
         }
@@ -2905,19 +3052,94 @@
     });
     svg.addEventListener("drop", (e) => {
       e.preventDefault();
+      const toolId = e.dataTransfer.getData("application/diagram-tool");
       const componentId = e.dataTransfer.getData("application/diagram-component");
-      if (!componentId) return;
       const p = worldPoint(e, svg, state.viewport);
+      if (toolId === "text") {
+        const nearLine = findLineNearPoint(p, 25);
+        if (nearLine) {
+          addOrEditLineLabelAt(nearLine, p);
+        } else {
+          const q = [sn(p[0]), sn(p[1])];
+          const el = {
+            t: "text",
+            id: "e" + Date.now(),
+            x: q[0],
+            y: q[1] + 14,
+            text: "Text Note",
+            fs: 13,
+            tc: "#1e293b",
+            anchor: "start",
+            mono: 0,
+            bold: 0
+          };
+          state.scene.els.push(el);
+          state.selectedIds = /* @__PURE__ */ new Set([el.id]);
+          commit();
+          renderCanvas();
+          emit2("panel");
+          setTimeout(() => openInlineEditor(el), 40);
+        }
+        return;
+      }
+      if (!componentId) return;
       emit2("drop-component", { id: componentId, x: sn(p[0]), y: sn(p[1]) });
     });
     window.addEventListener("resize", () => {
       renderCanvas();
     });
   }
+  function findLineNearPoint(p, maxDist = 24) {
+    let closestLine = null;
+    let minDist = maxDist;
+    const lines2 = state.scene.els.filter((e) => e.t === "line");
+    for (const l of lines2) {
+      const R = route(l, getElement);
+      const d = distToPoly(R.pts, p);
+      if (d < minDist) {
+        minDist = d;
+        closestLine = l;
+      }
+    }
+    return closestLine;
+  }
+  function addOrEditLineLabelAt(line, p) {
+    const R = route(line, getElement);
+    const ratio = closestRatioOnPoly(R.pts, p);
+    const basePt = lpoly(R.pts, ratio);
+    const offsetDist = Math.hypot(p[0] - basePt[0], p[1] - basePt[1]);
+    let lx = 0, ly = 0;
+    if (offsetDist > 16) {
+      lx = Math.round(p[0] - basePt[0]);
+      ly = Math.round(p[1] - basePt[1]);
+    }
+    if (!Array.isArray(line.labels)) {
+      line.labels = line.label ? [{ text: line.label, pos: line.lpRatio || 0.5, lx: line.lx || 0, ly: line.ly || 0 }] : [];
+    }
+    const newLabel = { text: "Label", pos: ratio, lx, ly };
+    line.labels.push(newLabel);
+    line.label = line.labels[0].text;
+    line.lpRatio = ratio;
+    line.mid = ratio;
+    line.lx = lx;
+    line.ly = ly;
+    state.selectedIds = /* @__PURE__ */ new Set([line.id]);
+    setTool("sel");
+    commit();
+    renderCanvas();
+    emit2("panel");
+    showToast("Label added to line. Drag to reposition.");
+    setTimeout(() => openInlineEditor(line), 40);
+  }
   function handleToolDraw(p) {
     const q = [sn(p[0]), sn(p[1])];
     const tool = state.currentTool;
     if (tool === "text") {
+      const nearLine = findLineNearPoint(p, 25);
+      if (nearLine) {
+        addOrEditLineLabelAt(nearLine, p);
+        return;
+      }
       const el = {
         t: "text",
         id: "e" + Date.now(),
@@ -3019,9 +3241,10 @@
       }
       return;
     }
-    const el = getSelectedElements()[0];
+    const el = (hd.dataset.id ? getElement(hd.dataset.id) : null) || getSelectedElements()[0];
     const idx = hd.dataset.i != null ? +hd.dataset.i : null;
     if (!el) return;
+    state.selectedIds = /* @__PURE__ */ new Set([el.id]);
     if (k === "v") {
       const now = Date.now();
       if (state.lastClick && state.lastClick.id === "v" + idx && now - state.lastClick.t < 400) {
@@ -3070,13 +3293,47 @@
       state.interaction = { k: "mh", el };
       return;
     }
-    if (k === "label") {
+    if (k === "add-label") {
+      if (!Array.isArray(el.labels)) {
+        el.labels = el.label ? [{ text: el.label, pos: el.lpRatio != null ? el.lpRatio : 0.5, lx: el.lx || 0, ly: el.ly || 0 }] : [];
+      }
+      const newLbl = { text: "Label", pos: el.lpRatio != null ? el.lpRatio : 0.5, lx: el.lx || 0, ly: el.ly || 0 };
+      el.labels.push(newLbl);
+      el.label = el.labels[0].text;
+      commit();
+      renderCanvas();
+      emit2("panel");
       state.interaction = {
         k: "label",
         el,
+        labelIdx: el.labels.length - 1,
         startP: p,
-        origLx: el.lx || 0,
-        origLy: el.ly || 0
+        origPos: newLbl.pos,
+        origLx: newLbl.lx,
+        origLy: newLbl.ly
+      };
+      return;
+    }
+    if (k === "label") {
+      const labelIdx = hd.dataset.i != null ? +hd.dataset.i : 0;
+      const now = Date.now();
+      const lblKey = `label_${el.id}_${labelIdx}`;
+      if (state.lastClick && state.lastClick.id === lblKey && now - state.lastClick.t < 380) {
+        state.lastClick = null;
+        openInlineEditor(el);
+        return;
+      }
+      state.lastClick = { id: lblKey, t: now };
+      const allLabels = el.labels && el.labels.length > 0 ? el.labels : [{ text: el.label || "", pos: el.lpRatio || 0.5 }];
+      const targetLbl = allLabels[labelIdx] || allLabels[0] || {};
+      state.interaction = {
+        k: "label",
+        el,
+        labelIdx,
+        startP: p,
+        origPos: targetLbl.pos != null ? targetLbl.pos : el.lpRatio != null ? el.lpRatio : 0.5,
+        origLx: targetLbl.lx != null ? targetLbl.lx : el.lx || 0,
+        origLy: targetLbl.ly != null ? targetLbl.ly : el.ly || 0
       };
       return;
     }
@@ -5764,6 +6021,13 @@
         setTool(toolDef.tool);
         renderCommonTools();
       });
+      if (toolDef.tool === "text") {
+        btn.draggable = true;
+        btn.addEventListener("dragstart", (e) => {
+          e.dataTransfer.setData("application/diagram-tool", "text");
+          e.dataTransfer.setData("text/plain", "text");
+        });
+      }
       container.appendChild(btn);
     });
   }
@@ -6099,61 +6363,49 @@
     const popover = document.createElement("div");
     popover.className = "theme-color-popover";
     popover.style.display = "none";
-    const sections = [
-      {
-        title: "Theme Palette",
-        items: themeColors.filter((t) => t.group === "Theme Palette")
-      },
-      {
-        title: "Defaults",
-        items: [
-          ...isFill ? [{ c: "none", name: "None (Transparent)", group: "Defaults" }] : [],
-          ...themeColors.filter((t) => t.group === "Defaults")
-        ]
-      },
-      {
-        title: "Light Tints",
-        items: themeColors.filter((t) => t.group === "Light Tints")
-      },
-      {
-        title: "Dark Tints",
-        items: themeColors.filter((t) => t.group === "Dark Tints")
-      }
-    ];
+    let activeTab = "solid";
+    if (value && value !== "none") {
+      const nv = norm(value);
+      if (nv.a < 0.15) activeTab = "light";
+      else if (nv.a < 0.85) activeTab = "dark";
+    }
     const statusBar = document.createElement("div");
     statusBar.className = "theme-color-status-bar";
     statusBar.textContent = `${matched.name} ${matched.c !== "none" ? `(${matched.c.startsWith("rgba") ? "Tint" : matched.c.toUpperCase()})` : ""}`;
     const setStatus = (name, val) => {
       statusBar.textContent = `${name} ${val && val !== "none" ? `(${val.startsWith("rgba") ? "Tint" : val.toUpperCase()})` : ""}`;
     };
-    sections.forEach((sec) => {
-      if (!sec.items.length) return;
-      const secEl = document.createElement("div");
-      secEl.className = "theme-color-section";
-      const secTitle = document.createElement("div");
-      secTitle.className = "theme-color-sec-title";
-      secTitle.textContent = sec.title;
-      secEl.appendChild(secTitle);
-      const grid = document.createElement("div");
-      grid.className = "theme-color-swatches-grid";
-      sec.items.forEach((item) => {
+    const tabBar = document.createElement("div");
+    tabBar.className = "theme-color-tab-bar";
+    const tabs = [
+      { id: "solid", label: "Solid" },
+      { id: "light", label: "Light Tint" },
+      { id: "dark", label: "Dark Tint" }
+    ];
+    const gridContainer = document.createElement("div");
+    gridContainer.className = "theme-color-swatches-grid";
+    const renderSwatchesGrid = (tabId) => {
+      gridContainer.innerHTML = "";
+      const items = paletteList.map((item) => {
+        if (tabId === "light") {
+          return { c: css(item.c, 0.08), name: `Light Tint (${item.name})` };
+        } else if (tabId === "dark") {
+          return { c: css(item.c, 0.22), name: `Dark Tint (${item.name})` };
+        } else {
+          return { c: item.c, name: item.name };
+        }
+      });
+      items.forEach((item) => {
         const sBtn = document.createElement("button");
         sBtn.type = "button";
         sBtn.className = "theme-color-swatch-btn";
         sBtn.title = `${item.name} (${item.c})`;
-        const isNone = item.c === "none";
-        const isSelected = isNone ? value === "none" : value !== "none" && (String(value).toLowerCase() === item.c.toLowerCase() || norm(value).h.toLowerCase() === norm(item.c).h.toLowerCase() && Math.abs(norm(value).a - norm(item.c).a) < 0.03);
-        if (isNone) {
-          sBtn.classList.add("is-none");
-        } else {
-          sBtn.style.backgroundColor = item.c;
-          const n = norm(item.c);
-          const isDark = (n.h === "#000000" || n.h === "#0f172a" || n.h === "#1d4ed8") && n.a > 0.5;
-          sBtn.classList.add(isDark ? "dot-light" : "dot-dark");
-        }
-        if (isSelected) {
-          sBtn.classList.add("is-selected");
-        }
+        const isSelected = value !== "none" && (String(value).toLowerCase() === item.c.toLowerCase() || norm(value).h.toLowerCase() === norm(item.c).h.toLowerCase() && Math.abs(norm(value).a - norm(item.c).a) < 0.03);
+        sBtn.style.backgroundColor = item.c;
+        const n = norm(item.c);
+        const isDark = (n.h === "#000000" || n.h === "#0f172a" || n.h === "#1d4ed8" || n.h === "#2563eb" || n.h === "#78350f") && n.a > 0.5;
+        sBtn.classList.add(isDark ? "dot-light" : "dot-dark");
+        if (isSelected) sBtn.classList.add("is-selected");
         sBtn.addEventListener("mouseenter", () => setStatus(item.name, item.c));
         sBtn.addEventListener("mouseleave", () => setStatus(matched.name, matched.c));
         sBtn.addEventListener("click", (e) => {
@@ -6161,27 +6413,88 @@
           popover.style.display = "none";
           onChange(item.c);
         });
-        grid.appendChild(sBtn);
+        gridContainer.appendChild(sBtn);
       });
-      secEl.appendChild(grid);
-      popover.appendChild(secEl);
+    };
+    tabs.forEach((t) => {
+      const tabBtn = document.createElement("button");
+      tabBtn.type = "button";
+      tabBtn.dataset.tab = t.id;
+      tabBtn.className = "theme-color-tab" + (t.id === activeTab ? " is-active" : "");
+      tabBtn.textContent = t.label;
+      tabBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        tabBar.querySelectorAll(".theme-color-tab").forEach((b) => b.classList.remove("is-active"));
+        tabBtn.classList.add("is-active");
+        activeTab = t.id;
+        renderSwatchesGrid(activeTab);
+      });
+      tabBar.appendChild(tabBtn);
     });
+    renderSwatchesGrid(activeTab);
+    const defaultsRow = document.createElement("div");
+    defaultsRow.className = "theme-color-defaults-row";
+    const defLabel = document.createElement("span");
+    defLabel.className = "theme-color-defaults-label";
+    defLabel.textContent = "Default:";
+    defaultsRow.appendChild(defLabel);
+    const defItems = [
+      ...isFill ? [{ c: "none", name: "None (Transparent)" }] : [],
+      { c: "#000000", name: "Black" },
+      { c: "#ffffff", name: "White" }
+    ];
+    defItems.forEach((item) => {
+      const sBtn = document.createElement("button");
+      sBtn.type = "button";
+      sBtn.className = "theme-color-swatch-btn";
+      sBtn.title = `${item.name} (${item.c})`;
+      const isNone = item.c === "none";
+      const isSelected = isNone ? value === "none" : value !== "none" && (String(value).toLowerCase() === item.c.toLowerCase() || norm(value).h.toLowerCase() === norm(item.c).h.toLowerCase() && Math.abs(norm(value).a - norm(item.c).a) < 0.03);
+      if (isNone) {
+        sBtn.classList.add("is-none");
+      } else {
+        sBtn.style.backgroundColor = item.c;
+        const isDark = item.c === "#000000";
+        sBtn.classList.add(isDark ? "dot-light" : "dot-dark");
+      }
+      if (isSelected) sBtn.classList.add("is-selected");
+      sBtn.addEventListener("mouseenter", () => setStatus(item.name, item.c));
+      sBtn.addEventListener("mouseleave", () => setStatus(matched.name, matched.c));
+      sBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        popover.style.display = "none";
+        onChange(item.c);
+      });
+      defaultsRow.appendChild(sBtn);
+    });
+    popover.appendChild(tabBar);
+    popover.appendChild(gridContainer);
+    popover.appendChild(defaultsRow);
     popover.appendChild(statusBar);
     pickerBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       const isOpen = popover.style.display === "block";
       document.querySelectorAll(".theme-color-popover").forEach((p) => p.style.display = "none");
+      document.querySelectorAll(".theme-color-control-wrapper").forEach((w) => w.classList.remove("is-open"));
+      document.querySelectorAll(".prop-row").forEach((r) => r.classList.remove("has-open-popover"));
+      document.querySelectorAll(".prop-card").forEach((c) => c.classList.remove("has-open-popover"));
       if (isOpen) {
         popover.style.display = "none";
+        container.classList.remove("is-open");
+        const propRow = container.closest(".prop-row");
+        if (propRow) propRow.classList.remove("has-open-popover");
+        const propCard = container.closest(".prop-card");
+        if (propCard) propCard.classList.remove("has-open-popover");
       } else {
         const rect = pickerBtn.getBoundingClientRect();
         const sidebar = document.getElementById("sidebar-properties") || document.body;
         const sidebarRect = sidebar && sidebar.getBoundingClientRect ? sidebar.getBoundingClientRect() : { left: 0, right: window.innerWidth, top: 0, bottom: window.innerHeight };
-        const parentScroll = document.getElementById("properties-content") || sidebar;
+        const parentScroll = sidebar;
         const parentRect = parentScroll && parentScroll.getBoundingClientRect ? parentScroll.getBoundingClientRect() : sidebarRect;
         const spaceBelow = parentRect.bottom - rect.bottom;
         const spaceAbove = rect.top - parentRect.top;
-        if (spaceBelow < 280 && spaceAbove > spaceBelow) {
+        const popoverHeight = 190;
+        if (spaceBelow < popoverHeight + 10 && spaceAbove > spaceBelow) {
           popover.classList.add("open-up");
         } else {
           popover.classList.remove("open-up");
@@ -6201,7 +6514,12 @@
           popover.style.right = "auto";
         }
         popover.style.display = "block";
-        if (typeof pickerBtn.scrollIntoView === "function") {
+        container.classList.add("is-open");
+        const propRow = container.closest(".prop-row");
+        if (propRow) propRow.classList.add("has-open-popover");
+        const propCard = container.closest(".prop-card");
+        if (propCard) propCard.classList.add("has-open-popover");
+        if (typeof pickerBtn.scrollIntoView === "function" && spaceBelow < popoverHeight + 10) {
           pickerBtn.scrollIntoView({ block: "nearest", behavior: "smooth" });
         }
       }
@@ -6209,6 +6527,11 @@
     const closeListener = (e) => {
       if (!container.contains(e.target)) {
         popover.style.display = "none";
+        container.classList.remove("is-open");
+        const propRow = container.closest(".prop-row");
+        if (propRow) propRow.classList.remove("has-open-popover");
+        const propCard = container.closest(".prop-card");
+        if (propCard) propCard.classList.remove("has-open-popover");
       }
     };
     document.addEventListener("pointerdown", closeListener);
@@ -6218,7 +6541,8 @@
   }
   function buildColorControl(label, prop) {
     const selected = getSelectedElements()[0];
-    const val = selected ? selected[prop] || (prop === "fill" ? "none" : "#1d4ed8") : "#1d4ed8";
+    const defaultVal = prop === "fill" ? "none" : prop === "tc" ? getActiveTheme().ink || "#0f172a" : "#1d4ed8";
+    const val = selected ? selected[prop] || defaultVal : defaultVal;
     const picker = buildThemeColorPicker({
       label,
       value: val,
@@ -6548,11 +6872,13 @@
     `;
       container.appendChild(header2);
       const actBar2 = document.createElement("div");
-      actBar2.className = "prop-action-grid-3";
+      actBar2.className = "prop-action-grid";
       actBar2.innerHTML = `
       <button class="btn" id="l-rev" title="Reverse direction and arrowheads">\u21C4 Reverse</button>
       <button class="btn" id="l-dup" title="Duplicate line">Duplicate</button>
-      <button class="btn btn-danger-soft" id="l-del" title="Delete line">Delete</button>
+      <button class="btn" id="l-front" title="Bring line to front">Front</button>
+      <button class="btn" id="l-back" title="Send line to back">Back</button>
+      <button class="btn btn-danger-soft" id="l-del" style="grid-column: span 2;" title="Delete line">Delete</button>
     `;
       actBar2.querySelector("#l-rev").addEventListener("click", () => {
         [el.a, el.b] = [el.b, el.a];
@@ -6565,6 +6891,8 @@
         renderPropertiesPanel();
       });
       actBar2.querySelector("#l-dup").addEventListener("click", duplicateSelected);
+      actBar2.querySelector("#l-front").addEventListener("click", () => changeZOrder("front"));
+      actBar2.querySelector("#l-back").addEventListener("click", () => changeZOrder("back"));
       actBar2.querySelector("#l-del").addEventListener("click", deleteSelected);
       container.appendChild(actBar2);
       const routeCard = document.createElement("div");
@@ -7193,22 +7521,30 @@
   `;
     container.appendChild(header);
     const actBar = document.createElement("div");
-    actBar.className = "prop-action-bar";
+    actBar.className = "prop-action-grid";
     actBar.innerHTML = `
     <button class="btn" id="o-dup">Duplicate</button>
+    <button class="btn" id="o-front">Front</button>
+    <button class="btn" id="o-back">Back</button>
     <button class="btn btn-danger-soft" id="o-del">Delete</button>
   `;
     actBar.querySelector("#o-dup").addEventListener("click", duplicateSelected);
+    actBar.querySelector("#o-front").addEventListener("click", () => changeZOrder(true));
+    actBar.querySelector("#o-back").addEventListener("click", () => changeZOrder(false));
     actBar.querySelector("#o-del").addEventListener("click", deleteSelected);
     container.appendChild(actBar);
     if (el.t === "text") {
+      const textCard = document.createElement("div");
+      textCard.className = "prop-card";
+      textCard.innerHTML = `<div class="prop-card-title">Typography & Style</div>`;
       const editBtn = document.createElement("button");
       editBtn.className = "btn";
       editBtn.style.width = "100%";
       editBtn.textContent = "Edit Text Content";
+      editBtn.title = "Double-click text on canvas to edit inline";
       editBtn.addEventListener("click", () => openInlineEditor(el));
-      container.appendChild(editBtn);
-      container.appendChild(buildColorControl("Color", "tc"));
+      textCard.appendChild(editBtn);
+      textCard.appendChild(buildColorControl("Color", "tc"));
       const fsInput = document.createElement("input");
       fsInput.type = "number";
       fsInput.className = "prop-input";
@@ -7217,7 +7553,7 @@
       fsInput.value = String(el.fs || 13);
       fsInput.addEventListener("input", (e) => setProp("fs", +e.target.value));
       fsInput.addEventListener("change", () => commit());
-      container.appendChild(buildRow("Size", fsInput));
+      textCard.appendChild(buildRow("Size", fsInput));
       const alignSelect = document.createElement("select");
       alignSelect.className = "prop-select";
       [["start", "Left"], ["middle", "Center"], ["end", "Right"]].forEach(([val, label]) => {
@@ -7228,13 +7564,14 @@
         alignSelect.appendChild(opt);
       });
       alignSelect.addEventListener("change", (e) => setProp("anchor", e.target.value, true));
-      container.appendChild(buildRow("Align", alignSelect));
-      container.appendChild(buildFontSelect("Font", el.font, (val) => {
+      textCard.appendChild(buildRow("Align", alignSelect));
+      textCard.appendChild(buildFontSelect("Font", el.font, (val) => {
         el.font = val || void 0;
         commit();
         renderCanvas();
         renderPropertiesPanel();
       }));
+      container.appendChild(textCard);
     } else if (el.t === "legend") {
       const legCard = document.createElement("div");
       legCard.className = "prop-card";
@@ -8239,7 +8576,12 @@
         return;
       }
       if (key === "[" || key === "]") {
-        changeZOrder(key === "]");
+        e.preventDefault();
+        if (isCtrlOrMeta) {
+          changeZOrder(key === "]" ? "front" : "back");
+        } else {
+          changeZOrder(key === "]" ? "forward" : "backward");
+        }
         return;
       }
       if (!isCtrlOrMeta) {

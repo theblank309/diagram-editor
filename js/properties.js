@@ -362,27 +362,13 @@ function buildThemeColorPicker({ label, value, onChange, isFill = false, compact
   popover.className = 'theme-color-popover';
   popover.style.display = 'none';
 
-  const sections = [
-    {
-      title: 'Theme Palette',
-      items: themeColors.filter(t => t.group === 'Theme Palette')
-    },
-    {
-      title: 'Defaults',
-      items: [
-        ...(isFill ? [{ c: 'none', name: 'None (Transparent)', group: 'Defaults' }] : []),
-        ...themeColors.filter(t => t.group === 'Defaults')
-      ]
-    },
-    {
-      title: 'Light Tints',
-      items: themeColors.filter(t => t.group === 'Light Tints')
-    },
-    {
-      title: 'Dark Tints',
-      items: themeColors.filter(t => t.group === 'Dark Tints')
-    }
-  ];
+  // Determine initial active tab based on current color value
+  let activeTab = 'solid';
+  if (value && value !== 'none') {
+    const nv = norm(value);
+    if (nv.a < 0.15) activeTab = 'light';
+    else if (nv.a < 0.85) activeTab = 'dark';
+  }
 
   // Status Bar Preview
   const statusBar = document.createElement('div');
@@ -393,82 +379,163 @@ function buildThemeColorPicker({ label, value, onChange, isFill = false, compact
     statusBar.textContent = `${name} ${val && val !== 'none' ? `(${val.startsWith('rgba') ? 'Tint' : val.toUpperCase()})` : ''}`;
   };
 
-  sections.forEach(sec => {
-    if (!sec.items.length) return;
-    const secEl = document.createElement('div');
-    secEl.className = 'theme-color-section';
+  // 1. Segmented Tab Bar at the top: [ Solid ] [ Light Tint ] [ Dark Tint ]
+  const tabBar = document.createElement('div');
+  tabBar.className = 'theme-color-tab-bar';
 
-    const secTitle = document.createElement('div');
-    secTitle.className = 'theme-color-sec-title';
-    secTitle.textContent = sec.title;
-    secEl.appendChild(secTitle);
+  const tabs = [
+    { id: 'solid', label: 'Solid' },
+    { id: 'light', label: 'Light Tint' },
+    { id: 'dark', label: 'Dark Tint' }
+  ];
 
-    const grid = document.createElement('div');
-    grid.className = 'theme-color-swatches-grid';
+  // 2. Swatches Grid Container (Clean 5-column grid)
+  const gridContainer = document.createElement('div');
+  gridContainer.className = 'theme-color-swatches-grid';
 
-    sec.items.forEach(item => {
+  const renderSwatchesGrid = (tabId) => {
+    gridContainer.innerHTML = '';
+    const items = paletteList.map(item => {
+      if (tabId === 'light') {
+        return { c: css(item.c, 0.08), name: `Light Tint (${item.name})` };
+      } else if (tabId === 'dark') {
+        return { c: css(item.c, 0.22), name: `Dark Tint (${item.name})` };
+      } else {
+        return { c: item.c, name: item.name };
+      }
+    });
+
+    items.forEach(item => {
       const sBtn = document.createElement('button');
       sBtn.type = 'button';
       sBtn.className = 'theme-color-swatch-btn';
       sBtn.title = `${item.name} (${item.c})`;
 
-      const isNone = item.c === 'none';
-      const isSelected = isNone ? (value === 'none') : (
-        value !== 'none' && (
-          String(value).toLowerCase() === item.c.toLowerCase() ||
-          (norm(value).h.toLowerCase() === norm(item.c).h.toLowerCase() && Math.abs(norm(value).a - norm(item.c).a) < 0.03)
-        )
+      const isSelected = value !== 'none' && (
+        String(value).toLowerCase() === item.c.toLowerCase() ||
+        (norm(value).h.toLowerCase() === norm(item.c).h.toLowerCase() && Math.abs(norm(value).a - norm(item.c).a) < 0.03)
       );
 
-      if (isNone) {
-        sBtn.classList.add('is-none');
-      } else {
-        sBtn.style.backgroundColor = item.c;
-        const n = norm(item.c);
-        const isDark = (n.h === '#000000' || n.h === '#0f172a' || n.h === '#1d4ed8') && n.a > 0.5;
-        sBtn.classList.add(isDark ? 'dot-light' : 'dot-dark');
-      }
+      sBtn.style.backgroundColor = item.c;
+      const n = norm(item.c);
+      const isDark = (n.h === '#000000' || n.h === '#0f172a' || n.h === '#1d4ed8' || n.h === '#2563eb' || n.h === '#78350f') && n.a > 0.5;
+      sBtn.classList.add(isDark ? 'dot-light' : 'dot-dark');
 
-      if (isSelected) {
-        sBtn.classList.add('is-selected');
-      }
+      if (isSelected) sBtn.classList.add('is-selected');
 
       sBtn.addEventListener('mouseenter', () => setStatus(item.name, item.c));
       sBtn.addEventListener('mouseleave', () => setStatus(matched.name, matched.c));
-
       sBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         popover.style.display = 'none';
         onChange(item.c);
       });
 
-      grid.appendChild(sBtn);
+      gridContainer.appendChild(sBtn);
     });
+  };
 
-    secEl.appendChild(grid);
-    popover.appendChild(secEl);
+  tabs.forEach(t => {
+    const tabBtn = document.createElement('button');
+    tabBtn.type = 'button';
+    tabBtn.dataset.tab = t.id;
+    tabBtn.className = 'theme-color-tab' + (t.id === activeTab ? ' is-active' : '');
+    tabBtn.textContent = t.label;
+    tabBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      tabBar.querySelectorAll('.theme-color-tab').forEach(b => b.classList.remove('is-active'));
+      tabBtn.classList.add('is-active');
+      activeTab = t.id;
+      renderSwatchesGrid(activeTab);
+    });
+    tabBar.appendChild(tabBtn);
   });
 
+  renderSwatchesGrid(activeTab);
+
+  // 3. Defaults Row (Always visible across all tabs: Black, White, None)
+  const defaultsRow = document.createElement('div');
+  defaultsRow.className = 'theme-color-defaults-row';
+
+  const defLabel = document.createElement('span');
+  defLabel.className = 'theme-color-defaults-label';
+  defLabel.textContent = 'Default:';
+  defaultsRow.appendChild(defLabel);
+
+  const defItems = [
+    ...(isFill ? [{ c: 'none', name: 'None (Transparent)' }] : []),
+    { c: '#000000', name: 'Black' },
+    { c: '#ffffff', name: 'White' }
+  ];
+
+  defItems.forEach(item => {
+    const sBtn = document.createElement('button');
+    sBtn.type = 'button';
+    sBtn.className = 'theme-color-swatch-btn';
+    sBtn.title = `${item.name} (${item.c})`;
+
+    const isNone = item.c === 'none';
+    const isSelected = isNone ? (value === 'none') : (
+      value !== 'none' && (
+        String(value).toLowerCase() === item.c.toLowerCase() ||
+        (norm(value).h.toLowerCase() === norm(item.c).h.toLowerCase() && Math.abs(norm(value).a - norm(item.c).a) < 0.03)
+      )
+    );
+
+    if (isNone) {
+      sBtn.classList.add('is-none');
+    } else {
+      sBtn.style.backgroundColor = item.c;
+      const isDark = item.c === '#000000';
+      sBtn.classList.add(isDark ? 'dot-light' : 'dot-dark');
+    }
+
+    if (isSelected) sBtn.classList.add('is-selected');
+
+    sBtn.addEventListener('mouseenter', () => setStatus(item.name, item.c));
+    sBtn.addEventListener('mouseleave', () => setStatus(matched.name, matched.c));
+    sBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      popover.style.display = 'none';
+      onChange(item.c);
+    });
+
+    defaultsRow.appendChild(sBtn);
+  });
+
+  popover.appendChild(tabBar);
+  popover.appendChild(gridContainer);
+  popover.appendChild(defaultsRow);
   popover.appendChild(statusBar);
 
   pickerBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     const isOpen = popover.style.display === 'block';
     document.querySelectorAll('.theme-color-popover').forEach(p => p.style.display = 'none');
+    document.querySelectorAll('.theme-color-control-wrapper').forEach(w => w.classList.remove('is-open'));
+    document.querySelectorAll('.prop-row').forEach(r => r.classList.remove('has-open-popover'));
+    document.querySelectorAll('.prop-card').forEach(c => c.classList.remove('has-open-popover'));
+
     if (isOpen) {
       popover.style.display = 'none';
+      container.classList.remove('is-open');
+      const propRow = container.closest('.prop-row');
+      if (propRow) propRow.classList.remove('has-open-popover');
+      const propCard = container.closest('.prop-card');
+      if (propCard) propCard.classList.remove('has-open-popover');
     } else {
       const rect = pickerBtn.getBoundingClientRect();
       const sidebar = document.getElementById('sidebar-properties') || document.body;
       const sidebarRect = sidebar && sidebar.getBoundingClientRect ? sidebar.getBoundingClientRect() : { left: 0, right: window.innerWidth, top: 0, bottom: window.innerHeight };
-      const parentScroll = document.getElementById('properties-content') || sidebar;
+      const parentScroll = sidebar;
       const parentRect = parentScroll && parentScroll.getBoundingClientRect ? parentScroll.getBoundingClientRect() : sidebarRect;
 
-      // Vertical auto-flip
+      // Vertical auto-flip: popover is ~186px high
       const spaceBelow = parentRect.bottom - rect.bottom;
       const spaceAbove = rect.top - parentRect.top;
+      const popoverHeight = 190;
 
-      if (spaceBelow < 280 && spaceAbove > spaceBelow) {
+      if (spaceBelow < (popoverHeight + 10) && spaceAbove > spaceBelow) {
         popover.classList.add('open-up');
       } else {
         popover.classList.remove('open-up');
@@ -495,7 +562,13 @@ function buildThemeColorPicker({ label, value, onChange, isFill = false, compact
       }
 
       popover.style.display = 'block';
-      if (typeof pickerBtn.scrollIntoView === 'function') {
+      container.classList.add('is-open');
+      const propRow = container.closest('.prop-row');
+      if (propRow) propRow.classList.add('has-open-popover');
+      const propCard = container.closest('.prop-card');
+      if (propCard) propCard.classList.add('has-open-popover');
+
+      if (typeof pickerBtn.scrollIntoView === 'function' && spaceBelow < (popoverHeight + 10)) {
         pickerBtn.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       }
     }
@@ -504,6 +577,11 @@ function buildThemeColorPicker({ label, value, onChange, isFill = false, compact
   const closeListener = (e) => {
     if (!container.contains(e.target)) {
       popover.style.display = 'none';
+      container.classList.remove('is-open');
+      const propRow = container.closest('.prop-row');
+      if (propRow) propRow.classList.remove('has-open-popover');
+      const propCard = container.closest('.prop-card');
+      if (propCard) propCard.classList.remove('has-open-popover');
     }
   };
   document.addEventListener('pointerdown', closeListener);
@@ -520,7 +598,8 @@ function buildThemeColorPicker({ label, value, onChange, isFill = false, compact
  */
 function buildColorControl(label, prop) {
   const selected = getSelectedElements()[0];
-  const val = selected ? selected[prop] || (prop === 'fill' ? 'none' : '#1d4ed8') : '#1d4ed8';
+  const defaultVal = prop === 'fill' ? 'none' : (prop === 'tc' ? (getActiveTheme().ink || '#0f172a') : '#1d4ed8');
+  const val = selected ? (selected[prop] || defaultVal) : defaultVal;
 
   const picker = buildThemeColorPicker({
     label,
@@ -929,11 +1008,13 @@ export function renderPropertiesPanel() {
     container.appendChild(header);
 
     const actBar = document.createElement('div');
-    actBar.className = 'prop-action-grid-3';
+    actBar.className = 'prop-action-grid';
     actBar.innerHTML = `
       <button class="btn" id="l-rev" title="Reverse direction and arrowheads">⇄ Reverse</button>
       <button class="btn" id="l-dup" title="Duplicate line">Duplicate</button>
-      <button class="btn btn-danger-soft" id="l-del" title="Delete line">Delete</button>
+      <button class="btn" id="l-front" title="Bring line to front">Front</button>
+      <button class="btn" id="l-back" title="Send line to back">Back</button>
+      <button class="btn btn-danger-soft" id="l-del" style="grid-column: span 2;" title="Delete line">Delete</button>
     `;
     actBar.querySelector('#l-rev').addEventListener('click', () => {
       [el.a, el.b] = [el.b, el.a];
@@ -946,6 +1027,8 @@ export function renderPropertiesPanel() {
       renderPropertiesPanel();
     });
     actBar.querySelector('#l-dup').addEventListener('click', duplicateSelected);
+    actBar.querySelector('#l-front').addEventListener('click', () => changeZOrder('front'));
+    actBar.querySelector('#l-back').addEventListener('click', () => changeZOrder('back'));
     actBar.querySelector('#l-del').addEventListener('click', deleteSelected);
     container.appendChild(actBar);
 
@@ -1699,24 +1782,33 @@ export function renderPropertiesPanel() {
   container.appendChild(header);
 
   const actBar = document.createElement('div');
-  actBar.className = 'prop-action-bar';
+  actBar.className = 'prop-action-grid';
   actBar.innerHTML = `
     <button class="btn" id="o-dup">Duplicate</button>
+    <button class="btn" id="o-front">Front</button>
+    <button class="btn" id="o-back">Back</button>
     <button class="btn btn-danger-soft" id="o-del">Delete</button>
   `;
   actBar.querySelector('#o-dup').addEventListener('click', duplicateSelected);
+  actBar.querySelector('#o-front').addEventListener('click', () => changeZOrder(true));
+  actBar.querySelector('#o-back').addEventListener('click', () => changeZOrder(false));
   actBar.querySelector('#o-del').addEventListener('click', deleteSelected);
   container.appendChild(actBar);
 
   if (el.t === 'text') {
+    const textCard = document.createElement('div');
+    textCard.className = 'prop-card';
+    textCard.innerHTML = `<div class="prop-card-title">Typography & Style</div>`;
+
     const editBtn = document.createElement('button');
     editBtn.className = 'btn';
     editBtn.style.width = '100%';
     editBtn.textContent = 'Edit Text Content';
+    editBtn.title = 'Double-click text on canvas to edit inline';
     editBtn.addEventListener('click', () => openInlineEditor(el));
-    container.appendChild(editBtn);
+    textCard.appendChild(editBtn);
 
-    container.appendChild(buildColorControl('Color', 'tc'));
+    textCard.appendChild(buildColorControl('Color', 'tc'));
 
     const fsInput = document.createElement('input');
     fsInput.type = 'number';
@@ -1726,7 +1818,7 @@ export function renderPropertiesPanel() {
     fsInput.value = String(el.fs || 13);
     fsInput.addEventListener('input', e => setProp('fs', +e.target.value));
     fsInput.addEventListener('change', () => commit());
-    container.appendChild(buildRow('Size', fsInput));
+    textCard.appendChild(buildRow('Size', fsInput));
 
     const alignSelect = document.createElement('select');
     alignSelect.className = 'prop-select';
@@ -1738,13 +1830,15 @@ export function renderPropertiesPanel() {
       alignSelect.appendChild(opt);
     });
     alignSelect.addEventListener('change', e => setProp('anchor', e.target.value, true));
-    container.appendChild(buildRow('Align', alignSelect));
-    container.appendChild(buildFontSelect('Font', el.font, val => {
+    textCard.appendChild(buildRow('Align', alignSelect));
+    textCard.appendChild(buildFontSelect('Font', el.font, val => {
       el.font = val || undefined;
       commit();
       renderCanvas();
       renderPropertiesPanel();
     }));
+
+    container.appendChild(textCard);
   } else if (el.t === 'legend') {
     const legCard = document.createElement('div');
     legCard.className = 'prop-card';
