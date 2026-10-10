@@ -494,11 +494,7 @@ export function route(e, get) {
     }
   }
 
-  // Line does not stop or start on outer edge boundary, but slightly inside the edge
-  if (A) s = insetPointTowardsCenter(s, A, 3.5);
-  if (B) t = insetPointTowardsCenter(t, B, 3.5);
-
-  // Synchronize endpoints in e.p so they stay locked to attached component ports
+  // Synchronize endpoints in e.p so they stay locked to attached component ports at the edge
   if (A) P[0] = s;
   if (B) P[n - 1] = t;
 

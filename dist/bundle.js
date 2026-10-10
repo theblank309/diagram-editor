@@ -889,18 +889,6 @@
       }
     }
   }
-  function insetPointTowardsCenter(pt, el, inset = 3.5) {
-    if (!el || !pt || el.t === "life" || el.shape === "zone") return pt;
-    const c = cen(G(el));
-    const dx = c[0] - pt[0];
-    const dy = c[1] - pt[1];
-    const dist = Math.hypot(dx, dy);
-    if (dist <= inset || dist === 0) return pt;
-    return [
-      Math.round((pt[0] + dx / dist * inset) * 10) / 10,
-      Math.round((pt[1] + dy / dist * inset) * 10) / 10
-    ];
-  }
   function route(e, get) {
     const P = e.p || [[0, 0], [100, 100]];
     const n = P.length;
@@ -946,8 +934,6 @@
         t = P[n - 1];
       }
     }
-    if (A) s = insetPointTowardsCenter(s, A, 3.5);
-    if (B2) t = insetPointTowardsCenter(t, B2, 3.5);
     if (A) P[0] = s;
     if (B2) P[n - 1] = t;
     let routeType = e.route || "elbow";
@@ -6145,9 +6131,16 @@
     const btnCollapse = topNav.querySelector("#btn-collapse-props");
     if (btnCollapse) {
       btnCollapse.addEventListener("click", () => {
-        const propsSidebar = document.getElementById("sidebar-properties");
-        if (propsSidebar) {
-          propsSidebar.classList.add("collapsed");
+        if (typeof window.setPropsCollapsed === "function") {
+          window.setPropsCollapsed(true);
+        } else {
+          const propsSidebar = document.getElementById("sidebar-properties");
+          if (propsSidebar) {
+            propsSidebar.classList.add("collapsed");
+          }
+          document.body.classList.add("props-collapsed");
+          const btnExp = document.getElementById("btn-expand-props");
+          if (btnExp) btnExp.style.display = "inline-flex";
           localStorage.setItem("diagram_props_collapsed", "1");
         }
       });
@@ -7931,18 +7924,30 @@
       });
     }
   }
-  function bindCollapsibleProperties() {
+  function setPropsCollapsed(collapse) {
     const propsSidebar = document.getElementById("sidebar-properties");
     const btnExpand = document.getElementById("btn-expand-props");
-    function setPropsCollapsed(collapse) {
-      if (!propsSidebar) return;
+    const workspace = document.getElementById("workspace");
+    if (propsSidebar) {
       propsSidebar.classList.toggle("collapsed", collapse);
-      if (btnExpand) btnExpand.style.display = collapse ? "flex" : "none";
-      localStorage.setItem("diagram_props_collapsed", collapse ? "1" : "0");
-      setTimeout(() => {
-        renderCanvas();
-      }, 240);
     }
+    document.body.classList.toggle("props-collapsed", collapse);
+    if (workspace) {
+      workspace.classList.toggle("props-collapsed", collapse);
+    }
+    if (btnExpand) {
+      btnExpand.style.display = collapse ? "inline-flex" : "none";
+    }
+    localStorage.setItem("diagram_props_collapsed", collapse ? "1" : "0");
+    setTimeout(() => {
+      renderCanvas();
+    }, 240);
+  }
+  if (typeof window !== "undefined") {
+    window.setPropsCollapsed = setPropsCollapsed;
+  }
+  function bindCollapsibleProperties() {
+    const btnExpand = document.getElementById("btn-expand-props");
     if (btnExpand) {
       btnExpand.addEventListener("click", () => setPropsCollapsed(false));
     }

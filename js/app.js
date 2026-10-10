@@ -254,21 +254,37 @@ function bindModeToggle() {
 }
 
 /**
+ * Set and sync right properties sidebar collapsed state
+ */
+export function setPropsCollapsed(collapse) {
+  const propsSidebar = document.getElementById('sidebar-properties');
+  const btnExpand = document.getElementById('btn-expand-props');
+  const workspace = document.getElementById('workspace');
+
+  if (propsSidebar) {
+    propsSidebar.classList.toggle('collapsed', collapse);
+  }
+  document.body.classList.toggle('props-collapsed', collapse);
+  if (workspace) {
+    workspace.classList.toggle('props-collapsed', collapse);
+  }
+  if (btnExpand) {
+    btnExpand.style.display = collapse ? 'inline-flex' : 'none';
+  }
+  localStorage.setItem('diagram_props_collapsed', collapse ? '1' : '0');
+  setTimeout(() => {
+    renderCanvas();
+  }, 240);
+}
+if (typeof window !== 'undefined') {
+  window.setPropsCollapsed = setPropsCollapsed;
+}
+
+/**
  * Bind Collapsible Properties Inspector (Right Sidebar)
  */
 function bindCollapsibleProperties() {
-  const propsSidebar = document.getElementById('sidebar-properties');
   const btnExpand = document.getElementById('btn-expand-props');
-
-  function setPropsCollapsed(collapse) {
-    if (!propsSidebar) return;
-    propsSidebar.classList.toggle('collapsed', collapse);
-    if (btnExpand) btnExpand.style.display = collapse ? 'flex' : 'none';
-    localStorage.setItem('diagram_props_collapsed', collapse ? '1' : '0');
-    setTimeout(() => {
-      renderCanvas();
-    }, 240);
-  }
 
   if (btnExpand) {
     btnExpand.addEventListener('click', () => setPropsCollapsed(false));

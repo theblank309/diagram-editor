@@ -473,9 +473,16 @@ export function renderPropertiesPanel() {
   const btnCollapse = topNav.querySelector('#btn-collapse-props');
   if (btnCollapse) {
     btnCollapse.addEventListener('click', () => {
-      const propsSidebar = document.getElementById('sidebar-properties');
-      if (propsSidebar) {
-        propsSidebar.classList.add('collapsed');
+      if (typeof window.setPropsCollapsed === 'function') {
+        window.setPropsCollapsed(true);
+      } else {
+        const propsSidebar = document.getElementById('sidebar-properties');
+        if (propsSidebar) {
+          propsSidebar.classList.add('collapsed');
+        }
+        document.body.classList.add('props-collapsed');
+        const btnExp = document.getElementById('btn-expand-props');
+        if (btnExp) btnExp.style.display = 'inline-flex';
         localStorage.setItem('diagram_props_collapsed', '1');
       }
     });
