@@ -211,7 +211,7 @@ export function connectElements(id1, id2, options = {}) {
   const line = {
     t: 'line',
     id: 'e' + Date.now(),
-    route: options.route || 'elbow',
+    route: options.route || 'step',
     a: e1.id,
     b: e2.id,
     aPort,
@@ -836,7 +836,7 @@ function handleToolDraw(p) {
     const el = {
       t: 'line',
       id: 'e' + Date.now(),
-      route: 'elbow',
+      route: 'step',
       a: src ? src.id : null,
       b: null,
       aPort: srcPort,

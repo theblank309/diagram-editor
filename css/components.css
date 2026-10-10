@@ -595,7 +595,10 @@
   position: absolute;
   top: calc(100% + 4px);
   left: 0;
-  min-width: 170px;
+  min-width: 195px;
+  max-height: 290px;
+  overflow-y: auto;
+  scrollbar-width: thin;
   background: var(--panel-bg);
   border: 1px solid var(--panel-border);
   border-radius: var(--radius-md);
@@ -604,7 +607,24 @@
   z-index: 100;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
+}
+
+.theme-color-group-header {
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  padding: 5px 8px 2px 8px;
+  margin-top: 3px;
+  border-top: 1px solid var(--panel-border);
+}
+
+.theme-color-group-header:first-of-type {
+  border-top: none;
+  margin-top: 0;
+  padding-top: 2px;
 }
 
 .theme-color-popover-item {

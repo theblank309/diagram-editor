@@ -51,7 +51,7 @@ const L = (a, b, o = {}) => {
   return {
     t: 'line',
     id: nid(),
-    route: o.route || 'elbow',
+    route: o.route || 'step',
     a: isObjA ? a.id : null,
     b: isObjB ? b.id : null,
     p: o.p || [pA, pB],

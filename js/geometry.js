@@ -498,16 +498,10 @@ export function route(e, get) {
   if (A) P[0] = s;
   if (B) P[n - 1] = t;
 
-  // Streamlined 4 routing types: map any legacy 'poly' or 'arc' seamlessly
-  let routeType = e.route || 'elbow';
-  if (routeType === 'poly') {
-    // If the polyline has orthogonal segments, preserve as filleted elbow
-    const isOrthogonal = P.length > 2 && P.every((pt, i) => {
-      if (i === 0) return true;
-      const prev = P[i - 1];
-      return Math.abs(pt[0] - prev[0]) < 1 || Math.abs(pt[1] - prev[1]) < 1;
-    });
-    routeType = isOrthogonal ? 'elbow' : 'straight';
+  // Streamlined 3 routing types: 'step', 'straight', 'curve'
+  let routeType = e.route || 'step';
+  if (routeType === 'elbow' || routeType === 'poly') {
+    routeType = 'step';
   }
   if (routeType === 'arc') routeType = 'curve';
 
@@ -518,22 +512,11 @@ export function route(e, get) {
     const fullPts = [s, ...P.slice(1, -1), t];
     const lp = lpoly(fullPts, r);
 
-    if (routeType === 'elbow') {
+    if (routeType === 'step' || routeType === 'elbow') {
       const filleted = buildFilletedPath(fullPts, 8);
       return {
         pts: fullPts,
         d: filleted.d,
-        lp,
-        mh: fullPts[Math.floor(fullPts.length / 2)],
-        H: true
-      };
-    }
-
-    if (routeType === 'step') {
-      const d = fullPts.reduce((acc, pt, idx) => idx === 0 ? `M${pt[0]},${pt[1]}` : `${acc} L${pt[0]},${pt[1]}`, '');
-      return {
-        pts: fullPts,
-        d,
         lp,
         mh: fullPts[Math.floor(fullPts.length / 2)],
         H: true
@@ -615,13 +598,7 @@ export function route(e, get) {
   const rawPts = calculateOrthogonalPath(s, t, portA || 'right', portB || 'left', m, ra, rb);
   const lp = lpoly(rawPts, r);
 
-  // If sharp step requested
-  if (routeType === 'step') {
-    const d = rawPts.reduce((acc, pt, idx) => idx === 0 ? `M${pt[0]},${pt[1]}` : `${acc} L${pt[0]},${pt[1]}`, '');
-    return { pts: rawPts, d, lp, mh: rawPts[Math.floor(rawPts.length / 2)], H: portA === 'right' || portA === 'left' };
-  }
-
-  // Default 'elbow': Canonical smooth rounded fillets (radius 8px)
+  // Default 'step': Canonical orthogonal with clean rounded corner fillets (radius 8px)
   const filleted = buildFilletedPath(rawPts, 8);
   return {
     pts: filleted.pts,

@@ -14,8 +14,26 @@
   };
   var DEFAULT_COLOR_THEMES = Object.freeze([
     {
+      id: "modern-blue",
+      name: "Modern Blue (Default)",
+      primary: "#1d4ed8",
+      // Royal Blue
+      secondary: "#0284c7",
+      // Sky Blue
+      ink: "#0f172a",
+      // Deep Slate Ink
+      mu: "#64748b",
+      // Slate Muted
+      bg: "#f8fafc",
+      // Slate Canvas BG
+      accent: "#1d4ed8",
+      fill: "rgba(29, 78, 216, 0.08)",
+      colors: ["#1d4ed8", "#0284c7", "#0f172a", "#64748b", "#f8fafc", "#000000", "#ffffff"],
+      isDefault: true
+    },
+    {
       id: "red-focus",
-      name: "Red Focus (Default)",
+      name: "Red Focus",
       primary: "#c8102e",
       // Lambda Authorizer focal crimson
       secondary: "#1f3a5f",
@@ -28,7 +46,7 @@
       // Paper canvas (--color-paper)
       accent: "#c8102e",
       fill: "rgba(200, 16, 46, 0.08)",
-      colors: ["#c8102e", "#1f3a5f", "#1a1a1a", "#5a5a5a", "#faf9f7"],
+      colors: ["#c8102e", "#1f3a5f", "#1a1a1a", "#5a5a5a", "#faf9f7", "#000000", "#ffffff"],
       isDefault: true
     },
     {
@@ -41,20 +59,7 @@
       bg: "#faf9f7",
       accent: "#eb6c36",
       fill: "rgba(235, 108, 54, 0.08)",
-      colors: ["#eb6c36", "#1f3a5f", "#1a1a1a", "#5a5a5a", "#faf9f7"],
-      isDefault: true
-    },
-    {
-      id: "modern-blue",
-      name: "Modern Blue",
-      primary: "#2563eb",
-      secondary: "#0284c7",
-      ink: "#1e293b",
-      mu: "#64748b",
-      bg: "#fafbfc",
-      accent: "#2563eb",
-      fill: "rgba(37, 99, 235, 0.08)",
-      colors: ["#2563eb", "#0284c7", "#1e293b", "#64748b", "#fafbfc"],
+      colors: ["#eb6c36", "#1f3a5f", "#1a1a1a", "#5a5a5a", "#faf9f7", "#000000", "#ffffff"],
       isDefault: true
     },
     {
@@ -504,12 +509,12 @@
     "12 6": "12 6"
   };
   var LINE_PRESETS = [
-    { id: "link", name: "API Link", stroke: "#1f3a5f", sw: 1.2, dash: "", h1: "none", h2: "arrow", route: "elbow" },
-    { id: "internal", name: "Internal Call", stroke: "#5a5a5a", sw: 1, dash: "4 3", h1: "none", h2: "arrow", route: "elbow" },
-    { id: "return", name: "Return / Resp", stroke: "#5a5a5a", sw: 1, dash: "4 3", h1: "none", h2: "open", route: "elbow" },
-    { id: "sync", name: "Bi-directional", stroke: "#1f3a5f", sw: 1.2, dash: "", h1: "arrow", h2: "arrow", route: "elbow" },
-    { id: "dataflow", name: "Data Pipeline", stroke: "#c8102e", sw: 2, dash: "", h1: "none", h2: "arrow", route: "elbow" },
-    { id: "relation", name: "1:N Relation", stroke: "#1a1a1a", sw: 1.2, dash: "", h1: "bar", h2: "crow", route: "elbow" },
+    { id: "link", name: "API Link", stroke: "#1f3a5f", sw: 1.2, dash: "", h1: "none", h2: "arrow", route: "step" },
+    { id: "internal", name: "Internal Call", stroke: "#5a5a5a", sw: 1, dash: "4 3", h1: "none", h2: "arrow", route: "step" },
+    { id: "return", name: "Return / Resp", stroke: "#5a5a5a", sw: 1, dash: "4 3", h1: "none", h2: "open", route: "step" },
+    { id: "sync", name: "Bi-directional", stroke: "#1f3a5f", sw: 1.2, dash: "", h1: "arrow", h2: "arrow", route: "step" },
+    { id: "dataflow", name: "Data Pipeline", stroke: "#c8102e", sw: 2, dash: "", h1: "none", h2: "arrow", route: "step" },
+    { id: "relation", name: "1:N Relation", stroke: "#1a1a1a", sw: 1.2, dash: "", h1: "bar", h2: "crow", route: "step" },
     { id: "dependency", name: "Dependency", stroke: "#5a5a5a", sw: 1, dash: "2 4", h1: "none", h2: "open", route: "straight" },
     { id: "generalization", name: "UML Inherits", stroke: "#1a1a1a", sw: 1.2, dash: "", h1: "none", h2: "tri", route: "step" }
   ];
@@ -936,35 +941,20 @@
     }
     if (A) P[0] = s;
     if (B2) P[n - 1] = t;
-    let routeType = e.route || "elbow";
-    if (routeType === "poly") {
-      const isOrthogonal = P.length > 2 && P.every((pt, i) => {
-        if (i === 0) return true;
-        const prev = P[i - 1];
-        return Math.abs(pt[0] - prev[0]) < 1 || Math.abs(pt[1] - prev[1]) < 1;
-      });
-      routeType = isOrthogonal ? "elbow" : "straight";
+    let routeType = e.route || "step";
+    if (routeType === "elbow" || routeType === "poly") {
+      routeType = "step";
     }
     if (routeType === "arc") routeType = "curve";
     const r = e.lpRatio != null ? Math.max(0.02, Math.min(0.98, e.lpRatio)) : 0.5;
     if (n > 2) {
       const fullPts = [s, ...P.slice(1, -1), t];
       const lp2 = lpoly(fullPts, r);
-      if (routeType === "elbow") {
+      if (routeType === "step" || routeType === "elbow") {
         const filleted2 = buildFilletedPath(fullPts, 8);
         return {
           pts: fullPts,
           d: filleted2.d,
-          lp: lp2,
-          mh: fullPts[Math.floor(fullPts.length / 2)],
-          H: true
-        };
-      }
-      if (routeType === "step") {
-        const d2 = fullPts.reduce((acc, pt, idx) => idx === 0 ? `M${pt[0]},${pt[1]}` : `${acc} L${pt[0]},${pt[1]}`, "");
-        return {
-          pts: fullPts,
-          d: d2,
           lp: lp2,
           mh: fullPts[Math.floor(fullPts.length / 2)],
           H: true
@@ -1036,10 +1026,6 @@
     const m = e.mid == null ? 0.5 : e.mid;
     const rawPts = calculateOrthogonalPath(s, t, portA || "right", portB || "left", m, ra, rb);
     const lp = lpoly(rawPts, r);
-    if (routeType === "step") {
-      const d = rawPts.reduce((acc, pt, idx) => idx === 0 ? `M${pt[0]},${pt[1]}` : `${acc} L${pt[0]},${pt[1]}`, "");
-      return { pts: rawPts, d, lp, mh: rawPts[Math.floor(rawPts.length / 2)], H: portA === "right" || portA === "left" };
-    }
     const filleted = buildFilletedPath(rawPts, 8);
     return {
       pts: filleted.pts,
@@ -1081,10 +1067,16 @@
   var state = {
     // Current diagram document
     scene: {
-      bg: "#faf9f7",
-      theme: "red-focus",
+      bg: "#f8fafc",
+      theme: "modern-blue",
       font: "geist",
-      frame: null,
+      frame: {
+        enabled: true,
+        x: 40,
+        y: 40,
+        w: 960,
+        h: 640
+      },
       els: []
     },
     // Active diagram category in dropdown
@@ -1219,7 +1211,7 @@
       if (!isNaN(num)) maxId = Math.max(maxId, num);
     });
     setUidCounter(maxId + 10);
-    if (!state.scene.frame) {
+    if (!state.scene.frame || !state.scene.frame.w) {
       fitFrameToDiagram(60);
     }
     state.selectedIds = /* @__PURE__ */ new Set();
@@ -1231,14 +1223,23 @@
   }
   function fitFrameToDiagram(padding = 60) {
     const b = bounds(state.scene.els);
-    if (!b) return;
-    state.scene.frame = {
-      enabled: true,
-      x: Math.round(b.x - padding),
-      y: Math.round(b.y - padding),
-      w: Math.round(Math.max(400, b.w + padding * 2)),
-      h: Math.round(Math.max(250, b.h + padding * 2))
-    };
+    if (!b) {
+      state.scene.frame = {
+        enabled: true,
+        x: 40,
+        y: 40,
+        w: 960,
+        h: 640
+      };
+    } else {
+      state.scene.frame = {
+        enabled: true,
+        x: Math.round(b.x - padding),
+        y: Math.round(b.y - padding),
+        w: Math.round(Math.max(400, b.w + padding * 2)),
+        h: Math.round(Math.max(250, b.h + padding * 2))
+      };
+    }
     commit();
     emit2("render");
     emit2("panel");
@@ -1247,7 +1248,7 @@
     if (typeof document === "undefined") return;
     const svg = document.getElementById("svg-canvas");
     if (!svg) return;
-    const b = bounds(state.scene.els);
+    const b = bounds(state.scene.els) || (state.scene.frame && state.scene.frame.w ? state.scene.frame : null);
     const W = svg.clientWidth || 1e3;
     const H = svg.clientHeight || 700;
     if (!b) {
@@ -2372,7 +2373,7 @@
     const line = {
       t: "line",
       id: "e" + Date.now(),
-      route: options.route || "elbow",
+      route: options.route || "step",
       a: e1.id,
       b: e2.id,
       aPort,
@@ -2896,7 +2897,7 @@
       const el = {
         t: "line",
         id: "e" + Date.now(),
-        route: "elbow",
+        route: "step",
         a: src ? src.id : null,
         b: null,
         aPort: srcPort,
@@ -5156,7 +5157,7 @@
     return {
       t: "line",
       id: nid(),
-      route: o.route || "elbow",
+      route: o.route || "step",
       a: isObjA ? a.id : null,
       b: isObjB ? b.id : null,
       p: o.p || [pA, pB],
@@ -5969,27 +5970,62 @@
     select.addEventListener("change", (e) => onChange(e.target.value));
     return buildRow(label, select);
   }
-  function buildColorControl(label, prop, withOpacity = false) {
+  function buildColorControl(label, prop) {
     const selected = getSelectedElements()[0];
-    const val = selected ? selected[prop] || (prop === "fill" ? "none" : "#1f3a5f") : "#1f3a5f";
-    const n = norm(val === "none" ? "#ffffff" : val);
-    let alpha = val === "none" ? 1 : n.a;
+    const val = selected ? selected[prop] || (prop === "fill" ? "none" : "#1d4ed8") : "#1d4ed8";
     const activeTheme = getActiveTheme();
+    const primary = activeTheme.primary || "#1d4ed8";
+    const secondary = activeTheme.secondary || "#0284c7";
+    const ink = activeTheme.ink || "#0f172a";
+    const mu = activeTheme.mu || "#64748b";
+    const bg = activeTheme.bg || "#f8fafc";
     const themeColors = [
-      { c: activeTheme.primary, name: "Primary" },
-      { c: activeTheme.secondary, name: "Secondary" },
-      { c: activeTheme.ink, name: "Ink" },
-      { c: activeTheme.mu, name: "Muted" },
-      { c: activeTheme.fill || css(activeTheme.primary, 0.08), name: "Tint" },
-      { c: activeTheme.bg, name: "Canvas BG" }
+      // 1. Theme Palette (Solid)
+      { c: primary, name: "Primary", group: "Theme Colors" },
+      { c: secondary, name: "Secondary", group: "Theme Colors" },
+      { c: ink, name: "Ink (Dark)", group: "Theme Colors" },
+      { c: mu, name: "Muted (Slate)", group: "Theme Colors" },
+      { c: bg, name: "Canvas BG", group: "Theme Colors" },
+      // 2. Default Solids (Always available)
+      { c: "#000000", name: "Black", group: "Defaults" },
+      { c: "#ffffff", name: "White", group: "Defaults" },
+      // 3. Light Tint Variations (~8% soft wash)
+      { c: css(primary, 0.08), name: "Light Tint (Primary)", group: "Light Tints" },
+      { c: css(secondary, 0.08), name: "Light Tint (Secondary)", group: "Light Tints" },
+      { c: css(mu, 0.08), name: "Light Tint (Muted)", group: "Light Tints" },
+      { c: css(ink, 0.05), name: "Light Tint (Ink)", group: "Light Tints" },
+      // 4. Dark Tint Variations (~22% richer wash)
+      { c: css(primary, 0.22), name: "Dark Tint (Primary)", group: "Dark Tints" },
+      { c: css(secondary, 0.22), name: "Dark Tint (Secondary)", group: "Dark Tints" },
+      { c: css(mu, 0.2), name: "Dark Tint (Muted)", group: "Dark Tints" },
+      { c: css(ink, 0.15), name: "Dark Tint (Ink)", group: "Dark Tints" }
     ];
-    const matchedTheme = val === "none" ? { name: "None" } : themeColors.find((tc) => tc.c.toLowerCase() === n.h.toLowerCase()) || { name: n.h.toUpperCase() };
+    const findMatch = (colorVal) => {
+      if (!colorVal || colorVal === "none") return { name: "None" };
+      const cv = String(colorVal).trim().toLowerCase();
+      for (const tc of themeColors) {
+        if (tc.c.toLowerCase() === cv) return tc;
+      }
+      const normTarget = norm(colorVal);
+      for (const tc of themeColors) {
+        const ntc = norm(tc.c);
+        if (ntc.h.toLowerCase() === normTarget.h.toLowerCase() && Math.abs(ntc.a - normTarget.a) < 0.03) {
+          return tc;
+        }
+      }
+      if (normTarget.h.toLowerCase() === "#000000" && normTarget.a >= 0.95) return { name: "Black" };
+      if (normTarget.h.toLowerCase() === "#ffffff" && normTarget.a >= 0.95) return { name: "White" };
+      if (normTarget.a < 0.15) return { name: `Light Tint (${normTarget.h.toUpperCase()})` };
+      if (normTarget.a < 0.85) return { name: `Dark Tint (${normTarget.h.toUpperCase()})` };
+      return { name: normTarget.h.toUpperCase() };
+    };
+    const matchedTheme = findMatch(val);
     const container = document.createElement("div");
     container.className = "theme-color-control-wrapper";
     const pickerBtn = document.createElement("button");
     pickerBtn.type = "button";
     pickerBtn.className = "theme-color-btn";
-    pickerBtn.title = `Current ${label}: ${matchedTheme.name}. Click to choose theme color.`;
+    pickerBtn.title = `Current ${label}: ${matchedTheme.name}. Click to choose color.`;
     const swatch = document.createElement("span");
     swatch.className = "theme-color-swatch" + (val === "none" ? " is-none" : "");
     if (val !== "none") {
@@ -6022,20 +6058,28 @@
       });
       popover.appendChild(noneItem);
     }
+    let lastGroup = "";
     themeColors.forEach((item) => {
+      if (item.group && item.group !== lastGroup) {
+        lastGroup = item.group;
+        const grp = document.createElement("div");
+        grp.className = "theme-color-group-header";
+        grp.textContent = item.group;
+        popover.appendChild(grp);
+      }
       const btn = document.createElement("button");
       btn.type = "button";
-      const isSelected = val !== "none" && n.h.toLowerCase() === item.c.toLowerCase();
+      const isSelected = val !== "none" && (val.toLowerCase() === item.c.toLowerCase() || norm(val).h.toLowerCase() === norm(item.c).h.toLowerCase() && Math.abs(norm(val).a - norm(item.c).a) < 0.03);
       btn.className = "theme-color-popover-item" + (isSelected ? " is-selected" : "");
+      const hexDisplay = item.c.startsWith("rgba") ? item.group.includes("Light") ? "Light" : "Dark" : item.c.toUpperCase();
       btn.innerHTML = `
       <span class="theme-color-swatch" style="background-color: ${item.c};"></span>
       <span class="theme-color-popover-text">${item.name}</span>
-      <span class="theme-color-popover-hex">${item.c}</span>
+      <span class="theme-color-popover-hex">${hexDisplay}</span>
     `;
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        const newColor = alpha < 1 && prop === "fill" ? css(item.c, alpha) : item.c;
-        setProp(prop, newColor, true);
+        setProp(prop, item.c, true);
         renderPropertiesPanel();
       });
       popover.appendChild(btn);
@@ -6054,25 +6098,6 @@
     document.addEventListener("pointerdown", closeListener);
     container.appendChild(pickerBtn);
     container.appendChild(popover);
-    if (withOpacity) {
-      const range = document.createElement("input");
-      range.type = "range";
-      range.className = "prop-range prop-range-compact";
-      range.min = "0";
-      range.max = "1";
-      range.step = "0.02";
-      range.value = String(alpha);
-      range.title = `Opacity: ${Math.round(alpha * 100)}%`;
-      range.addEventListener("input", (e) => {
-        alpha = +e.target.value;
-        range.title = `Opacity: ${Math.round(alpha * 100)}%`;
-        if (val !== "none") {
-          setProp(prop, css(n.h, alpha));
-        }
-      });
-      range.addEventListener("change", () => commit());
-      return buildRow(label, container, range);
-    }
     return buildRow(label, container);
   }
   function getShapesForCurrentDiagram(diagramTypeId, currentShape) {
@@ -6384,11 +6409,12 @@
     }
     const el = selected[0];
     if (el.t === "line") {
+      const normalizedRoute = el.route === "elbow" || el.route === "poly" || !el.route ? "step" : el.route === "arc" ? "curve" : el.route;
       const header2 = document.createElement("div");
       header2.className = "prop-header-bar";
       header2.innerHTML = `
       <h3 class="inspector-title">Connector Line</h3>
-      <span class="prop-badge">${el.route || "elbow"}</span>
+      <span class="prop-badge">${normalizedRoute}</span>
     `;
       container.appendChild(header2);
       const actBar2 = document.createElement("div");
@@ -6417,12 +6443,11 @@
       const segmentedWrap = document.createElement("div");
       segmentedWrap.className = "segmented-control";
       const routes = [
-        { id: "elbow", label: "Elbow", title: "Elbow: Orthogonal with smooth rounded fillets (Canonical)" },
+        { id: "step", label: "Step", title: "Step: Orthogonal routing with corners" },
         { id: "straight", label: "Straight", title: "Straight: Direct point-to-point line" },
-        { id: "curve", label: "Curved", title: "Curved: Smooth continuous cubic B\xE9zier spline" },
-        { id: "step", label: "Step", title: "Step (90\xB0): Sharp orthogonal right-angled corners" }
+        { id: "curve", label: "Curve", title: "Curve: Smooth continuous cubic B\xE9zier spline" }
       ];
-      const currentRoute = el.route === "poly" ? "straight" : el.route === "arc" ? "curve" : el.route || "elbow";
+      const currentRoute = el.route === "elbow" || el.route === "poly" || el.route === "step" || !el.route ? "step" : el.route === "arc" || el.route === "curve" ? "curve" : "straight";
       routes.forEach((r) => {
         const btn = document.createElement("button");
         btn.className = "segmented-btn" + (currentRoute === r.id ? " active" : "");
@@ -7807,8 +7832,20 @@
     const btnNew = document.getElementById("btn-new-diagram");
     if (btnNew) {
       btnNew.addEventListener("click", () => {
-        loadScene({ bg: "#faf9f7", theme: "red-focus", els: [] });
-        showToast("Created new empty canvas");
+        loadScene({
+          bg: "#f8fafc",
+          theme: "modern-blue",
+          title: "Untitled Diagram",
+          els: [],
+          frame: {
+            enabled: true,
+            x: 40,
+            y: 40,
+            w: 960,
+            h: 640
+          }
+        });
+        showToast("Created new diagram with automatic boundary");
       });
     }
     const btnOpen = document.getElementById("btn-open-file");

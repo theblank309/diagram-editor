@@ -7,10 +7,16 @@ import { bounds } from './geometry.js';
 export const state = {
   // Current diagram document
   scene: {
-    bg: '#faf9f7',
-    theme: 'red-focus',
+    bg: '#f8fafc',
+    theme: 'modern-blue',
     font: 'geist',
-    frame: null,
+    frame: {
+      enabled: true,
+      x: 40,
+      y: 40,
+      w: 960,
+      h: 640
+    },
     els: []
   },
 
@@ -190,7 +196,7 @@ export function loadScene(newScene) {
   setUidCounter(maxId + 10);
 
   // Ensure big boundary frame exists enclosing whole diagram including text and legend
-  if (!state.scene.frame) {
+  if (!state.scene.frame || !state.scene.frame.w) {
     fitFrameToDiagram(60);
   }
 
@@ -227,14 +233,23 @@ export function getDiagramFrame(autoCreate = true) {
  */
 export function fitFrameToDiagram(padding = 60) {
   const b = bounds(state.scene.els);
-  if (!b) return;
-  state.scene.frame = {
-    enabled: true,
-    x: Math.round(b.x - padding),
-    y: Math.round(b.y - padding),
-    w: Math.round(Math.max(400, b.w + padding * 2)),
-    h: Math.round(Math.max(250, b.h + padding * 2))
-  };
+  if (!b) {
+    state.scene.frame = {
+      enabled: true,
+      x: 40,
+      y: 40,
+      w: 960,
+      h: 640
+    };
+  } else {
+    state.scene.frame = {
+      enabled: true,
+      x: Math.round(b.x - padding),
+      y: Math.round(b.y - padding),
+      w: Math.round(Math.max(400, b.w + padding * 2)),
+      h: Math.round(Math.max(250, b.h + padding * 2))
+    };
+  }
   commit();
   emit('render');
   emit('panel');
@@ -248,7 +263,7 @@ export function fitToScreen() {
   const svg = document.getElementById('svg-canvas');
   if (!svg) return;
 
-  const b = bounds(state.scene.els);
+  const b = bounds(state.scene.els) || (state.scene.frame && state.scene.frame.w ? state.scene.frame : null);
   const W = svg.clientWidth || 1000;
   const H = svg.clientHeight || 700;
 

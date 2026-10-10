@@ -267,26 +267,62 @@ function buildFontSelect(label, currentFont, onChange) {
  * Build simplified single color button that displays selected theme color
  * and allows picking other theme colors from a clean dropdown
  */
-function buildColorControl(label, prop, withOpacity = false) {
+function buildColorControl(label, prop) {
   const selected = getSelectedElements()[0];
-  const val = selected ? selected[prop] || (prop === 'fill' ? 'none' : '#1f3a5f') : '#1f3a5f';
-  const n = norm(val === 'none' ? '#ffffff' : val);
-  let alpha = val === 'none' ? 1 : n.a;
+  const val = selected ? selected[prop] || (prop === 'fill' ? 'none' : '#1d4ed8') : '#1d4ed8';
 
   const activeTheme = getActiveTheme();
+  // Ensure theme palette has distinct roles and contrasts
+  const primary = activeTheme.primary || '#1d4ed8';
+  const secondary = activeTheme.secondary || '#0284c7';
+  const ink = activeTheme.ink || '#0f172a';
+  const mu = activeTheme.mu || '#64748b';
+  const bg = activeTheme.bg || '#f8fafc';
+
   const themeColors = [
-    { c: activeTheme.primary, name: 'Primary' },
-    { c: activeTheme.secondary, name: 'Secondary' },
-    { c: activeTheme.ink, name: 'Ink' },
-    { c: activeTheme.mu, name: 'Muted' },
-    { c: activeTheme.fill || css(activeTheme.primary, 0.08), name: 'Tint' },
-    { c: activeTheme.bg, name: 'Canvas BG' }
+    // 1. Theme Palette (Solid)
+    { c: primary, name: 'Primary', group: 'Theme Colors' },
+    { c: secondary, name: 'Secondary', group: 'Theme Colors' },
+    { c: ink, name: 'Ink (Dark)', group: 'Theme Colors' },
+    { c: mu, name: 'Muted (Slate)', group: 'Theme Colors' },
+    { c: bg, name: 'Canvas BG', group: 'Theme Colors' },
+    // 2. Default Solids (Always available)
+    { c: '#000000', name: 'Black', group: 'Defaults' },
+    { c: '#ffffff', name: 'White', group: 'Defaults' },
+    // 3. Light Tint Variations (~8% soft wash)
+    { c: css(primary, 0.08), name: 'Light Tint (Primary)', group: 'Light Tints' },
+    { c: css(secondary, 0.08), name: 'Light Tint (Secondary)', group: 'Light Tints' },
+    { c: css(mu, 0.08), name: 'Light Tint (Muted)', group: 'Light Tints' },
+    { c: css(ink, 0.05), name: 'Light Tint (Ink)', group: 'Light Tints' },
+    // 4. Dark Tint Variations (~22% richer wash)
+    { c: css(primary, 0.22), name: 'Dark Tint (Primary)', group: 'Dark Tints' },
+    { c: css(secondary, 0.22), name: 'Dark Tint (Secondary)', group: 'Dark Tints' },
+    { c: css(mu, 0.20), name: 'Dark Tint (Muted)', group: 'Dark Tints' },
+    { c: css(ink, 0.15), name: 'Dark Tint (Ink)', group: 'Dark Tints' }
   ];
 
   // Match current color to theme name or hex
-  const matchedTheme = val === 'none'
-    ? { name: 'None' }
-    : (themeColors.find(tc => tc.c.toLowerCase() === n.h.toLowerCase()) || { name: n.h.toUpperCase() });
+  const findMatch = (colorVal) => {
+    if (!colorVal || colorVal === 'none') return { name: 'None' };
+    const cv = String(colorVal).trim().toLowerCase();
+    for (const tc of themeColors) {
+      if (tc.c.toLowerCase() === cv) return tc;
+    }
+    const normTarget = norm(colorVal);
+    for (const tc of themeColors) {
+      const ntc = norm(tc.c);
+      if (ntc.h.toLowerCase() === normTarget.h.toLowerCase() && Math.abs(ntc.a - normTarget.a) < 0.03) {
+        return tc;
+      }
+    }
+    if (normTarget.h.toLowerCase() === '#000000' && normTarget.a >= 0.95) return { name: 'Black' };
+    if (normTarget.h.toLowerCase() === '#ffffff' && normTarget.a >= 0.95) return { name: 'White' };
+    if (normTarget.a < 0.15) return { name: `Light Tint (${normTarget.h.toUpperCase()})` };
+    if (normTarget.a < 0.85) return { name: `Dark Tint (${normTarget.h.toUpperCase()})` };
+    return { name: normTarget.h.toUpperCase() };
+  };
+
+  const matchedTheme = findMatch(val);
 
   const container = document.createElement('div');
   container.className = 'theme-color-control-wrapper';
@@ -294,7 +330,7 @@ function buildColorControl(label, prop, withOpacity = false) {
   const pickerBtn = document.createElement('button');
   pickerBtn.type = 'button';
   pickerBtn.className = 'theme-color-btn';
-  pickerBtn.title = `Current ${label}: ${matchedTheme.name}. Click to choose theme color.`;
+  pickerBtn.title = `Current ${label}: ${matchedTheme.name}. Click to choose color.`;
 
   const swatch = document.createElement('span');
   swatch.className = 'theme-color-swatch' + (val === 'none' ? ' is-none' : '');
@@ -313,7 +349,7 @@ function buildColorControl(label, prop, withOpacity = false) {
   caret.innerHTML = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>`;
   pickerBtn.appendChild(caret);
 
-  // Floating Popover for Theme Colors
+  // Floating Popover for Colors
   const popover = document.createElement('div');
   popover.className = 'theme-color-popover';
   popover.style.display = 'none';
@@ -334,20 +370,32 @@ function buildColorControl(label, prop, withOpacity = false) {
     popover.appendChild(noneItem);
   }
 
+  let lastGroup = '';
   themeColors.forEach(item => {
+    if (item.group && item.group !== lastGroup) {
+      lastGroup = item.group;
+      const grp = document.createElement('div');
+      grp.className = 'theme-color-group-header';
+      grp.textContent = item.group;
+      popover.appendChild(grp);
+    }
     const btn = document.createElement('button');
     btn.type = 'button';
-    const isSelected = val !== 'none' && n.h.toLowerCase() === item.c.toLowerCase();
+    const isSelected = val !== 'none' && (
+      val.toLowerCase() === item.c.toLowerCase() ||
+      (norm(val).h.toLowerCase() === norm(item.c).h.toLowerCase() && Math.abs(norm(val).a - norm(item.c).a) < 0.03)
+    );
     btn.className = 'theme-color-popover-item' + (isSelected ? ' is-selected' : '');
+    const hexDisplay = item.c.startsWith('rgba') ? (item.group.includes('Light') ? 'Light' : 'Dark') : item.c.toUpperCase();
     btn.innerHTML = `
       <span class="theme-color-swatch" style="background-color: ${item.c};"></span>
       <span class="theme-color-popover-text">${item.name}</span>
-      <span class="theme-color-popover-hex">${item.c}</span>
+      <span class="theme-color-popover-hex">${hexDisplay}</span>
     `;
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
-      const newColor = alpha < 1 && prop === 'fill' ? css(item.c, alpha) : item.c;
-      setProp(prop, newColor, true);
+      // Directly apply the chosen color variant (solid or tint) without altering its opacity
+      setProp(prop, item.c, true);
       renderPropertiesPanel();
     });
     popover.appendChild(btn);
@@ -371,26 +419,6 @@ function buildColorControl(label, prop, withOpacity = false) {
 
   container.appendChild(pickerBtn);
   container.appendChild(popover);
-
-  if (withOpacity) {
-    const range = document.createElement('input');
-    range.type = 'range';
-    range.className = 'prop-range prop-range-compact';
-    range.min = '0';
-    range.max = '1';
-    range.step = '0.02';
-    range.value = String(alpha);
-    range.title = `Opacity: ${Math.round(alpha * 100)}%`;
-    range.addEventListener('input', e => {
-      alpha = +e.target.value;
-      range.title = `Opacity: ${Math.round(alpha * 100)}%`;
-      if (val !== 'none') {
-        setProp(prop, css(n.h, alpha));
-      }
-    });
-    range.addEventListener('change', () => commit());
-    return buildRow(label, container, range);
-  }
 
   return buildRow(label, container);
 }
@@ -779,11 +807,12 @@ export function renderPropertiesPanel() {
   const el = selected[0];
   if (el.t === 'line') {
     // Header & Quick Action Bar
+    const normalizedRoute = (el.route === 'elbow' || el.route === 'poly' || !el.route) ? 'step' : (el.route === 'arc' ? 'curve' : el.route);
     const header = document.createElement('div');
     header.className = 'prop-header-bar';
     header.innerHTML = `
       <h3 class="inspector-title">Connector Line</h3>
-      <span class="prop-badge">${el.route || 'elbow'}</span>
+      <span class="prop-badge">${normalizedRoute}</span>
     `;
     container.appendChild(header);
 
@@ -808,7 +837,7 @@ export function renderPropertiesPanel() {
     actBar.querySelector('#l-del').addEventListener('click', deleteSelected);
     container.appendChild(actBar);
 
-    // 1. Line Routing Card (Segmented Control)
+    // 1. Line Routing Card (Segmented Control: Step, Straight, Curve)
     const routeCard = document.createElement('div');
     routeCard.className = 'prop-card';
     routeCard.innerHTML = `<div class="prop-card-title">Routing Type</div>`;
@@ -816,13 +845,14 @@ export function renderPropertiesPanel() {
     const segmentedWrap = document.createElement('div');
     segmentedWrap.className = 'segmented-control';
     const routes = [
-      { id: 'elbow', label: 'Elbow', title: 'Elbow: Orthogonal with smooth rounded fillets (Canonical)' },
+      { id: 'step', label: 'Step', title: 'Step: Orthogonal routing with corners' },
       { id: 'straight', label: 'Straight', title: 'Straight: Direct point-to-point line' },
-      { id: 'curve', label: 'Curved', title: 'Curved: Smooth continuous cubic Bézier spline' },
-      { id: 'step', label: 'Step', title: 'Step (90°): Sharp orthogonal right-angled corners' }
+      { id: 'curve', label: 'Curve', title: 'Curve: Smooth continuous cubic Bézier spline' }
     ];
 
-    const currentRoute = el.route === 'poly' ? 'straight' : (el.route === 'arc' ? 'curve' : (el.route || 'elbow'));
+    const currentRoute = (el.route === 'elbow' || el.route === 'poly' || el.route === 'step' || !el.route)
+      ? 'step'
+      : (el.route === 'arc' || el.route === 'curve' ? 'curve' : 'straight');
 
     routes.forEach(r => {
       const btn = document.createElement('button');

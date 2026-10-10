@@ -102,12 +102,24 @@ function bindTopbarControls() {
     });
   }
 
-  // New canvas button
+  // New canvas button (with automatic boundary line)
   const btnNew = document.getElementById('btn-new-diagram');
   if (btnNew) {
     btnNew.addEventListener('click', () => {
-      loadScene({ bg: '#faf9f7', theme: 'red-focus', els: [] });
-      showToast('Created new empty canvas');
+      loadScene({
+        bg: '#f8fafc',
+        theme: 'modern-blue',
+        title: 'Untitled Diagram',
+        els: [],
+        frame: {
+          enabled: true,
+          x: 40,
+          y: 40,
+          w: 960,
+          h: 640
+        }
+      });
+      showToast('Created new diagram with automatic boundary');
     });
   }
 

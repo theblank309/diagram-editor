@@ -56,14 +56,6 @@
 
         <div class="topbar-divider"></div>
 
-        <!-- Diagram Font Selector Dropdown -->
-        <div class="diagram-font-container" title="Select Diagram Font">
-          <span class="diagram-font-label">Font:</span>
-          <select id="header-font-select" aria-label="Select Diagram Font"></select>
-        </div>
-
-        <div class="topbar-divider"></div>
-
         <!-- Editable Diagram Title -->
         <div class="diagram-title-container" title="Click to rename diagram">
           <input id="diagram-title-input" class="diagram-title-input" type="text" value="Architecture Diagram" placeholder="Untitled Diagram" aria-label="Diagram Title" spellcheck="false">
@@ -71,9 +63,10 @@
             <path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
           </svg>
         </div>
+      </div>
 
-        <div class="topbar-divider"></div>
-
+      <!-- Right Topbar Actions -->
+      <div class="topbar-right">
         <!-- Mode Toggle: Edit Mode vs Pan Mode -->
         <div class="mode-toggle-group" id="editor-mode-toggle" title="Switch Mode (V: Edit, H: Pan)">
           <button id="btn-mode-edit" class="mode-btn active" title="Edit Mode (V) — Select, drag, connect & edit">
@@ -89,10 +82,16 @@
             <span>Pan</span>
           </button>
         </div>
-      </div>
 
-      <!-- Right Topbar Actions -->
-      <div class="topbar-right">
+        <div class="topbar-divider"></div>
+
+        <!-- Diagram Font Selector Dropdown -->
+        <div class="diagram-font-container" title="Select Diagram Font">
+          <span class="diagram-font-label">Font:</span>
+          <select id="header-font-select" aria-label="Select Diagram Font"></select>
+        </div>
+
+        <div class="topbar-divider"></div>
         <button id="btn-new-diagram" class="btn" title="Create empty canvas">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 5v14M5 12h14"/>

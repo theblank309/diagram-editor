@@ -30,8 +30,21 @@ export const ST = {
 // 1-Click Curated Diagram Color Themes (Protected Defaults)
 export const DEFAULT_COLOR_THEMES = Object.freeze([
   {
+    id: 'modern-blue',
+    name: 'Modern Blue (Default)',
+    primary: '#1d4ed8',     // Royal Blue
+    secondary: '#0284c7',   // Sky Blue
+    ink: '#0f172a',         // Deep Slate Ink
+    mu: '#64748b',          // Slate Muted
+    bg: '#f8fafc',          // Slate Canvas BG
+    accent: '#1d4ed8',
+    fill: 'rgba(29, 78, 216, 0.08)',
+    colors: ['#1d4ed8', '#0284c7', '#0f172a', '#64748b', '#f8fafc', '#000000', '#ffffff'],
+    isDefault: true
+  },
+  {
     id: 'red-focus',
-    name: 'Red Focus (Default)',
+    name: 'Red Focus',
     primary: '#c8102e',     // Lambda Authorizer focal crimson
     secondary: '#1f3a5f',   // HTTP / OIDC API link navy
     ink: '#1a1a1a',         // Canonical body ink
@@ -39,7 +52,7 @@ export const DEFAULT_COLOR_THEMES = Object.freeze([
     bg: '#faf9f7',          // Paper canvas (--color-paper)
     accent: '#c8102e',
     fill: 'rgba(200, 16, 46, 0.08)',
-    colors: ['#c8102e', '#1f3a5f', '#1a1a1a', '#5a5a5a', '#faf9f7'],
+    colors: ['#c8102e', '#1f3a5f', '#1a1a1a', '#5a5a5a', '#faf9f7', '#000000', '#ffffff'],
     isDefault: true
   },
   {
@@ -52,20 +65,7 @@ export const DEFAULT_COLOR_THEMES = Object.freeze([
     bg: '#faf9f7',
     accent: '#eb6c36',
     fill: 'rgba(235, 108, 54, 0.08)',
-    colors: ['#eb6c36', '#1f3a5f', '#1a1a1a', '#5a5a5a', '#faf9f7'],
-    isDefault: true
-  },
-  {
-    id: 'modern-blue',
-    name: 'Modern Blue',
-    primary: '#2563eb',
-    secondary: '#0284c7',
-    ink: '#1e293b',
-    mu: '#64748b',
-    bg: '#fafbfc',
-    accent: '#2563eb',
-    fill: 'rgba(37, 99, 235, 0.08)',
-    colors: ['#2563eb', '#0284c7', '#1e293b', '#64748b', '#fafbfc'],
+    colors: ['#eb6c36', '#1f3a5f', '#1a1a1a', '#5a5a5a', '#faf9f7', '#000000', '#ffffff'],
     isDefault: true
   },
   {
@@ -581,12 +581,12 @@ export const DS = {
 
 // Line Presets for 1-Click Styling (Architecture & Modeling)
 export const LINE_PRESETS = [
-  { id: 'link', name: 'API Link', stroke: '#1f3a5f', sw: 1.2, dash: '', h1: 'none', h2: 'arrow', route: 'elbow' },
-  { id: 'internal', name: 'Internal Call', stroke: '#5a5a5a', sw: 1.0, dash: '4 3', h1: 'none', h2: 'arrow', route: 'elbow' },
-  { id: 'return', name: 'Return / Resp', stroke: '#5a5a5a', sw: 1.0, dash: '4 3', h1: 'none', h2: 'open', route: 'elbow' },
-  { id: 'sync', name: 'Bi-directional', stroke: '#1f3a5f', sw: 1.2, dash: '', h1: 'arrow', h2: 'arrow', route: 'elbow' },
-  { id: 'dataflow', name: 'Data Pipeline', stroke: '#c8102e', sw: 2.0, dash: '', h1: 'none', h2: 'arrow', route: 'elbow' },
-  { id: 'relation', name: '1:N Relation', stroke: '#1a1a1a', sw: 1.2, dash: '', h1: 'bar', h2: 'crow', route: 'elbow' },
+  { id: 'link', name: 'API Link', stroke: '#1f3a5f', sw: 1.2, dash: '', h1: 'none', h2: 'arrow', route: 'step' },
+  { id: 'internal', name: 'Internal Call', stroke: '#5a5a5a', sw: 1.0, dash: '4 3', h1: 'none', h2: 'arrow', route: 'step' },
+  { id: 'return', name: 'Return / Resp', stroke: '#5a5a5a', sw: 1.0, dash: '4 3', h1: 'none', h2: 'open', route: 'step' },
+  { id: 'sync', name: 'Bi-directional', stroke: '#1f3a5f', sw: 1.2, dash: '', h1: 'arrow', h2: 'arrow', route: 'step' },
+  { id: 'dataflow', name: 'Data Pipeline', stroke: '#c8102e', sw: 2.0, dash: '', h1: 'none', h2: 'arrow', route: 'step' },
+  { id: 'relation', name: '1:N Relation', stroke: '#1a1a1a', sw: 1.2, dash: '', h1: 'bar', h2: 'crow', route: 'step' },
   { id: 'dependency', name: 'Dependency', stroke: '#5a5a5a', sw: 1.0, dash: '2 4', h1: 'none', h2: 'open', route: 'straight' },
   { id: 'generalization', name: 'UML Inherits', stroke: '#1a1a1a', sw: 1.2, dash: '', h1: 'none', h2: 'tri', route: 'step' }
 ];
