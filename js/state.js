@@ -23,6 +23,9 @@ export const state = {
   // Active diagram category in dropdown
   currentDiagramType: 'architecture',
 
+  // Active cloud provider: 'aws' or 'azure'
+  cloudProvider: (typeof localStorage !== 'undefined' && localStorage.getItem('diagram_cloud_provider') === 'azure') ? 'azure' : 'aws',
+
   // Selection
   selectedIds: new Set(),
 
@@ -314,6 +317,18 @@ export function setTool(toolName) {
   const svg = document.getElementById('svg-canvas');
   if (svg) {
     svg.style.cursor = toolName === 'sel' ? 'default' : 'crosshair';
+  }
+  emit('palette');
+}
+
+/**
+ * Switch active cloud provider ('aws' or 'azure')
+ */
+export function setCloudProvider(provider) {
+  const p = provider === 'azure' ? 'azure' : 'aws';
+  state.cloudProvider = p;
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem('diagram_cloud_provider', p);
   }
   emit('palette');
 }

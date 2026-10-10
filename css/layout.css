@@ -112,7 +112,8 @@ html, body {
   white-space: nowrap;
 }
 
-#diagram-type-select {
+#diagram-type-select,
+#cloud-provider-select {
   font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 600;
@@ -124,7 +125,8 @@ html, body {
   padding: 2px 4px;
 }
 
-#diagram-type-select option {
+#diagram-type-select option,
+#cloud-provider-select option {
   background: var(--panel-bg);
   color: var(--text-primary);
   font-weight: normal;

@@ -604,7 +604,10 @@
   ];
   var sn = (v, step = 4) => Math.round(v / step) * step;
   var esc = (s) => String(s == null ? "" : s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
-  var lines = (t) => (t || "").split("\n");
+  var lines = (t) => {
+    if (!t) return [];
+    return String(t).replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n").replace(/\r\n/g, "\n").split("\n");
+  };
   var cx = typeof document !== "undefined" ? document.createElement("canvas").getContext("2d") : null;
   function norm(c) {
     if (!c || c === "none") return { h: "#ffffff", a: 0 };
@@ -1188,6 +1191,8 @@
     },
     // Active diagram category in dropdown
     currentDiagramType: "architecture",
+    // Active cloud provider: 'aws' or 'azure'
+    cloudProvider: typeof localStorage !== "undefined" && localStorage.getItem("diagram_cloud_provider") === "azure" ? "azure" : "aws",
     // Selection
     selectedIds: /* @__PURE__ */ new Set(),
     // Current armed tool: 'sel', 'line', 'text', 'zone', or a specific shape factory
@@ -1395,6 +1400,1564 @@
     }
     emit2("palette");
   }
+  function setCloudProvider(provider) {
+    const p = provider === "azure" ? "azure" : "aws";
+    state.cloudProvider = p;
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem("diagram_cloud_provider", p);
+    }
+    emit2("palette");
+  }
+
+  // js/cloud-icons.js
+  var CLOUD_ICONS = {
+    // ==========================================
+    // AWS COMPUTE
+    // ==========================================
+    "aws-ec2": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 7}" width="14" height="14" rx="2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2 - 4}" y1="${cy - 9}" x2="${cx2 - 4}" y2="${cy - 7}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2 + 4}" y1="${cy - 9}" x2="${cx2 + 4}" y2="${cy - 7}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2 - 4}" y1="${cy + 7}" x2="${cx2 - 4}" y2="${cy + 9}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2 + 4}" y1="${cy + 7}" x2="${cx2 + 4}" y2="${cy + 9}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2 - 9}" y1="${cy - 4}" x2="${cx2 - 7}" y2="${cy - 4}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2 - 9}" y1="${cy + 4}" x2="${cx2 - 7}" y2="${cy + 4}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2 + 7}" y1="${cy - 4}" x2="${cx2 + 9}" y2="${cy - 4}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2 + 7}" y1="${cy + 4}" x2="${cx2 + 9}" y2="${cy + 4}" stroke="${stroke}" stroke-width="1"/>
+      <text x="${cx2}" y="${cy + 2.5}" font-size="6.5" font-weight="700" fill="${stroke}" text-anchor="middle" font-family="system-ui">EC2</text>
+    `;
+    },
+    "aws-lambda": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="8" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <text x="${cx2}" y="${cy + 3.5}" font-size="10.5" font-weight="700" fill="${stroke}" text-anchor="middle" font-family="system-ui">\u03BB</text>
+    `;
+    },
+    "aws-ecs": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <polygon points="${cx2},${cy - 8} ${cx2 + 7},${cy - 4} ${cx2 + 7},${cy + 4} ${cx2},${cy + 8} ${cx2 - 7},${cy + 4} ${cx2 - 7},${cy - 4}" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2}" y1="${cy}" x2="${cx2}" y2="${cy + 8}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2}" y1="${cy}" x2="${cx2 + 7}" y2="${cy - 4}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2}" y1="${cy}" x2="${cx2 - 7}" y2="${cy - 4}" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "aws-eks": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="7.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2}" cy="${cy}" r="2.2" fill="${stroke}"/>
+      <line x1="${cx2}" y1="${cy - 7.5}" x2="${cx2}" y2="${cy + 7.5}" stroke="${stroke}" stroke-width="1.1"/>
+      <line x1="${cx2 - 6.5}" y1="${cy - 3.7}" x2="${cx2 + 6.5}" y2="${cy + 3.7}" stroke="${stroke}" stroke-width="1.1"/>
+      <line x1="${cx2 - 6.5}" y1="${cy + 3.7}" x2="${cx2 + 6.5}" y2="${cy - 3.7}" stroke="${stroke}" stroke-width="1.1"/>
+    `;
+    },
+    "aws-fargate": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <polygon points="${cx2},${cy - 8} ${cx2 + 7},${cy - 4} ${cx2 + 7},${cy + 4} ${cx2},${cy + 8} ${cx2 - 7},${cy + 4} ${cx2 - 7},${cy - 4}" fill="none" stroke="${stroke}" stroke-width="1.1" stroke-dasharray="2.5 1.5"/>
+      <path d="M${cx2 + 1},${cy - 5} l-3.5,5.5 h3.5 l-2,5.5 5.5,-7 h-3.5 z" fill="${stroke}"/>
+    `;
+    },
+    "aws-apprunner": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="7.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 4},${cy + 3} a5,5 0 0 1 8,-3" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <polygon points="${cx2 + 4},${cy - 2} ${cx2 + 4},${cy + 2} ${cx2},${cy}" fill="${stroke}"/>
+    `;
+    },
+    "aws-beanstalk": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <path d="M${cx2},${cy + 7} v-9 a4,4 0 0 1 4,-4 m-4,4 a4,4 0 0 0 -4,-4" fill="none" stroke="${stroke}" stroke-width="1.3" stroke-linecap="round"/>
+      <circle cx="${cx2 + 4}" cy="${cy - 6}" r="1.5" fill="${stroke}"/>
+      <circle cx="${cx2 - 4}" cy="${cy - 6}" r="1.5" fill="${stroke}"/>
+    `;
+    },
+    // ==========================================
+    // AWS STORAGE
+    // ==========================================
+    "aws-s3": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <path d="M${cx2 - 6},${cy - 5} h12 l-1.5,11 a2,2 0 0 1 -2,1.5 h-5 a2,2 0 0 1 -2,-1.5 z" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <ellipse cx="${cx2}" cy="${cy - 5}" rx="6" ry="2" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <line x1="${cx2 - 4}" y1="${cy}" x2="${cx2 + 4}" y2="${cy}" stroke="${stroke}" stroke-width="0.9"/>
+    `;
+    },
+    "aws-ebs": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 7}" width="14" height="4" rx="1" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <rect x="${cx2 - 7}" y="${cy - 1.5}" width="14" height="4" rx="1" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <rect x="${cx2 - 7}" y="${cy + 4}" width="14" height="4" rx="1" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <circle cx="${cx2 - 4}" cy="${cy - 5}" r="0.8" fill="${stroke}"/>
+      <circle cx="${cx2 - 4}" cy="${cy + 0.5}" r="0.8" fill="${stroke}"/>
+      <circle cx="${cx2 - 4}" cy="${cy + 6}" r="0.8" fill="${stroke}"/>
+    `;
+    },
+    "aws-efs": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <path d="M${cx2 - 7},${cy - 6} h5 l2,2 h6 a1.5,1.5 0 0 1 1.5,1.5 v8 a1.5,1.5 0 0 1 -1.5,1.5 h-13 a1.5,1.5 0 0 1 -1.5,-1.5 v-10 a1.5,1.5 0 0 1 1.5,-1.5 z" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <line x1="${cx2 - 4}" y1="${cy + 1}" x2="${cx2 + 4}" y2="${cy + 1}" stroke="${stroke}" stroke-width="0.9"/>
+      <line x1="${cx2 - 4}" y1="${cy + 4}" x2="${cx2 + 1}" y2="${cy + 4}" stroke="${stroke}" stroke-width="0.9"/>
+    `;
+    },
+    "aws-glacier": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <polygon points="${cx2},${cy - 8} ${cx2 + 7},${cy + 4} ${cx2 + 3},${cy + 7} ${cx2 - 3},${cy + 7} ${cx2 - 7},${cy + 4}" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2 - 7}" y1="${cy - 1}" x2="${cx2 + 7}" y2="${cy - 1}" stroke="${stroke}" stroke-width="1" stroke-dasharray="2 1"/>
+      <line x1="${cx2}" y1="${cy - 8}" x2="${cx2}" y2="${cy + 7}" stroke="${stroke}" stroke-width="0.9"/>
+    `;
+    },
+    "aws-fsx": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 6}" width="14" height="12" rx="2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 4},${cy - 3} l8,6 M${cx2 + 4},${cy - 3} l-8,6" stroke="${stroke}" stroke-width="1.2" stroke-linecap="round"/>
+    `;
+    },
+    // ==========================================
+    // AWS DATABASE
+    // ==========================================
+    "aws-rds": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <ellipse cx="${cx2}" cy="${cy - 5}" rx="6.5" ry="2.2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 6.5},${cy - 5} v10 c0,1.5 3,2.2 6.5,2.2 s6.5,-0.7 6.5,-2.2 v-10" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 6.5},${cy} c0,1.5 3,2.2 6.5,2.2 s6.5,-0.7 6.5,-2.2" fill="none" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "aws-aurora": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <ellipse cx="${cx2 - 2}" cy="${cy - 4}" rx="5.5" ry="2" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <path d="M${cx2 - 7.5},${cy - 4} v8 c0,1.2 2.5,2 5.5,2 s5.5,-0.8 5.5,-2 v-8" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <path d="M${cx2 + 5},${cy - 6} l-3,5 h3.5 l-2,5.5 5,-6.5 h-3.5 z" fill="${stroke}"/>
+    `;
+    },
+    "aws-dynamodb": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <ellipse cx="${cx2}" cy="${cy - 5.5}" rx="7" ry="2.2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 7},${cy - 5.5} v11 c0,1.4 3.2,2.2 7,2.2 s7,-0.8 7,-2.2 v-11" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 + 1},${cy - 3} l-3,4.5 h3 l-1.5,4.5 4.5,-5.5 h-3 z" fill="${stroke}"/>
+    `;
+    },
+    "aws-elasticache": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <polygon points="${cx2},${cy - 8} ${cx2 + 7},${cy} ${cx2},${cy + 8} ${cx2 - 7},${cy}" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 + 1},${cy - 5} l-3,4 h3 l-1.5,4 4,-5 h-2.5 z" fill="${stroke}"/>
+    `;
+    },
+    "aws-documentdb": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 6}" y="${cy - 7}" width="12" height="14" rx="2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 3},${cy - 3} c-1.5,0 -1.5,1.5 -1.5,2 s0,2 1.5,2 M${cx2 + 3},${cy - 3} c1.5,0 1.5,1.5 1.5,2 s0,2 -1.5,2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+    `;
+    },
+    "aws-redshift": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 7}" width="6" height="6" rx="1" fill="${stroke}" fill-opacity="0.2" stroke="${stroke}" stroke-width="1"/>
+      <rect x="${cx2 + 1}" y="${cy - 7}" width="6" height="6" rx="1" fill="${stroke}" fill-opacity="0.2" stroke="${stroke}" stroke-width="1"/>
+      <rect x="${cx2 - 7}" y="${cy + 1}" width="6" height="6" rx="1" fill="${stroke}" fill-opacity="0.2" stroke="${stroke}" stroke-width="1"/>
+      <rect x="${cx2 + 1}" y="${cy + 1}" width="6" height="6" rx="1" fill="${stroke}" fill-opacity="0.2" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    // ==========================================
+    // AWS NETWORKING
+    // ==========================================
+    "aws-vpc": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 6}" width="14" height="12" rx="2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2 - 7}" y1="${cy}" x2="${cx2 + 7}" y2="${cy}" stroke="${stroke}" stroke-width="0.8" stroke-dasharray="2 1"/>
+      <circle cx="${cx2 - 3}" cy="${cy - 3}" r="1.2" fill="${stroke}"/>
+      <circle cx="${cx2 + 3}" cy="${cy - 3}" r="1.2" fill="${stroke}"/>
+      <circle cx="${cx2}" cy="${cy + 3}" r="1.2" fill="${stroke}"/>
+    `;
+    },
+    "aws-subnet": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 7}" width="14" height="14" rx="2" fill="none" stroke="${stroke}" stroke-width="1.1" stroke-dasharray="3 2"/>
+      <circle cx="${cx2 - 3}" cy="${cy - 3}" r="1.5" fill="${stroke}"/>
+      <circle cx="${cx2 + 3}" cy="${cy + 3}" r="1.5" fill="${stroke}"/>
+    `;
+    },
+    "aws-igw": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 6}" width="14" height="12" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2 - 3}" y1="${cy - 6}" x2="${cx2 - 3}" y2="${cy + 6}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2 + 3}" y1="${cy - 6}" x2="${cx2 + 3}" y2="${cy + 6}" stroke="${stroke}" stroke-width="1"/>
+      <path d="M${cx2 - 5},${cy} h10 M${cx2 + 3},${cy - 2} l2,2 -2,2 M${cx2 - 3},${cy + 2} l-2,-2 2,-2" stroke="${stroke}" stroke-width="1" stroke-linecap="round"/>
+    `;
+    },
+    "aws-nat": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2 - 4.5}" cy="${cy}" r="3" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2 + 4.5}" cy="${cy}" r="3" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 2},${cy - 2} h4 M${cx2},${cy - 4} l2,2 -2,2" stroke="${stroke}" stroke-width="1" stroke-linecap="round"/>
+      <path d="M${cx2 + 2},${cy + 2} h-4 M${cx2},${cy + 4} l-2,-2 2,-2" stroke="${stroke}" stroke-width="1" stroke-linecap="round"/>
+    `;
+    },
+    "aws-transit-gw": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="3.5" fill="${stroke}"/>
+      <line x1="${cx2}" y1="${cy - 8}" x2="${cx2}" y2="${cy - 3.5}" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2}" y1="${cy + 8}" x2="${cx2}" y2="${cy + 3.5}" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2 - 8}" y1="${cy}" x2="${cx2 - 3.5}" y2="${cy}" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2 + 8}" y1="${cy}" x2="${cx2 + 3.5}" y2="${cy}" stroke="${stroke}" stroke-width="1.2"/>
+    `;
+    },
+    "aws-route53": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="7" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <polygon points="${cx2},${cy - 5} ${cx2 + 3},${cy} ${cx2},${cy + 5} ${cx2 - 3},${cy}" fill="${stroke}"/>
+    `;
+    },
+    "aws-cloudfront": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="7.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <ellipse cx="${cx2}" cy="${cy}" rx="3.5" ry="7.5" fill="none" stroke="${stroke}" stroke-width="0.9"/>
+      <line x1="${cx2 - 7.5}" y1="${cy}" x2="${cx2 + 7.5}" y2="${cy}" stroke="${stroke}" stroke-width="0.9"/>
+    `;
+    },
+    "aws-alb": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2 - 5}" cy="${cy}" r="2" fill="${stroke}"/>
+      <circle cx="${cx2 + 5}" cy="${cy - 5}" r="2" fill="${stroke}"/>
+      <circle cx="${cx2 + 5}" cy="${cy + 5}" r="2" fill="${stroke}"/>
+      <path d="M${cx2 - 3},${cy} h3 q3,0 3,-3 h1 M${cx2},${cy} q3,0 3,3 h1" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+    `;
+    },
+    "aws-direct-connect": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <line x1="${cx2 - 7}" y1="${cy}" x2="${cx2 + 7}" y2="${cy}" stroke="${stroke}" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="${cx2 - 4}" y1="${cy - 4}" x2="${cx2 - 4}" y2="${cy + 4}" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2 + 4}" y1="${cy - 4}" x2="${cx2 + 4}" y2="${cy + 4}" stroke="${stroke}" stroke-width="1.2"/>
+    `;
+    },
+    "aws-vpn": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 5}" y="${cy - 2}" width="10" height="8" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 3},${cy - 2} v-3 a3,3 0 0 1 6,0 v3" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2}" cy="${cy + 2}" r="1" fill="${stroke}"/>
+    `;
+    },
+    "aws-privatelink": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="6.5" fill="none" stroke="${stroke}" stroke-width="1.2" stroke-dasharray="3 2"/>
+      <circle cx="${cx2}" cy="${cy}" r="3" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2}" cy="${cy}" r="1" fill="${stroke}"/>
+    `;
+    },
+    "aws-firewall": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 6}" width="14" height="12" rx="1" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2 - 7}" y1="${cy - 2}" x2="${cx2 + 7}" y2="${cy - 2}" stroke="${stroke}" stroke-width="0.8"/>
+      <line x1="${cx2 - 7}" y1="${cy + 2}" x2="${cx2 + 7}" y2="${cy + 2}" stroke="${stroke}" stroke-width="0.8"/>
+      <line x1="${cx2}" y1="${cy - 6}" x2="${cx2}" y2="${cy - 2}" stroke="${stroke}" stroke-width="0.8"/>
+      <line x1="${cx2 - 3}" y1="${cy - 2}" x2="${cx2 - 3}" y2="${cy + 2}" stroke="${stroke}" stroke-width="0.8"/>
+      <line x1="${cx2 + 3}" y1="${cy - 2}" x2="${cx2 + 3}" y2="${cy + 2}" stroke="${stroke}" stroke-width="0.8"/>
+    `;
+    },
+    // ==========================================
+    // AWS SECURITY & IDENTITY
+    // ==========================================
+    "aws-iam": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy - 3}" r="3" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 6},${cy + 7} c0,-3.5 3,-5 6,-5 s6,1.5 6,5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2 + 4}" cy="${cy + 4}" r="1" fill="${stroke}"/>
+    `;
+    },
+    "aws-cognito": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2 - 3}" cy="${cy - 2}" r="2.5" fill="none" stroke="${stroke}" stroke-width="1"/>
+      <circle cx="${cx2 + 4}" cy="${cy - 2}" r="2" fill="none" stroke="${stroke}" stroke-width="1"/>
+      <path d="M${cx2 - 7},${cy + 6} c0,-2.5 2,-3.5 4,-3.5 s4,1 4,3.5" fill="none" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "aws-kms": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2 - 3}" cy="${cy - 3}" r="3.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 0.5},${cy - 0.5} l7,7 M${cx2 + 4},${cy + 4} l1.5,-1.5 M${cx2 + 6},${cy + 6} l1.5,-1.5" stroke="${stroke}" stroke-width="1.3" stroke-linecap="round"/>
+    `;
+    },
+    "aws-secrets": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="6.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2}" cy="${cy}" r="2" fill="none" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2}" y1="${cy - 6.5}" x2="${cx2}" y2="${cy - 4}" stroke="${stroke}" stroke-width="1.1"/>
+      <line x1="${cx2}" y1="${cy + 4}" x2="${cx2}" y2="${cy + 6.5}" stroke="${stroke}" stroke-width="1.1"/>
+    `;
+    },
+    "aws-acm": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 6}" y="${cy - 7}" width="12" height="9" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2}" cy="${cy + 4}" r="2" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <path d="M${cx2 - 1.5},${cy + 5.5} l-2,3 M${cx2 + 1.5},${cy + 5.5} l2,3" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "aws-waf": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <path d="M${cx2 - 6},${cy - 6} h12 l1.5,4 c0,4.5 -4.5,8 -7.5,9 c-3,-1 -7.5,-4.5 -7.5,-9 z" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2 - 4}" y1="${cy - 2}" x2="${cx2 + 4}" y2="${cy - 2}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2 - 4}" y1="${cy + 2}" x2="${cx2 + 4}" y2="${cy + 2}" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "aws-shield": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <path d="M${cx2 - 7},${cy - 6} h14 l1.5,4 c0,5 -5,9 -8.5,10 c-3.5,-1 -8.5,-5 -8.5,-10 z" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2},${cy - 4} l-1.5,3.5 h2 l-1.5,3.5 3.5,-4 h-2 z" fill="${stroke}"/>
+    `;
+    },
+    "aws-guardduty": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="7" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2}" cy="${cy}" r="3" fill="none" stroke="${stroke}" stroke-width="1"/>
+      <circle cx="${cx2}" cy="${cy}" r="1" fill="${stroke}"/>
+      <line x1="${cx2}" y1="${cy}" x2="${cx2 + 5}" y2="${cy - 5}" stroke="${stroke}" stroke-width="1.2" stroke-linecap="round"/>
+    `;
+    },
+    "aws-security-hub": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <polygon points="${cx2},${cy - 8} ${cx2 + 7},${cy - 4} ${cx2 + 7},${cy + 4} ${cx2},${cy + 8} ${cx2 - 7},${cy + 4} ${cx2 - 7},${cy - 4}" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2}" cy="${cy}" r="2" fill="${stroke}"/>
+    `;
+    },
+    // ==========================================
+    // AWS INTEGRATION
+    // ==========================================
+    "aws-apigateway": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <path d="M${cx2 - 6},${cy} h12 M${cx2 + 2},${cy - 4} l4,4 -4,4" fill="none" stroke="${stroke}" stroke-width="1.3" stroke-linecap="round"/>
+      <line x1="${cx2 - 6}" y1="${cy - 5}" x2="${cx2 - 6}" y2="${cy + 5}" stroke="${stroke}" stroke-width="1.3"/>
+    `;
+    },
+    "aws-sqs": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 4}" width="3.5" height="8" rx="1" fill="none" stroke="${stroke}" stroke-width="1"/>
+      <rect x="${cx2 - 1.5}" y="${cy - 4}" width="3.5" height="8" rx="1" fill="none" stroke="${stroke}" stroke-width="1"/>
+      <rect x="${cx2 + 4}" y="${cy - 4}" width="3.5" height="8" rx="1" fill="none" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "aws-sns": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <polygon points="${cx2 - 6},${cy - 2} ${cx2 - 1},${cy - 5} ${cx2 - 1},${cy + 5} ${cx2 - 6},${cy + 2}" fill="${stroke}"/>
+      <path d="M${cx2 + 2},${cy - 3} a3,3 0 0 1 0,6 m2,-8 a5.5,5.5 0 0 1 0,10" fill="none" stroke="${stroke}" stroke-width="1.2" stroke-linecap="round"/>
+    `;
+    },
+    "aws-eventbridge": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2 - 4}" cy="${cy}" r="2.5" fill="${stroke}"/>
+      <path d="M${cx2},${cy - 4} a5,5 0 0 1 0,8 M${cx2 + 3},${cy - 7} a9,9 0 0 1 0,14" fill="none" stroke="${stroke}" stroke-width="1.2" stroke-linecap="round"/>
+    `;
+    },
+    "aws-stepfunctions": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2 - 5}" cy="${cy - 4}" r="2" fill="${stroke}"/>
+      <circle cx="${cx2 + 5}" cy="${cy - 4}" r="2" fill="${stroke}"/>
+      <circle cx="${cx2}" cy="${cy + 5}" r="2" fill="${stroke}"/>
+      <path d="M${cx2 - 5},${cy - 2} v3 h5 v2 M${cx2 + 5},${cy - 2} v3 h-5" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+    `;
+    },
+    "aws-amazonmq": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 6}" width="14" height="12" rx="2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <text x="${cx2}" y="${cy + 2.5}" font-size="7" font-weight="700" fill="${stroke}" text-anchor="middle" font-family="system-ui">MQ</text>
+    `;
+    },
+    "aws-kinesis": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <path d="M${cx2 - 6},${cy - 4} h6 l3,2 -3,2 h-6 l3,-2 z" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <path d="M${cx2 - 6},${cy + 2} h6 l3,2 -3,2 h-6 l3,-2 z" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+    `;
+    },
+    // ==========================================
+    // AWS MONITORING
+    // ==========================================
+    "aws-cloudwatch": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="7.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 6},${cy + 1} h2 l1.5,-4 l2,7 l2,-5 l1.5,2 h2" fill="none" stroke="${stroke}" stroke-width="1.1" stroke-linecap="round"/>
+    `;
+    },
+    "aws-cloudtrail": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <ellipse cx="${cx2 - 2.5}" cy="${cy - 2}" rx="2" ry="3.5" fill="${stroke}"/>
+      <ellipse cx="${cx2 + 2.5}" cy="${cy + 2}" rx="2" ry="3.5" fill="${stroke}"/>
+    `;
+    },
+    "aws-config": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="7" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 3},${cy} l2,2 4,-4" fill="none" stroke="${stroke}" stroke-width="1.3" stroke-linecap="round"/>
+    `;
+    },
+    "aws-xray": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2 - 4}" cy="${cy}" r="1.8" fill="${stroke}"/>
+      <circle cx="${cx2}" cy="${cy - 4}" r="1.8" fill="${stroke}"/>
+      <circle cx="${cx2}" cy="${cy + 4}" r="1.8" fill="${stroke}"/>
+      <circle cx="${cx2 + 4}" cy="${cy}" r="1.8" fill="${stroke}"/>
+      <line x1="${cx2 - 4}" y1="${cy}" x2="${cx2}" y2="${cy - 4}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2 - 4}" y1="${cy}" x2="${cx2}" y2="${cy + 4}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2}" y1="${cy - 4}" x2="${cx2 + 4}" y2="${cy}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2}" y1="${cy + 4}" x2="${cx2 + 4}" y2="${cy}" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "aws-ssm": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <line x1="${cx2 - 6}" y1="${cy - 3}" x2="${cx2 + 6}" y2="${cy - 3}" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2 - 6}" y1="${cy + 3}" x2="${cx2 + 6}" y2="${cy + 3}" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2 - 2}" cy="${cy - 3}" r="2" fill="${stroke}"/>
+      <circle cx="${cx2 + 3}" cy="${cy + 3}" r="2" fill="${stroke}"/>
+    `;
+    },
+    // ==========================================
+    // AWS DEVOPS
+    // ==========================================
+    "aws-ecr": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 6}" width="14" height="12" rx="2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2 - 3}" cy="${cy}" r="1.5" fill="${stroke}"/>
+      <circle cx="${cx2 + 3}" cy="${cy}" r="1.5" fill="${stroke}"/>
+      <line x1="${cx2 - 7}" y1="${cy - 2}" x2="${cx2 + 7}" y2="${cy - 2}" stroke="${stroke}" stroke-width="0.8"/>
+    `;
+    },
+    "aws-codebuild": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <polygon points="${cx2 - 5},${cy - 6} ${cx2 + 5},${cy - 6} ${cx2 + 5},${cy - 2} ${cx2 + 2},${cy - 2} ${cx2 + 2},${cy + 7} ${cx2 - 2},${cy + 7} ${cx2 - 2},${cy - 2} ${cx2 - 5},${cy - 2}" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+    `;
+    },
+    "aws-codepipeline": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2 - 5}" cy="${cy}" r="2.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2 + 5}" cy="${cy}" r="2.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 5},${cy - 2.5} a5,5 0 0 1 10,0" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 + 5},${cy + 2.5} a5,5 0 0 1 -10,0" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+    `;
+    },
+    "aws-codedeploy": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <polygon points="${cx2},${cy - 8} ${cx2 + 6},${cy + 2} ${cx2 + 3},${cy + 2} ${cx2 + 3},${cy + 7} ${cx2 - 3},${cy + 7} ${cx2 - 3},${cy + 2} ${cx2 - 6},${cy + 2}" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+    `;
+    },
+    "aws-cloudformation": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <polygon points="${cx2},${cy - 7} ${cx2 + 6},${cy - 3} ${cx2 + 6},${cy + 4} ${cx2},${cy + 8} ${cx2 - 6},${cy + 4} ${cx2 - 6},${cy - 3}" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2}" cy="${cy}" r="1.5" fill="${stroke}"/>
+    `;
+    },
+    // ==========================================
+    // AWS AI / ML & ANALYTICS
+    // ==========================================
+    "aws-bedrock": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <path d="M${cx2},${cy - 7} Q${cx2},${cy} ${cx2 + 7},${cy} Q${cx2},${cy} ${cx2},${cy + 7} Q${cx2},${cy} ${cx2 - 7},${cy} Q${cx2},${cy} ${cx2},${cy - 7}" fill="${stroke}"/>
+      <circle cx="${cx2 + 5}" cy="${cy - 5}" r="1" fill="${stroke}"/>
+    `;
+    },
+    "aws-bedrock-agents": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="6.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2 - 2.5}" cy="${cy - 1.5}" r="1" fill="${stroke}"/>
+      <circle cx="${cx2 + 2.5}" cy="${cy - 1.5}" r="1" fill="${stroke}"/>
+      <path d="M${cx2 - 3},${cy + 2.5} q3,2 6,0" fill="none" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "aws-knowledge-bases": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <path d="M${cx2 - 6},${cy - 5} h5 a2,2 0 0 1 2,2 v8 a2,2 0 0 0 -2,-2 h-5 z" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <path d="M${cx2 + 6},${cy - 5} h-5 a2,2 0 0 0 -2,2 v8 a2,2 0 0 1 2,-2 h5 z" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+    `;
+    },
+    "aws-sagemaker": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="7" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <polygon points="${cx2},${cy - 5} ${cx2 + 4},${cy} ${cx2},${cy + 5} ${cx2 - 4},${cy}" fill="${stroke}" fill-opacity="0.2" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "aws-opensearch": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2 - 2}" cy="${cy - 2}" r="5" fill="none" stroke="${stroke}" stroke-width="1.3"/>
+      <line x1="${cx2 + 2}" y1="${cy + 2}" x2="${cx2 + 7}" y2="${cy + 7}" stroke="${stroke}" stroke-width="1.5" stroke-linecap="round"/>
+    `;
+    },
+    "aws-glue": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <polygon points="${cx2 - 6},${cy - 6} ${cx2 + 6},${cy - 6} ${cx2 + 2},${cy} ${cx2 + 2},${cy + 6} ${cx2 - 2},${cy + 4} ${cx2 - 2},${cy}" fill="none" stroke="${stroke}" stroke-width="1.2" stroke-linejoin="round"/>
+    `;
+    },
+    "aws-athena": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="7" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 4},${cy + 4} l4,-8 4,8 M${cx2 - 2},${cy + 1} h4" stroke="${stroke}" stroke-width="1.2"/>
+    `;
+    },
+    "aws-emr": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2 - 4}" cy="${cy - 3}" r="2" fill="${stroke}"/>
+      <circle cx="${cx2 + 4}" cy="${cy - 3}" r="2" fill="${stroke}"/>
+      <circle cx="${cx2}" cy="${cy + 4}" r="2" fill="${stroke}"/>
+      <line x1="${cx2 - 4}" y1="${cy - 3}" x2="${cx2 + 4}" y2="${cy - 3}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2 - 4}" y1="${cy - 3}" x2="${cx2}" y2="${cy + 4}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2 + 4}" y1="${cy - 3}" x2="${cx2}" y2="${cy + 4}" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "aws-quicksight": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 6}" y="${cy}" width="3" height="6" fill="${stroke}"/>
+      <rect x="${cx2 - 1.5}" y="${cy - 4}" width="3" height="10" fill="${stroke}"/>
+      <rect x="${cx2 + 3}" y="${cy - 7}" width="3" height="13" fill="${stroke}"/>
+    `;
+    },
+    "aws-lakeformation": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <path d="M${cx2 - 7},${cy - 3} q3.5,-2 7,0 q3.5,2 7,0 M${cx2 - 7},${cy + 2} q3.5,-2 7,0 q3.5,2 7,0" fill="none" stroke="${stroke}" stroke-width="1.3" stroke-linecap="round"/>
+    `;
+    },
+    // ==========================================
+    // AWS HYBRID & IOT
+    // ==========================================
+    "aws-outposts": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 6}" y="${cy - 7}" width="12" height="14" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2 - 6}" y1="${cy - 2}" x2="${cx2 + 6}" y2="${cy - 2}" stroke="${stroke}" stroke-width="0.8"/>
+      <line x1="${cx2 - 6}" y1="${cy + 3}" x2="${cx2 + 6}" y2="${cy + 3}" stroke="${stroke}" stroke-width="0.8"/>
+      <circle cx="${cx2 + 3}" cy="${cy - 4.5}" r="0.8" fill="${stroke}"/>
+      <circle cx="${cx2 + 3}" cy="${cy + 0.5}" r="0.8" fill="${stroke}"/>
+    `;
+    },
+    "aws-dms": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <ellipse cx="${cx2 - 3}" cy="${cy}" rx="4" ry="5" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <path d="M${cx2 + 1},${cy} h5 m-2.5,-2.5 l2.5,2.5 -2.5,2.5" stroke="${stroke}" stroke-width="1.2" stroke-linecap="round"/>
+    `;
+    },
+    "aws-iot-core": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="2" fill="${stroke}"/>
+      <circle cx="${cx2}" cy="${cy}" r="5" fill="none" stroke="${stroke}" stroke-width="1"/>
+      <path d="M${cx2 - 7},${cy - 5} a8.5,8.5 0 0 1 14,0 M${cx2 - 7},${cy + 5} a8.5,8.5 0 0 0 14,0" fill="none" stroke="${stroke}" stroke-width="1.1" stroke-linecap="round"/>
+    `;
+    },
+    "aws-greengrass": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <polygon points="${cx2},${cy - 7} ${cx2 + 6},${cy - 3} ${cx2 + 6},${cy + 4} ${cx2},${cy + 8} ${cx2 - 6},${cy + 4} ${cx2 - 6},${cy - 3}" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2}" cy="${cy}" r="2" fill="${stroke}"/>
+    `;
+    },
+    // ==========================================
+    // AZURE COMPUTE
+    // ==========================================
+    "azure-vm": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 6}" width="14" height="10" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2 - 3}" y1="${cy + 6}" x2="${cx2 + 3}" y2="${cy + 6}" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2}" y1="${cy + 4}" x2="${cx2}" y2="${cy + 6}" stroke="${stroke}" stroke-width="1.2"/>
+      <text x="${cx2}" y="${cy + 1.5}" font-size="6.5" font-weight="700" fill="${stroke}" text-anchor="middle" font-family="system-ui">VM</text>
+    `;
+    },
+    "azure-vmss": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 5}" y="${cy - 7}" width="11" height="7" rx="1" fill="none" stroke="${stroke}" stroke-width="1" opacity="0.6"/>
+      <rect x="${cx2 - 7}" y="${cy - 3}" width="14" height="9" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2 - 4}" y1="${cy + 2}" x2="${cx2 + 4}" y2="${cy + 2}" stroke="${stroke}" stroke-width="0.8"/>
+    `;
+    },
+    "azure-functions": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <text x="${cx2 - 3}" y="${cy + 4}" font-size="10.5" font-weight="700" font-style="italic" fill="${stroke}" text-anchor="middle" font-family="system-ui">fx</text>
+      <path d="M${cx2 + 4},${cy - 5} l-2.5,4.5 h2.5 l-1.5,4.5 4,-5.5 h-2.5 z" fill="${stroke}"/>
+    `;
+    },
+    "azure-appservice": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 6}" width="14" height="11" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2 - 7}" y1="${cy - 2}" x2="${cx2 + 7}" y2="${cy - 2}" stroke="${stroke}" stroke-width="0.8"/>
+      <circle cx="${cx2 - 4}" cy="${cy - 4}" r="0.8" fill="${stroke}"/>
+      <circle cx="${cx2 - 1.5}" cy="${cy - 4}" r="0.8" fill="${stroke}"/>
+      <path d="M${cx2 - 3},${cy + 2} a3,3 0 0 1 6,0" fill="none" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "azure-aks": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <polygon points="${cx2},${cy - 7} ${cx2 + 6},${cy - 3} ${cx2 + 6},${cy + 4} ${cx2},${cy + 8} ${cx2 - 6},${cy + 4} ${cx2 - 6},${cy - 3}" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2}" cy="${cy}" r="2" fill="${stroke}"/>
+      <line x1="${cx2}" y1="${cy - 7}" x2="${cx2}" y2="${cy - 2}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2 + 6}" y1="${cy + 4}" x2="${cx2 + 2}" y2="${cy + 1}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2 - 6}" y1="${cy + 4}" x2="${cx2 - 2}" y2="${cy + 1}" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "azure-container-apps": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 6}" y="${cy - 6}" width="12" height="12" rx="2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <rect x="${cx2 - 3}" y="${cy - 3}" width="6" height="6" rx="1" fill="${stroke}"/>
+    `;
+    },
+    "azure-aci": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 6}" y="${cy - 6}" width="12" height="12" rx="2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2 - 6}" y1="${cy}" x2="${cx2 + 6}" y2="${cy}" stroke="${stroke}" stroke-width="0.8"/>
+      <line x1="${cx2}" y1="${cy - 6}" x2="${cx2}" y2="${cy + 6}" stroke="${stroke}" stroke-width="0.8"/>
+    `;
+    },
+    // ==========================================
+    // AZURE STORAGE
+    // ==========================================
+    "azure-blob": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <ellipse cx="${cx2}" cy="${cy - 5}" rx="6" ry="2.2" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <path d="M${cx2 - 6},${cy - 5} v10 c0,1.4 2.5,2.2 6,2.2 s6,-0.8 6,-2.2 v-10" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <circle cx="${cx2}" cy="${cy + 1}" r="2" fill="${stroke}"/>
+    `;
+    },
+    "azure-files": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <path d="M${cx2 - 6},${cy - 6} h4 l2,2 h5 a1.5,1.5 0 0 1 1.5,1.5 v7 a1.5,1.5 0 0 1 -1.5,1.5 h-11 a1.5,1.5 0 0 1 -1.5,-1.5 v-9 a1.5,1.5 0 0 1 1.5,-1.5 z" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <line x1="${cx2 - 3}" y1="${cy + 2}" x2="${cx2 + 3}" y2="${cy + 2}" stroke="${stroke}" stroke-width="0.9"/>
+    `;
+    },
+    "azure-queue": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 6}" y="${cy - 5}" width="12" height="3" rx="0.8" fill="none" stroke="${stroke}" stroke-width="1"/>
+      <rect x="${cx2 - 6}" y="${cy - 0.5}" width="12" height="3" rx="0.8" fill="none" stroke="${stroke}" stroke-width="1"/>
+      <rect x="${cx2 - 6}" y="${cy + 4}" width="12" height="3" rx="0.8" fill="none" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "azure-table-storage": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 6}" y="${cy - 6}" width="12" height="12" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2 - 6}" y1="${cy - 2}" x2="${cx2 + 6}" y2="${cy - 2}" stroke="${stroke}" stroke-width="0.8"/>
+      <line x1="${cx2}" y1="${cy - 6}" x2="${cx2}" y2="${cy + 6}" stroke="${stroke}" stroke-width="0.8"/>
+    `;
+    },
+    "azure-disks": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="7" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2}" cy="${cy}" r="2" fill="none" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2}" y1="${cy + 2}" x2="${cx2}" y2="${cy + 7}" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "azure-datalake": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <ellipse cx="${cx2}" cy="${cy - 5}" rx="6" ry="2.2" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <path d="M${cx2 - 6},${cy - 5} v10 c0,1.4 2.5,2.2 6,2.2 s6,-0.8 6,-2.2 v-10" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <path d="M${cx2 - 4},${cy + 2} q4,-2 8,0" fill="none" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    // ==========================================
+    // AZURE DATABASE
+    // ==========================================
+    "azure-sql": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <ellipse cx="${cx2}" cy="${cy - 5}" rx="6.5" ry="2.2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 6.5},${cy - 5} v10 c0,1.5 3,2.2 6.5,2.2 s6.5,-0.7 6.5,-2.2 v-10" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <text x="${cx2}" y="${cy + 2}" font-size="6" font-weight="700" fill="${stroke}" text-anchor="middle" font-family="system-ui">SQL</text>
+    `;
+    },
+    "azure-sql-mi": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <ellipse cx="${cx2}" cy="${cy - 5}" rx="6.5" ry="2.2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 6.5},${cy - 5} v10 c0,1.5 3,2.2 6.5,2.2 s6.5,-0.7 6.5,-2.2 v-10" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <text x="${cx2}" y="${cy + 2}" font-size="6" font-weight="700" fill="${stroke}" text-anchor="middle" font-family="system-ui">MI</text>
+    `;
+    },
+    "azure-postgres": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <ellipse cx="${cx2}" cy="${cy - 5}" rx="6.5" ry="2.2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 6.5},${cy - 5} v10 c0,1.5 3,2.2 6.5,2.2 s6.5,-0.7 6.5,-2.2 v-10" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <text x="${cx2}" y="${cy + 2}" font-size="6" font-weight="700" fill="${stroke}" text-anchor="middle" font-family="system-ui">PG</text>
+    `;
+    },
+    "azure-cosmos": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="3.5" fill="${stroke}"/>
+      <ellipse cx="${cx2}" cy="${cy}" rx="7.5" ry="3" fill="none" stroke="${stroke}" stroke-width="1.2" transform="rotate(-25 ${cx2} ${cy})"/>
+    `;
+    },
+    "azure-redis": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <polygon points="${cx2},${cy - 7} ${cx2 + 7},${cy} ${cx2},${cy + 7} ${cx2 - 7},${cy}" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2}" cy="${cy}" r="2" fill="${stroke}"/>
+    `;
+    },
+    // ==========================================
+    // AZURE NETWORKING
+    // ==========================================
+    "azure-vnet": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 6}" width="14" height="12" rx="2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2 - 3}" cy="${cy - 2}" r="1.5" fill="${stroke}"/>
+      <circle cx="${cx2 + 3}" cy="${cy + 2}" r="1.5" fill="${stroke}"/>
+      <line x1="${cx2 - 3}" y1="${cy - 2}" x2="${cx2 + 3}" y2="${cy + 2}" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "azure-peering": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <line x1="${cx2 - 6}" y1="${cy}" x2="${cx2 + 6}" y2="${cy}" stroke="${stroke}" stroke-width="1.5"/>
+      <polygon points="${cx2 - 4},${cy - 2.5} ${cx2 - 7},${cy} ${cx2 - 4},${cy + 2.5}" fill="${stroke}"/>
+      <polygon points="${cx2 + 4},${cy - 2.5} ${cx2 + 7},${cy} ${cx2 + 4},${cy + 2.5}" fill="${stroke}"/>
+    `;
+    },
+    "azure-expressroute": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2 - 4}" cy="${cy}" r="3" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2 + 4}" cy="${cy}" r="3" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2 - 1}" y1="${cy}" x2="${cx2 + 1}" y2="${cy}" stroke="${stroke}" stroke-width="1.5"/>
+    `;
+    },
+    "azure-dns": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="7" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <text x="${cx2}" y="${cy + 2.5}" font-size="6" font-weight="700" fill="${stroke}" text-anchor="middle" font-family="system-ui">DNS</text>
+    `;
+    },
+    "azure-app-gw": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 6}" width="14" height="12" rx="2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 4},${cy} h8 M${cx2 + 2},${cy - 3} l2,3 -2,3" stroke="${stroke}" stroke-width="1.1" stroke-linecap="round"/>
+    `;
+    },
+    "azure-frontdoor": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 6}" y="${cy - 7}" width="12" height="14" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2 + 2}" cy="${cy}" r="1.2" fill="${stroke}"/>
+    `;
+    },
+    "azure-firewall": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 6}" width="14" height="12" rx="1" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2 - 7}" y1="${cy}" x2="${cx2 + 7}" y2="${cy}" stroke="${stroke}" stroke-width="0.8"/>
+      <line x1="${cx2}" y1="${cy - 6}" x2="${cx2}" y2="${cy}" stroke="${stroke}" stroke-width="0.8"/>
+      <line x1="${cx2}" y1="${cy}" x2="${cx2}" y2="${cy + 6}" stroke="${stroke}" stroke-width="0.8"/>
+    `;
+    },
+    "azure-bastion": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 6}" y="${cy - 5}" width="12" height="11" rx="1" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <polygon points="${cx2 - 6},${cy - 5} ${cx2 - 6},${cy - 8} ${cx2 - 3},${cy - 8} ${cx2 - 3},${cy - 5}" fill="${stroke}"/>
+      <polygon points="${cx2 + 3},${cy - 5} ${cx2 + 3},${cy - 8} ${cx2 + 6},${cy - 8} ${cx2 + 6},${cy - 5}" fill="${stroke}"/>
+    `;
+    },
+    // ==========================================
+    // AZURE SECURITY
+    // ==========================================
+    "azure-entra": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <path d="M${cx2 - 6},${cy - 6} h12 l1.5,4 c0,4.5 -4.5,8 -7.5,9 c-3,-1 -7.5,-4.5 -7.5,-9 z" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2}" cy="${cy - 2}" r="2" fill="${stroke}"/>
+      <path d="M${cx2 - 3},${cy + 4} c0,-1.5 1.5,-2 3,-2 s3,0.5 3,2" fill="none" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "azure-keyvault": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 6}" y="${cy - 5}" width="12" height="11" rx="2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2}" cy="${cy}" r="2" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <line x1="${cx2}" y1="${cy + 2}" x2="${cx2}" y2="${cy + 4}" stroke="${stroke}" stroke-width="1.1"/>
+    `;
+    },
+    "azure-sentinel": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="7" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2}" cy="${cy}" r="3.5" fill="none" stroke="${stroke}" stroke-width="1"/>
+      <polygon points="${cx2},${cy - 3.5} ${cx2 + 5},${cy - 5} ${cx2},${cy}" fill="${stroke}"/>
+    `;
+    },
+    "azure-nsg": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <path d="M${cx2 - 6},${cy - 6} h12 l1,4 c0,4 -4,7 -7,8 c-3,-1 -7,-4 -7,-8 z" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <line x1="${cx2 - 4}" y1="${cy}" x2="${cx2 + 4}" y2="${cy}" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    // ==========================================
+    // AZURE INTEGRATION & MONITORING
+    // ==========================================
+    "azure-apim": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 6}" width="14" height="12" rx="2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <text x="${cx2}" y="${cy + 2.5}" font-size="6" font-weight="700" fill="${stroke}" text-anchor="middle" font-family="system-ui">API</text>
+    `;
+    },
+    "azure-servicebus": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 5}" width="14" height="10" rx="2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2 - 4}" cy="${cy + 3}" r="1.5" fill="${stroke}"/>
+      <circle cx="${cx2 + 4}" cy="${cy + 3}" r="1.5" fill="${stroke}"/>
+      <line x1="${cx2 - 7}" y1="${cy}" x2="${cx2 + 7}" y2="${cy}" stroke="${stroke}" stroke-width="0.8"/>
+    `;
+    },
+    "azure-eventgrid": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2 - 4}" cy="${cy - 4}" r="1.8" fill="${stroke}"/>
+      <circle cx="${cx2 + 4}" cy="${cy - 4}" r="1.8" fill="${stroke}"/>
+      <circle cx="${cx2}" cy="${cy + 4}" r="1.8" fill="${stroke}"/>
+      <line x1="${cx2 - 4}" y1="${cy - 4}" x2="${cx2 + 4}" y2="${cy - 4}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2 - 4}" y1="${cy - 4}" x2="${cx2}" y2="${cy + 4}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2 + 4}" y1="${cy - 4}" x2="${cx2}" y2="${cy + 4}" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "azure-eventhubs": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="3" fill="${stroke}"/>
+      <path d="M${cx2 - 6},${cy - 5} a8,8 0 0 1 12,0 M${cx2 - 6},${cy + 5} a8,8 0 0 0 12,0" fill="none" stroke="${stroke}" stroke-width="1.2" stroke-linecap="round"/>
+    `;
+    },
+    "azure-logicapps": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 6}" y="${cy - 6}" width="5" height="5" rx="1" fill="none" stroke="${stroke}" stroke-width="1"/>
+      <rect x="${cx2 + 1}" y="${cy + 1}" width="5" height="5" rx="1" fill="none" stroke="${stroke}" stroke-width="1"/>
+      <path d="M${cx2 - 1},${cy - 3.5} h4 v4" fill="none" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "azure-monitor": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 6}" width="14" height="12" rx="2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 5},${cy + 2} l3,-5 l2,4 l3,-3" fill="none" stroke="${stroke}" stroke-width="1.2" stroke-linecap="round"/>
+    `;
+    },
+    "azure-appinsights": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2 - 1}" cy="${cy - 1}" r="5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2 + 3}" y1="${cy + 3}" x2="${cx2 + 7}" y2="${cy + 7}" stroke="${stroke}" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M${cx2 - 3},${cy} l2,-2 l2,3" fill="none" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "azure-loganalytics": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <ellipse cx="${cx2 - 2}" cy="${cy - 4}" rx="5" ry="2" fill="none" stroke="${stroke}" stroke-width="1"/>
+      <path d="M${cx2 - 7},${cy - 4} v8 c0,1.2 2.2,2 5,2 s5,-0.8 5,-2 v-8" fill="none" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2 + 2}" y1="${cy + 2}" x2="${cx2 + 6}" y2="${cy + 6}" stroke="${stroke}" stroke-width="1.4" stroke-linecap="round"/>
+    `;
+    },
+    // ==========================================
+    // AZURE DEVOPS & AI
+    // ==========================================
+    "azure-devops": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <path d="M${cx2 - 4},${cy} a3,3 0 1 1 0,-0.1 c2,3 6,3 8,0 a3,3 0 1 1 0,0.1 c-2,-3 -6,-3 -8,0 z" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+    `;
+    },
+    "azure-pipelines": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <polygon points="${cx2 - 6},${cy - 5} ${cx2 + 4},${cy - 5} ${cx2 + 7},${cy} ${cx2 + 4},${cy + 5} ${cx2 - 6},${cy + 5}" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2 - 2}" y1="${cy - 5}" x2="${cx2 + 1}" y2="${cy}" stroke="${stroke}" stroke-width="0.9"/>
+    `;
+    },
+    "azure-repos": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2 - 4}" cy="${cy - 4}" r="1.8" fill="${stroke}"/>
+      <circle cx="${cx2 - 4}" cy="${cy + 4}" r="1.8" fill="${stroke}"/>
+      <circle cx="${cx2 + 4}" cy="${cy}" r="1.8" fill="${stroke}"/>
+      <path d="M${cx2 - 4},${cy - 2} v4 M${cx2 - 4},${cy} q4,0 6,0" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+    `;
+    },
+    "azure-acr": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 6}" width="14" height="12" rx="2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <rect x="${cx2 - 4}" y="${cy - 3}" width="8" height="6" fill="${stroke}" fill-opacity="0.2"/>
+      <text x="${cx2}" y="${cy + 1.5}" font-size="5.5" font-weight="700" fill="${stroke}" text-anchor="middle" font-family="system-ui">CR</text>
+    `;
+    },
+    "azure-openai": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <path d="M${cx2},${cy - 7} Q${cx2},${cy} ${cx2 + 7},${cy} Q${cx2},${cy} ${cx2},${cy + 7} Q${cx2},${cy} ${cx2 - 7},${cy} Q${cx2},${cy} ${cx2},${cy - 7}" fill="${stroke}"/>
+      <circle cx="${cx2 + 5}" cy="${cy - 5}" r="1.2" fill="${stroke}"/>
+    `;
+    },
+    "azure-ai-search": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2 - 2}" cy="${cy - 2}" r="5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2 + 2}" y1="${cy + 2}" x2="${cx2 + 7}" y2="${cy + 7}" stroke="${stroke}" stroke-width="1.4" stroke-linecap="round"/>
+      <circle cx="${cx2 - 2}" cy="${cy - 2}" r="1.5" fill="${stroke}"/>
+    `;
+    },
+    "azure-datafactory": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <polygon points="${cx2 - 6},${cy + 6} ${cx2 - 6},${cy - 3} ${cx2 - 2},${cy} ${cx2 - 2},${cy - 3} ${cx2 + 2},${cy} ${cx2 + 2},${cy - 3} ${cx2 + 6},${cy} ${cx2 + 6},${cy + 6}" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+    `;
+    },
+    "azure-databricks": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <polygon points="${cx2},${cy - 7} ${cx2 + 7},${cy - 2} ${cx2},${cy + 2} ${cx2 - 7},${cy - 2}" fill="none" stroke="${stroke}" stroke-width="1"/>
+      <polygon points="${cx2},${cy - 2} ${cx2 + 7},${cy + 3} ${cx2},${cy + 7} ${cx2 - 7},${cy + 3}" fill="none" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "azure-synapse": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="6.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2 - 6.5}" y1="${cy}" x2="${cx2 + 6.5}" y2="${cy}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2}" y1="${cy - 6.5}" x2="${cx2}" y2="${cy + 6.5}" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "azure-fabric": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <polygon points="${cx2},${cy - 7} ${cx2 + 7},${cy} ${cx2},${cy + 7} ${cx2 - 7},${cy}" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <polygon points="${cx2},${cy - 4} ${cx2 + 4},${cy} ${cx2},${cy + 4} ${cx2 - 4},${cy}" fill="${stroke}"/>
+    `;
+    },
+    "azure-powerbi": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 6}" y="${cy - 1}" width="3" height="7" rx="0.5" fill="${stroke}"/>
+      <rect x="${cx2 - 1.5}" y="${cy - 4}" width="3" height="10" rx="0.5" fill="${stroke}"/>
+      <rect x="${cx2 + 3}" y="${cy - 7}" width="3" height="13" rx="0.5" fill="${stroke}"/>
+    `;
+    },
+    "azure-iothub": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="3" fill="${stroke}"/>
+      <path d="M${cx2 - 6},${cy - 4} a7,7 0 0 1 12,0 M${cx2 - 6},${cy + 4} a7,7 0 0 0 12,0" fill="none" stroke="${stroke}" stroke-width="1.2" stroke-linecap="round"/>
+    `;
+    },
+    // ==========================================
+    // GENERIC ARCHITECTURE
+    // ==========================================
+    "generic-user": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy - 3}" r="3.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 6},${cy + 7} c0,-3.5 3,-5 6,-5 s6,1.5 6,5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+    `;
+    },
+    "generic-browser": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 6}" width="14" height="12" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2 - 7}" y1="${cy - 2}" x2="${cx2 + 7}" y2="${cy - 2}" stroke="${stroke}" stroke-width="0.9"/>
+      <circle cx="${cx2 - 4.5}" cy="${cy - 4}" r="0.7" fill="${stroke}"/>
+      <circle cx="${cx2 - 2.5}" cy="${cy - 4}" r="0.7" fill="${stroke}"/>
+    `;
+    },
+    "generic-mobile": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 5}" y="${cy - 7}" width="10" height="14" rx="2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2}" cy="${cy + 4.5}" r="0.8" fill="${stroke}"/>
+      <line x1="${cx2 - 2}" y1="${cy - 5}" x2="${cx2 + 2}" y2="${cy - 5}" stroke="${stroke}" stroke-width="0.8"/>
+    `;
+    },
+    "generic-frontend": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 6}" width="14" height="12" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2 - 7}" y1="${cy - 2}" x2="${cx2 + 7}" y2="${cy - 2}" stroke="${stroke}" stroke-width="0.8"/>
+      <rect x="${cx2 - 5}" y="${cy}" width="4" height="4" fill="${stroke}" fill-opacity="0.3"/>
+      <line x1="${cx2 + 1}" y1="${cy}" x2="${cx2 + 5}" y2="${cy}" stroke="${stroke}" stroke-width="0.8"/>
+      <line x1="${cx2 + 1}" y1="${cy + 2.5}" x2="${cx2 + 5}" y2="${cy + 2.5}" stroke="${stroke}" stroke-width="0.8"/>
+    `;
+    },
+    "generic-backend": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 6}" width="14" height="12" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2}" cy="${cy}" r="3" fill="none" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2}" y1="${cy - 3}" x2="${cx2}" y2="${cy - 5}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2}" y1="${cy + 3}" x2="${cx2}" y2="${cy + 5}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2 - 3}" y1="${cy}" x2="${cx2 - 5}" y2="${cy}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2 + 3}" y1="${cy}" x2="${cx2 + 5}" y2="${cy}" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "generic-api": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2 - 3}" cy="${cy}" r="3" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2},${cy} h5 M${cx2 + 3},${cy - 2.5} l2.5,2.5 -2.5,2.5" stroke="${stroke}" stroke-width="1.2" stroke-linecap="round"/>
+    `;
+    },
+    "generic-microservice": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <polygon points="${cx2},${cy - 7} ${cx2 + 6},${cy - 3} ${cx2 + 6},${cy + 4} ${cx2},${cy + 8} ${cx2 - 6},${cy + 4} ${cx2 - 6},${cy - 3}" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2}" cy="${cy}" r="1.5" fill="${stroke}"/>
+    `;
+    },
+    "generic-loadbalancer": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2 - 5}" cy="${cy}" r="1.8" fill="${stroke}"/>
+      <circle cx="${cx2 + 5}" cy="${cy - 4}" r="1.8" fill="${stroke}"/>
+      <circle cx="${cx2 + 5}" cy="${cy + 4}" r="1.8" fill="${stroke}"/>
+      <path d="M${cx2 - 3},${cy} h3 q3,0 3,-3 h1 M${cx2},${cy} q3,0 3,3 h1" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+    `;
+    },
+    "generic-gateway": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 6}" width="14" height="12" rx="2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 3},${cy} h6 M${cx2 + 1},${cy - 2.5} l2.5,2.5 -2.5,2.5" stroke="${stroke}" stroke-width="1.1" stroke-linecap="round"/>
+    `;
+    },
+    "generic-database": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <ellipse cx="${cx2}" cy="${cy - 5}" rx="6" ry="2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 6},${cy - 5} v10 c0,1.4 2.7,2 6,2 s6,-0.6 6,-2 v-10" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 6},${cy} c0,1.4 2.7,2 6,2 s6,-0.6 6,-2" fill="none" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "generic-cache": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <polygon points="${cx2},${cy - 7} ${cx2 + 7},${cy} ${cx2},${cy + 7} ${cx2 - 7},${cy}" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 + 1},${cy - 4} l-2.5,4 h3 l-1.5,4 4,-5 h-2.5 z" fill="${stroke}"/>
+    `;
+    },
+    "generic-queue": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 6}" y="${cy - 4}" width="3" height="8" rx="0.8" fill="none" stroke="${stroke}" stroke-width="1"/>
+      <rect x="${cx2 - 1.5}" y="${cy - 4}" width="3" height="8" rx="0.8" fill="none" stroke="${stroke}" stroke-width="1"/>
+      <rect x="${cx2 + 3}" y="${cy - 4}" width="3" height="8" rx="0.8" fill="none" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "generic-eventbus": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <line x1="${cx2 - 7}" y1="${cy}" x2="${cx2 + 7}" y2="${cy}" stroke="${stroke}" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="${cx2 - 4}" cy="${cy - 4}" r="1.8" fill="${stroke}"/>
+      <circle cx="${cx2 + 4}" cy="${cy + 4}" r="1.8" fill="${stroke}"/>
+      <line x1="${cx2 - 4}" y1="${cy - 4}" x2="${cx2 - 4}" y2="${cy}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2 + 4}" y1="${cy + 4}" x2="${cx2 + 4}" y2="${cy}" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "generic-worker": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="3" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2},${cy - 6} v3 M${cx2},${cy + 3} v3 M${cx2 - 6},${cy} h3 M${cx2 + 3},${cy} h3" stroke="${stroke}" stroke-width="1.2"/>
+    `;
+    },
+    "generic-scheduler": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="6.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <polyline points="${cx2},${cy - 4} ${cx2},${cy} ${cx2 + 3},${cy}" fill="none" stroke="${stroke}" stroke-width="1.2" stroke-linecap="round"/>
+    `;
+    },
+    "generic-cdn": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="7" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <ellipse cx="${cx2}" cy="${cy}" rx="3" ry="7" fill="none" stroke="${stroke}" stroke-width="0.8"/>
+      <line x1="${cx2 - 7}" y1="${cy}" x2="${cx2 + 7}" y2="${cy}" stroke="${stroke}" stroke-width="0.8"/>
+    `;
+    },
+    "generic-firewall": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 6}" width="14" height="12" rx="1" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2 - 7}" y1="${cy}" x2="${cx2 + 7}" y2="${cy}" stroke="${stroke}" stroke-width="0.8"/>
+      <line x1="${cx2}" y1="${cy - 6}" x2="${cx2}" y2="${cy}" stroke="${stroke}" stroke-width="0.8"/>
+      <line x1="${cx2}" y1="${cy}" x2="${cx2}" y2="${cy + 6}" stroke="${stroke}" stroke-width="0.8"/>
+    `;
+    },
+    "generic-k8s": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <polygon points="${cx2},${cy - 7} ${cx2 + 6},${cy - 3} ${cx2 + 6},${cy + 4} ${cx2},${cy + 8} ${cx2 - 6},${cy + 4} ${cx2 - 6},${cy - 3}" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2}" cy="${cy}" r="2" fill="${stroke}"/>
+      <line x1="${cx2}" y1="${cy - 7}" x2="${cx2}" y2="${cy - 2}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2 + 6}" y1="${cy + 4}" x2="${cx2 + 2}" y2="${cy + 1}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2 - 6}" y1="${cy + 4}" x2="${cx2 - 2}" y2="${cy + 1}" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "generic-container": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 6}" y="${cy - 6}" width="12" height="12" rx="2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <rect x="${cx2 - 4}" y="${cy - 4}" width="3.5" height="3.5" fill="${stroke}"/>
+      <rect x="${cx2 + 0.5}" y="${cy - 4}" width="3.5" height="3.5" fill="${stroke}"/>
+      <rect x="${cx2 - 4}" y="${cy + 0.5}" width="3.5" height="3.5" fill="${stroke}"/>
+      <rect x="${cx2 + 0.5}" y="${cy + 0.5}" width="3.5" height="3.5" fill="${stroke}"/>
+    `;
+    },
+    "generic-server": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 6}" width="14" height="12" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2 - 7}" y1="${cy - 2}" x2="${cx2 + 7}" y2="${cy - 2}" stroke="${stroke}" stroke-width="0.8"/>
+      <line x1="${cx2 - 7}" y1="${cy + 2}" x2="${cx2 + 7}" y2="${cy + 2}" stroke="${stroke}" stroke-width="0.8"/>
+      <circle cx="${cx2 + 4}" cy="${cy - 4}" r="0.7" fill="${stroke}"/>
+      <circle cx="${cx2 + 4}" cy="${cy}" r="0.7" fill="${stroke}"/>
+      <circle cx="${cx2 + 4}" cy="${cy + 4}" r="0.7" fill="${stroke}"/>
+    `;
+    },
+    "generic-vm": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 6}" width="14" height="10" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2 - 3}" y1="${cy + 6}" x2="${cx2 + 3}" y2="${cy + 6}" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2}" y1="${cy + 4}" x2="${cx2}" y2="${cy + 6}" stroke="${stroke}" stroke-width="1.2"/>
+      <text x="${cx2}" y="${cy + 1.5}" font-size="6.5" font-weight="700" fill="${stroke}" text-anchor="middle" font-family="system-ui">VM</text>
+    `;
+    },
+    "generic-monitoring": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 6}" width="14" height="12" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 5},${cy + 2} l3,-5 l2,4 l3,-3" fill="none" stroke="${stroke}" stroke-width="1.2" stroke-linecap="round"/>
+    `;
+    },
+    "generic-logging": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 6}" y="${cy - 7}" width="12" height="14" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2 - 3}" y1="${cy - 3}" x2="${cx2 + 3}" y2="${cy - 3}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2 - 3}" y1="${cy}" x2="${cx2 + 3}" y2="${cy}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2 - 3}" y1="${cy + 3}" x2="${cx2 + 1}" y2="${cy + 3}" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "azure-loadbalancer": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2 - 4}" cy="${cy - 4}" r="2" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <circle cx="${cx2 - 4}" cy="${cy + 4}" r="2" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <circle cx="${cx2 + 4}" cy="${cy}" r="2.2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 2},${cy - 3} L${cx2 + 2},${cy - 1} M${cx2 - 2},${cy + 3} L${cx2 + 2},${cy + 1}" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "azure-nat": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 6}" y="${cy - 6}" width="12" height="12" rx="2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 3},${cy} h6 m-2,-2 l2,2 -2,2" stroke="${stroke}" stroke-width="1.1" stroke-linecap="round"/>
+    `;
+    },
+    "azure-vpngw": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 6}" y="${cy - 2}" width="12" height="8" rx="2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 4},${cy - 2} a4,4 0 0 1 8,0" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2}" cy="${cy + 2}" r="1" fill="${stroke}"/>
+    `;
+    },
+    "azure-privatelink": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <path d="M${cx2 - 3},${cy - 2} a3,3 0 0 1 4.5,0 l1,1 a3,3 0 0 1 0,4.5 l-2,2 a3,3 0 0 1 -4.5,0" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <path d="M${cx2 + 3},${cy + 2} a3,3 0 0 1 -4.5,0 l-1,-1 a3,3 0 0 1 0,-4.5 l2,-2 a3,3 0 0 1 4.5,0" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+    `;
+    },
+    "azure-trafficmanager": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="7" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 4},${cy} h8 m-3,-3 l3,3 -3,3" stroke="${stroke}" stroke-width="1"/>
+      <path d="M${cx2},${cy - 4} v8" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "azure-managed-id": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy - 2.5}" r="3" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 5},${cy + 6} a5,5 0 0 1 10,0" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2 + 4.5}" cy="${cy - 2.5}" r="1.5" fill="${stroke}"/>
+    `;
+    },
+    "azure-defender": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <path d="M${cx2},${cy - 7} l6,2.5 v4.5 c0,4 -6,7 -6,7 s-6,-3 -6,-7 v-4.5 z" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 2},${cy} l1.5,2 l3,-3.5" fill="none" stroke="${stroke}" stroke-width="1.1" stroke-linecap="round"/>
+    `;
+    },
+    "azure-policy": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 6}" y="${cy - 7}" width="12" height="14" rx="2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2}" cy="${cy - 1}" r="2.5" fill="none" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2 - 3}" y1="${cy + 4}" x2="${cx2 + 3}" y2="${cy + 4}" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "azure-automation": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="3" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2},${cy - 6.5} v2 M${cx2},${cy + 4.5} v2 M${cx2 - 6.5},${cy} h2 M${cx2 + 4.5},${cy} h2" stroke="${stroke}" stroke-width="1.2"/>
+    `;
+    },
+    "azure-advisor": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <path d="M${cx2 - 4.5},${cy - 3} a4.5,4.5 0 1 1 9,0 c0,2.5 -2,3.5 -2,5 h-5 c0,-1.5 -2,-2.5 -2,-5 z" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <line x1="${cx2 - 2}" y1="${cy + 4}" x2="${cx2 + 2}" y2="${cy + 4}" stroke="${stroke}" stroke-width="1.2"/>
+    `;
+    },
+    "azure-artifacts": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 6}" y="${cy - 5}" width="12" height="11" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <polyline points="${cx2 - 6},${cy - 1} ${cx2},${cy + 2} ${cx2 + 6},${cy - 1}" fill="none" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2}" y1="${cy + 2}" x2="${cx2}" y2="${cy + 6}" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "azure-ai-foundry": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <polygon points="${cx2},${cy - 7} ${cx2 + 7},${cy} ${cx2},${cy + 7} ${cx2 - 7},${cy}" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2}" cy="${cy}" r="2" fill="${stroke}"/>
+    `;
+    },
+    "azure-machine-learning": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2 - 4}" cy="${cy - 3}" r="2" fill="none" stroke="${stroke}" stroke-width="1"/>
+      <circle cx="${cx2 + 4}" cy="${cy - 3}" r="2" fill="none" stroke="${stroke}" stroke-width="1"/>
+      <circle cx="${cx2}" cy="${cy + 4}" r="2" fill="none" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2 - 2.5}" y1="${cy - 1.5}" x2="${cx2 - 1}" y2="${cy + 2.5}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2 + 2.5}" y1="${cy - 1.5}" x2="${cx2 + 1}" y2="${cy + 2.5}" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "azure-doc-intel": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 6}" y="${cy - 7}" width="12" height="14" rx="2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2 + 1}" cy="${cy + 1}" r="3" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <line x1="${cx2 + 3.2}" y1="${cy + 3.2}" x2="${cx2 + 5.5}" y2="${cy + 5.5}" stroke="${stroke}" stroke-width="1.2"/>
+    `;
+    },
+    "azure-streamanalytics": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <path d="M${cx2 - 6},${cy - 3} q3,-3 6,0 t6,0" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 6},${cy + 2} q3,-3 6,0 t6,0" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+    `;
+    },
+    "azure-migrate": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 5}" width="7" height="10" rx="1" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <path d="M${cx2 + 1},${cy} h5 m-2,-2 l2,2 -2,2" stroke="${stroke}" stroke-width="1.2" stroke-linecap="round"/>
+    `;
+    },
+    "azure-asr": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="6.5" fill="none" stroke="${stroke}" stroke-width="1.1" stroke-dasharray="3 1.5"/>
+      <polyline points="${cx2 - 2},${cy - 2} ${cx2 + 1},${cy + 1} ${cx2 + 4},${cy - 2}" fill="none" stroke="${stroke}" stroke-width="1.2" stroke-linecap="round"/>
+    `;
+    },
+    "azure-arc": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="7" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <circle cx="${cx2}" cy="${cy}" r="3" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <circle cx="${cx2}" cy="${cy}" r="1" fill="${stroke}"/>
+    `;
+    },
+    "azure-digitaltwins": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 6}" y="${cy - 5}" width="6" height="10" rx="1" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <rect x="${cx2}" y="${cy - 5}" width="6" height="10" rx="1" fill="none" stroke="${stroke}" stroke-width="1.1" stroke-dasharray="2 1"/>
+    `;
+    },
+    "generic-external": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 6}" y="${cy - 4}" width="10" height="10" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <path d="M${cx2},${cy - 4} h6 v6 M${cx2 + 6},${cy - 4} l-6,6" fill="none" stroke="${stroke}" stroke-width="1.2" stroke-linecap="round"/>
+    `;
+    },
+    "generic-thirdparty": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="7" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <text x="${cx2}" y="${cy + 2.5}" font-size="6.5" font-weight="700" fill="${stroke}" text-anchor="middle" font-family="system-ui">3P</text>
+    `;
+    },
+    "generic-reverseproxy": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <line x1="${cx2}" y1="${cy - 7}" x2="${cx2}" y2="${cy + 7}" stroke="${stroke}" stroke-width="1.4"/>
+      <path d="M${cx2 + 5},${cy - 3} h-8 m2,-2 l-2,2 2,2" stroke="${stroke}" stroke-width="1" stroke-linecap="round"/>
+      <path d="M${cx2 - 5},${cy + 3} h8 m-2,-2 l2,2 -2,2" stroke="${stroke}" stroke-width="1" stroke-linecap="round"/>
+    `;
+    },
+    "generic-webserver": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 6}" width="14" height="12" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2 - 4}" cy="${cy}" r="1" fill="${stroke}"/>
+      <text x="${cx2 + 2}" y="${cy + 2.5}" font-size="6" font-weight="700" fill="${stroke}" font-family="system-ui">WEB</text>
+    `;
+    },
+    "generic-appserver": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 6}" width="14" height="12" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2 - 4}" cy="${cy}" r="1" fill="${stroke}"/>
+      <text x="${cx2 + 2}" y="${cy + 2.5}" font-size="6" font-weight="700" fill="${stroke}" font-family="system-ui">APP</text>
+    `;
+    },
+    "generic-messagebroker": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 5}" width="14" height="10" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2}" cy="${cy}" r="2" fill="${stroke}"/>
+      <line x1="${cx2 - 4}" y1="${cy}" x2="${cx2 - 2}" y2="${cy}" stroke="${stroke}" stroke-width="1"/>
+      <line x1="${cx2 + 2}" y1="${cy}" x2="${cx2 + 4}" y2="${cy}" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "generic-filestorage": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <path d="M${cx2 - 6},${cy - 5} h4 l2,2 h6 v9 h-12 z" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+    `;
+    },
+    "generic-objectstorage": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <path d="M${cx2 - 6},${cy - 5} h12 l-2,11 h-8 z" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2 - 6}" y1="${cy - 1}" x2="${cx2 + 6}" y2="${cy - 1}" stroke="${stroke}" stroke-width="0.9"/>
+    `;
+    },
+    "generic-idp": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy - 2.5}" r="3" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 5.5},${cy + 6} a5.5,5.5 0 0 1 11,0" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <polygon points="${cx2 + 3},${cy - 6} ${cx2 + 7},${cy - 6} ${cx2 + 5},${cy - 3}" fill="${stroke}"/>
+    `;
+    },
+    "generic-auth": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 5}" y="${cy - 1}" width="10" height="8" rx="1.5" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M${cx2 - 3},${cy - 1} a3,3 0 0 1 6,0" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2}" cy="${cy + 3}" r="1" fill="${stroke}"/>
+    `;
+    },
+    "generic-internet": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <circle cx="${cx2}" cy="${cy}" r="7" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <ellipse cx="${cx2}" cy="${cy}" rx="3" ry="7" fill="none" stroke="${stroke}" stroke-width="0.9"/>
+      <line x1="${cx2 - 7}" y1="${cy}" x2="${cx2 + 7}" y2="${cy}" stroke="${stroke}" stroke-width="0.9"/>
+    `;
+    },
+    "generic-vpn": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 7}" y="${cy - 4}" width="14" height="8" rx="2" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2 - 3}" cy="${cy}" r="1.2" fill="${stroke}"/>
+      <circle cx="${cx2 + 3}" cy="${cy}" r="1.2" fill="${stroke}"/>
+      <line x1="${cx2 - 1}" y1="${cy}" x2="${cx2 + 1}" y2="${cy}" stroke="${stroke}" stroke-width="1"/>
+    `;
+    },
+    "generic-datacenter": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <rect x="${cx2 - 6}" y="${cy - 6}" width="12" height="4" rx="1" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <rect x="${cx2 - 6}" y="${cy - 1}" width="12" height="4" rx="1" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+      <rect x="${cx2 - 6}" y="${cy + 4}" width="12" height="4" rx="1" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+    `;
+    },
+    "generic-backup": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <path d="M${cx2},${cy - 6} a6,6 0 1 1 -5,3" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <polyline points="${cx2 - 7},${cy - 5} ${cx2 - 5},${cy - 3} ${cx2 - 3},${cy - 5}" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+    `;
+    },
+    "generic-dr": (bx, by, stroke) => {
+      const cx2 = bx + 12, cy = by + 12;
+      return `
+      <polygon points="${cx2},${cy - 7} ${cx2 + 7},${cy + 6} ${cx2 - 7},${cy + 6}" fill="none" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="${cx2}" y1="${cy - 2}" x2="${cx2}" y2="${cy + 2}" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="${cx2}" cy="${cy + 4.5}" r="0.8" fill="${stroke}"/>
+    `;
+    }
+  };
+  CLOUD_ICONS["ec2-box"] = CLOUD_ICONS["aws-ec2"];
+  CLOUD_ICONS["lambda-box"] = CLOUD_ICONS["aws-lambda"];
+  CLOUD_ICONS["s3-box"] = CLOUD_ICONS["aws-s3"];
+  CLOUD_ICONS["ebs-box"] = CLOUD_ICONS["aws-ebs"];
+  CLOUD_ICONS["efs-box"] = CLOUD_ICONS["aws-efs"];
+  CLOUD_ICONS["aurora-box"] = CLOUD_ICONS["aws-aurora"];
+  CLOUD_ICONS["elasticache-box"] = CLOUD_ICONS["aws-elasticache"];
+  CLOUD_ICONS["dynamodb-box"] = CLOUD_ICONS["aws-dynamodb"];
+  CLOUD_ICONS["route53-box"] = CLOUD_ICONS["aws-route53"];
+  CLOUD_ICONS["cloudfront-box"] = CLOUD_ICONS["aws-cloudfront"];
+  CLOUD_ICONS["alb-box"] = CLOUD_ICONS["aws-alb"];
+  CLOUD_ICONS["nat-box"] = CLOUD_ICONS["aws-nat"];
+  CLOUD_ICONS["vpc-box"] = CLOUD_ICONS["aws-vpc"];
+  CLOUD_ICONS["vpc-endpoint-box"] = CLOUD_ICONS["aws-privatelink"];
+  CLOUD_ICONS["igw-box"] = CLOUD_ICONS["aws-igw"];
+  CLOUD_ICONS["fargate-box"] = CLOUD_ICONS["aws-fargate"];
+  CLOUD_ICONS["stepfunc-box"] = CLOUD_ICONS["aws-stepfunctions"];
+  CLOUD_ICONS["gateway-box"] = CLOUD_ICONS["aws-apigateway"];
+  CLOUD_ICONS["sqs-box"] = CLOUD_ICONS["aws-sqs"];
+  CLOUD_ICONS["sns-box"] = CLOUD_ICONS["aws-sns"];
+  CLOUD_ICONS["eventbridge-box"] = CLOUD_ICONS["aws-eventbridge"];
+  CLOUD_ICONS["amazonmq-box"] = CLOUD_ICONS["aws-amazonmq"];
+  CLOUD_ICONS["cloudwatch-box"] = CLOUD_ICONS["aws-cloudwatch"];
+  CLOUD_ICONS["cloudtrail-box"] = CLOUD_ICONS["aws-cloudtrail"];
+  CLOUD_ICONS["ssm-box"] = CLOUD_ICONS["aws-ssm"];
+  CLOUD_ICONS["xray-box"] = CLOUD_ICONS["aws-xray"];
+  CLOUD_ICONS["cicd-box"] = CLOUD_ICONS["aws-codepipeline"];
+  CLOUD_ICONS["sagemaker-box"] = CLOUD_ICONS["aws-sagemaker"];
+  CLOUD_ICONS["ai-box"] = CLOUD_ICONS["aws-bedrock"];
+  CLOUD_ICONS["agentcore-box"] = CLOUD_ICONS["aws-bedrock-agents"];
+  CLOUD_ICONS["search-box"] = CLOUD_ICONS["aws-opensearch"];
+  CLOUD_ICONS["etl-box"] = CLOUD_ICONS["aws-glue"];
+  CLOUD_ICONS["warehouse-box"] = CLOUD_ICONS["aws-redshift"];
+  CLOUD_ICONS["appsync-box"] = CLOUD_ICONS["aws-apigateway"];
+  CLOUD_ICONS["secrets-box"] = CLOUD_ICONS["aws-secrets"];
+  CLOUD_ICONS["waf-box"] = CLOUD_ICONS["aws-waf"];
+  CLOUD_ICONS["shield-box"] = CLOUD_ICONS["aws-shield"];
+  CLOUD_ICONS["cognito-box"] = CLOUD_ICONS["aws-cognito"];
+  CLOUD_ICONS["acm-box"] = CLOUD_ICONS["aws-acm"];
+  CLOUD_ICONS["aws-transitgateway"] = CLOUD_ICONS["aws-transit-gw"];
+  CLOUD_ICONS["aws-directconnect"] = CLOUD_ICONS["aws-direct-connect"];
+  CLOUD_ICONS["aws-securityhub"] = CLOUD_ICONS["aws-security-hub"];
+  CLOUD_ICONS["aws-iotcore"] = CLOUD_ICONS["aws-iot-core"];
+  CLOUD_ICONS["azure-sql-database"] = CLOUD_ICONS["azure-sql"];
+  CLOUD_ICONS["azure-postgresql"] = CLOUD_ICONS["azure-postgres"];
+  CLOUD_ICONS["azure-cosmosdb"] = CLOUD_ICONS["azure-cosmos"];
+  CLOUD_ICONS["azure-managed-redis"] = CLOUD_ICONS["azure-redis"];
+  CLOUD_ICONS["azure-vnet-peering"] = CLOUD_ICONS["azure-peering"];
+  CLOUD_ICONS["azure-application-gateway"] = CLOUD_ICONS["azure-app-gw"];
+  CLOUD_ICONS["azure-appgw"] = CLOUD_ICONS["azure-app-gw"];
+  CLOUD_ICONS["azure-front-door"] = CLOUD_ICONS["azure-frontdoor"];
+  CLOUD_ICONS["azure-microsoft-entra"] = CLOUD_ICONS["azure-entra"];
+  CLOUD_ICONS["azure-managed-identities"] = CLOUD_ICONS["azure-managed-id"];
+  CLOUD_ICONS["azure-key-vault"] = CLOUD_ICONS["azure-keyvault"];
+  CLOUD_ICONS["azure-defender-for-cloud"] = CLOUD_ICONS["azure-defender"];
+  CLOUD_ICONS["azure-microsoft-sentinel"] = CLOUD_ICONS["azure-sentinel"];
+  CLOUD_ICONS["azure-network-security-groups"] = CLOUD_ICONS["azure-nsg"];
+  CLOUD_ICONS["azure-api-management"] = CLOUD_ICONS["azure-apim"];
+  CLOUD_ICONS["azure-service-bus"] = CLOUD_ICONS["azure-servicebus"];
+  CLOUD_ICONS["azure-event-grid"] = CLOUD_ICONS["azure-eventgrid"];
+  CLOUD_ICONS["azure-event-hubs"] = CLOUD_ICONS["azure-eventhubs"];
+  CLOUD_ICONS["azure-logic-apps"] = CLOUD_ICONS["azure-logicapps"];
+  CLOUD_ICONS["azure-application-insights"] = CLOUD_ICONS["azure-appinsights"];
+  CLOUD_ICONS["azure-log-analytics"] = CLOUD_ICONS["azure-loganalytics"];
+  CLOUD_ICONS["azure-container-registry"] = CLOUD_ICONS["azure-acr"];
+  CLOUD_ICONS["azure-data-factory"] = CLOUD_ICONS["azure-datafactory"];
+  CLOUD_ICONS["azure-synapse-analytics"] = CLOUD_ICONS["azure-synapse"];
+  CLOUD_ICONS["azure-stream-analytics"] = CLOUD_ICONS["azure-streamanalytics"];
+  CLOUD_ICONS["azure-site-recovery"] = CLOUD_ICONS["azure-asr"];
+  CLOUD_ICONS["azure-iot-hub"] = CLOUD_ICONS["azure-iothub"];
+  function makeIconPreview(shape, stroke = "#1a1a1a") {
+    const iconFn = CLOUD_ICONS[shape];
+    if (!iconFn) {
+      return `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="${stroke}" stroke-width="1.2"/>`;
+    }
+    return `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="${stroke}" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2.5" fill="${stroke}" fill-opacity="0.08"/><g transform="translate(10, 10) scale(0.5)">${iconFn(0, 0, stroke, "none")}</g>`;
+  }
 
   // js/renderer.js
   var markerDefs = /* @__PURE__ */ new Map();
@@ -1428,20 +2991,22 @@
     const defFont = resolveFont(e);
     const lineMetrics = lns.map((text, i) => {
       const s = lineStyles[i] || {};
-      const fs = s.fs != null ? +s.fs : i === 0 ? baseFs : Math.round(baseFs * 0.8);
-      const fontId = s.font || (i === 0 ? e.font : e.font || "geist-mono");
+      const fs = s.fs != null ? +s.fs : lns.length === 1 ? baseFs : i === 0 ? baseFs : Math.round(baseFs * 0.85);
+      const fontId = s.font || e.font;
       const resolvedFont = fontId ? resolveFont({ font: fontId }) : defFont;
       const fontFam = resolvedFont.f1;
-      const weight = s.weight || (i === 0 ? "600" : "400");
-      return { text, fs, fontFam, weight };
+      const weight = s.weight || (e.bold ? "700" : lns.length === 1 ? "500" : i === 0 ? "600" : "400");
+      const fontStyle = s.italic || (e.italic ? "italic" : "normal");
+      const textDecoration = s.underline || (e.underline ? "underline" : "none");
+      return { text, fs, fontFam, weight, fontStyle, textDecoration };
     });
     const totalHeight = lineMetrics.reduce((sum, m, i) => sum + m.fs + (i > 0 ? 3 : 0), 0);
     let curY = r.y + r.h / 2 - totalHeight / 2;
     let out = "";
     lineMetrics.forEach((m, i) => {
       const lineY = curY + m.fs * 0.85;
-      const fill = i === 0 ? textColor : e.tc ? textColor : K.mu;
-      out += `<text x="${cx2}" y="${lineY}" text-anchor="middle" font-family="${m.fontFam}" font-size="${m.fs}" font-weight="${m.weight}" fill="${fill}">${esc(m.text)}</text>`;
+      const fill = textColor;
+      out += `<text x="${cx2}" y="${lineY}" text-anchor="middle" font-family="${m.fontFam}" font-size="${m.fs}" font-weight="${m.weight}" font-style="${m.fontStyle}" text-decoration="${m.textDecoration}" fill="${fill}">${esc(m.text)}</text>`;
       curY += m.fs + 3;
     });
     return out;
@@ -1461,6 +3026,13 @@
       const stroke = e.stroke || K.ink;
       const sw = e.sw || 1.2;
       const commonOpts = `fill="${fill}" stroke="${stroke}" stroke-width="${sw}"${dashAttr}`;
+      const iconRenderer = CLOUD_ICONS[shape] || e.icon && CLOUD_ICONS[e.icon];
+      if (iconRenderer) {
+        content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                 <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4.5" fill="${stroke}" fill-opacity="0.08"/>
+                 ${iconRenderer(x + 8, y + 8, stroke, fill)}` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
+        return `<g data-id="${e.id}">${content}</g>`;
+      }
       switch (shape) {
         case "round":
           content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" ${commonOpts}/>` + renderBoxText(e, r);
@@ -1469,16 +3041,16 @@
           content = `<ellipse cx="${cx2}" cy="${cy}" rx="${w / 2}" ry="${h / 2}" ${commonOpts}/>` + renderBoxText(e, r);
           break;
         case "diamond":
-          content = `<polygon points="${cx2},${y} ${x + w},${cy} ${cx2},${y + h} ${x},${cy}" ${commonOpts}/>` + renderBoxText(e, r);
+          content = `<polygon points="${cx2},${y} ${x + w},${cy} ${cx2},${y + h} ${x},${cy}" ${commonOpts}/>` + renderBoxText(e, { ...r, x: r.x + 16, w: r.w - 32 });
           break;
         case "parallelogram":
           const skew = Math.min(24, w * 0.15);
-          content = `<polygon points="${x + skew},${y} ${x + w},${y} ${x + w - skew},${y + h} ${x},${y + h}" ${commonOpts}/>` + renderBoxText(e, r);
+          content = `<polygon points="${x + skew},${y} ${x + w},${y} ${x + w - skew},${y + h} ${x},${y + h}" ${commonOpts}/>` + renderBoxText(e, { ...r, x: r.x + skew * 0.5, w: r.w - skew });
           break;
         case "document":
           const waveH = 10;
           const bodyH = h - waveH;
-          content = `<path d="M${x},${y} h${w} v${bodyH} c${-w * 0.25} ${-waveH}, ${-w * 0.75} ${waveH}, ${-w} 0 z" ${commonOpts}/>` + renderBoxText(e, r);
+          content = `<path d="M${x},${y} h${w} v${bodyH} c${-w * 0.25} ${-waveH}, ${-w * 0.75} ${waveH}, ${-w} 0 z" ${commonOpts}/>` + renderBoxText(e, { ...r, h: bodyH });
           break;
         case "subroutine":
           content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" ${commonOpts}/>
@@ -1489,7 +3061,7 @@
           const rx = w / 2;
           const ry = 10;
           content = `<path d="M${x},${y + ry} a${rx},${ry} 0 0 1 ${w},0 v${h - ry * 2} a${rx},${ry} 0 0 1 ${-w},0 z" ${commonOpts}/>
-                   <path d="M${x},${y + ry} a${rx},${ry} 0 0 0 ${w},0" fill="none" stroke="${stroke}" stroke-width="${sw}"/>` + renderBoxText(e, r);
+                   <path d="M${x},${y + ry} a${rx},${ry} 0 0 0 ${w},0" fill="none" stroke="${stroke}" stroke-width="${sw}"/>` + renderBoxText(e, { ...r, y: r.y + ry + 2, h: r.h - ry * 2 - 2 });
           break;
         case "weak-entity":
           content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" ${commonOpts}/>
@@ -2106,12 +3678,14 @@
     } else if (e.t === "text") {
       const lns = lines(e.text);
       const fs = e.fs || 12;
-      const fontFam = e.font ? resolveFont(e).f1 : e.mono ? fnt.f2 : e.serif || fs >= 16 && !e.mono ? fnt.f3 : fnt.f1;
-      const weight = e.bold ? "600" : "400";
+      const fontFam = e.font ? resolveFont(e).f1 : e.mono ? fnt.f2 : e.serif ? fnt.f3 : fnt.f1;
+      const weight = e.bold ? "700" : e.weight || (e.role && e.role.startsWith("heading") ? "700" : "400");
+      const fontStyle = e.italic ? "italic" : e.style || "normal";
+      const textDecoration = e.underline ? "underline" : "none";
       const fill = e.tc || K.ink;
       content = `
       <rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="transparent"/>
-      <text x="${e.x}" y="${e.y}" text-anchor="${e.anchor || "start"}" font-family="${fontFam}" font-size="${fs}" font-weight="${weight}" fill="${fill}">
+      <text x="${e.x}" y="${e.y}" text-anchor="${e.anchor || "start"}" font-family="${fontFam}" font-size="${fs}" font-weight="${weight}" font-style="${fontStyle}" text-decoration="${textDecoration}" fill="${fill}">
         ${lns.map((t, i) => `<tspan x="${e.x}" dy="${i === 0 ? 0 : fs * 1.3}">${esc(t)}</tspan>`).join("")}
       </text>
     `;
@@ -3422,6 +4996,19 @@
     dash: "",
     ...options
   });
+  var makeIconComp = (id, name, group, provider, label, shape, w = 160, h = 64) => ({
+    id,
+    name,
+    group,
+    provider,
+    preview: makeIconPreview(shape),
+    create: (x, y) => createBox(x, y, w, h, label, shape, {
+      stroke: "#1a1a1a",
+      fill: "#ffffff",
+      tc: "#1a1a1a",
+      sw: 1.2
+    })
+  });
   var createZone = (x, y, w, h, text, options = {}) => ({
     t: "box",
     id: nid(),
@@ -3477,636 +5064,390 @@
       description: "Cloud infrastructure, microservices, and system architecture diagrams",
       templateKey: "Architecture",
       components: [
-        // 1. Networking
+        // ==========================================
+        // BASIC SHAPES & COMPONENTS (provider: 'basic')
+        // Appears in both AWS and Azure modes
+        // ==========================================
         {
-          id: "arch-vpc-box",
-          name: "Amazon VPC",
-          group: "Networking",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><rect x="13" y="13" width="6" height="6" rx="1" fill="none" stroke="#1a1a1a" stroke-width="0.9"/><circle cx="16" cy="16" r="1.2" fill="#1a1a1a"/>`,
-          create: (x, y) => createBox(x, y, 160, 64, "Amazon VPC\nIsolated Cloud Network", "vpc-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
+          id: "basic-heading-text",
+          name: "Heading Text",
+          group: "Basic Shapes & Components",
+          provider: "basic",
+          preview: '<text x="10" y="24" font-size="16" font-weight="700" fill="#1a1a1a">Heading</text>',
+          create: (x, y) => ({
+            t: "text",
+            id: nid(),
+            x,
+            y,
+            text: "System Architecture",
+            role: "heading-1",
+            fs: 20,
+            bold: true,
             tc: "#1a1a1a",
-            sw: 1.2
+            anchor: "start"
           })
         },
         {
-          id: "arch-route53",
-          name: "Route 53",
-          group: "Networking",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="16" cy="16" r="4.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><polygon points="16,13 18,16 16,19 14,16" fill="#1a1a1a"/>`,
-          create: (x, y) => createBox(x, y, 150, 60, "Route 53\nGlobal DNS & Traffic", "route53-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
+          id: "basic-paragraph-text",
+          name: "Paragraph Text",
+          group: "Basic Shapes & Components",
+          provider: "basic",
+          preview: '<line x1="8" y1="12" x2="52" y2="12" stroke="#1a1a1a" stroke-width="2"/><line x1="8" y1="18" x2="44" y2="18" stroke="#1a1a1a" stroke-width="1.5"/><line x1="8" y1="24" x2="36" y2="24" stroke="#1a1a1a" stroke-width="1.5"/>',
+          create: (x, y) => ({
+            t: "text",
+            id: nid(),
+            x,
+            y,
+            text: "Architecture overview and system description notes",
+            role: "paragraph",
+            fs: 12,
+            bold: false,
             tc: "#1a1a1a",
-            sw: 1.2
+            anchor: "start"
           })
         },
         {
-          id: "arch-cloudfront",
-          name: "CloudFront",
-          group: "Networking",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="16" cy="16" r="4.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><ellipse cx="16" cy="16" rx="2" ry="4.5" fill="none" stroke="#1a1a1a" stroke-width="0.8"/>`,
-          create: (x, y) => createBox(x, y, 160, 64, "Amazon CloudFront\nGlobal Edge CDN", "cloudfront-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
+          id: "basic-rect",
+          name: "Rectangle Box",
+          group: "Basic Shapes & Components",
+          provider: "basic",
+          preview: '<rect x="8" y="9" width="44" height="20" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/>',
+          create: (x, y) => createBox(x, y, 160, 60, "Process Step", "rect", { fs: 13, bold: false })
         },
         {
-          id: "arch-load-balancer",
-          name: "Application Load Balancer (ALB)",
-          group: "Networking",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="13" cy="16" r="1.5" fill="#1a1a1a"/><circle cx="19" cy="13" r="1.5" fill="#1a1a1a"/><circle cx="19" cy="19" r="1.5" fill="#1a1a1a"/><path d="M14,16 h2 q2,0 2,-3 h1 M16,16 q2,0 2,3 h1" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
-          create: (x, y) => createBox(x, y, 160, 60, "Application Load Balancer\nAWS ALB \xB7 SSL Offload", "alb-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
+          id: "basic-round",
+          name: "Rounded Node",
+          group: "Basic Shapes & Components",
+          provider: "basic",
+          preview: '<rect x="8" y="9" width="44" height="20" rx="10" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/>',
+          create: (x, y) => createBox(x, y, 160, 56, "Application Node", "round", { fs: 13, bold: false })
         },
         {
-          id: "arch-gateway",
-          name: "API Gateway",
-          group: "Networking",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M12,16 h8 M17,13 l3,3 -3,3" fill="none" stroke="#1a1a1a" stroke-width="1.2" stroke-linecap="round"/><line x1="12" y1="13" x2="12" y2="19" stroke="#1a1a1a" stroke-width="1.2"/>`,
-          create: (x, y) => createBox(x, y, 160, 64, "Amazon API Gateway\nREST / WebSocket Ingress", "gateway-box", {
-            fill: "#ffffff",
-            stroke: "#1a1a1a",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
+          id: "basic-cylinder",
+          name: "Database Store",
+          group: "Basic Shapes & Components",
+          provider: "basic",
+          preview: '<path d="M14 11a16 4 0 0 1 32 0v16a16 4 0 0 1 -32 0z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><path d="M14 11a16 4 0 0 0 32 0" fill="none" stroke="#1a1a1a"/>',
+          create: (x, y) => createBox(x, y, 140, 70, "Database Store", "cyl", { fs: 13, bold: false })
         },
         {
-          id: "arch-nat",
-          name: "NAT Gateway",
-          group: "Networking",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="13" cy="16" r="2" fill="none" stroke="#1a1a1a"/><circle cx="19" cy="16" r="2" fill="none" stroke="#1a1a1a"/><path d="M14 15h4m-1-2l2 2-2 2" stroke="#1a1a1a" stroke-width="0.8"/>`,
-          create: (x, y) => createBox(x, y, 160, 60, "NAT Gateway\nOutbound IPv4 Subnet Egress", "nat-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
+          id: "basic-diamond",
+          name: "Decision / Router",
+          group: "Basic Shapes & Components",
+          provider: "basic",
+          preview: '<polygon points="30,8 52,19 30,30 8,19" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/>',
+          create: (x, y) => createBox(x, y, 160, 80, "Decision Router", "diamond", { fs: 12, bold: false })
         },
         {
-          id: "arch-vpc-endpoint",
-          name: "VPC Endpoint",
-          group: "Networking",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="16" cy="16" r="4.5" fill="none" stroke="#1a1a1a" stroke-width="1" stroke-dasharray="2 1"/><circle cx="16" cy="16" r="2" fill="#1a1a1a"/>`,
-          create: (x, y) => createBox(x, y, 160, 60, "VPC Endpoint\nAWS PrivateLink", "vpc-endpoint-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
+          id: "basic-parallelogram",
+          name: "Input / Output",
+          group: "Basic Shapes & Components",
+          provider: "basic",
+          preview: '<polygon points="14,9 52,9 46,29 8,29" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/>',
+          create: (x, y) => createBox(x, y, 160, 60, "Data Payload", "parallelogram", { fs: 13, bold: false })
         },
         {
-          id: "arch-igw",
-          name: "Internet Gateway",
-          group: "Networking",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><rect x="12" y="12" width="8" height="8" rx="1" fill="none" stroke="#1a1a1a" stroke-width="0.8"/><line x1="14" y1="12" x2="14" y2="20" stroke="#1a1a1a" stroke-width="0.8"/><line x1="18" y1="12" x2="18" y2="20" stroke="#1a1a1a" stroke-width="0.8"/>`,
-          create: (x, y) => createBox(x, y, 160, 60, "Internet Gateway\nVPC Ingress & Egress", "igw-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
+          id: "basic-document",
+          name: "Document / Report",
+          group: "Basic Shapes & Components",
+          provider: "basic",
+          preview: '<path d="M10 9h40v14c-10-4-20 4-40 0z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/>',
+          create: (x, y) => createBox(x, y, 150, 70, "Document Report", "document", { fs: 13, bold: false })
         },
         {
-          id: "arch-appsync",
-          name: "Amazon AppSync (GraphQL)",
-          group: "Networking",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><polygon points="16,11 20,13.5 20,18.5 16,21 12,18.5 12,13.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><circle cx="16" cy="16" r="1.5" fill="#1a1a1a"/>`,
-          create: (x, y) => createBox(x, y, 160, 64, "Amazon AppSync\nGraphQL API \xB7 Real-time", "appsync-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        // 2. Compute
-        {
-          id: "arch-ec2",
-          name: "EC2",
-          group: "Compute",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><rect x="13" y="13" width="6" height="6" rx="1" fill="none" stroke="#1a1a1a" stroke-width="1"/><line x1="14" y1="11" x2="14" y2="13" stroke="#1a1a1a"/><line x1="18" y1="11" x2="18" y2="13" stroke="#1a1a1a"/><line x1="14" y1="19" x2="14" y2="21" stroke="#1a1a1a"/><line x1="18" y1="19" x2="18" y2="21" stroke="#1a1a1a"/>`,
-          create: (x, y) => createBox(x, y, 160, 64, "Amazon EC2\nLinux / Windows VM", "ec2-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
+          id: "basic-zone",
+          name: "Boundary Zone",
+          group: "Basic Shapes & Components",
+          provider: "basic",
+          preview: '<rect x="6" y="6" width="48" height="26" rx="4" fill="rgba(26,26,26,0.02)" stroke="#1a1a1a" stroke-width="1" stroke-dasharray="4 2"/><text x="10" y="14" font-size="7" font-weight="600" fill="#1a1a1a">Zone</text>',
+          create: (x, y) => createZone(x, y, 460, 280, "System Boundary / Subnet")
         },
         {
-          id: "arch-lambda",
-          name: "Lambda",
-          group: "Compute",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><text x="16" y="20" font-size="10" font-weight="700" fill="#1a1a1a" text-anchor="middle">\u03BB</text>`,
-          create: (x, y) => createBox(x, y, 160, 68, "AWS Lambda\nServerless Function", "lambda-box", {
-            fill: "#ffffff",
-            stroke: "#1a1a1a",
-            tc: "#1a1a1a",
-            sw: 1.2
+          id: "basic-note",
+          name: "Note / Remark",
+          group: "Basic Shapes & Components",
+          provider: "basic",
+          preview: '<rect x="10" y="7" width="40" height="24" rx="2" fill="#fffbeb" stroke="#d97706" stroke-width="1"/><line x1="16" y1="14" x2="44" y2="14" stroke="#d97706" stroke-width="1"/><line x1="16" y1="20" x2="36" y2="20" stroke="#d97706" stroke-width="1"/>',
+          create: (x, y) => createBox(x, y, 150, 70, "Note: Details here", "rect", {
+            fill: "#fffbeb",
+            stroke: "#d97706",
+            tc: "#92400e",
+            sw: 1.2,
+            fs: 12
           })
+        },
+        // ==========================================
+        // AWS SERVICES (provider: 'aws')
+        // ==========================================
+        // AWS Compute
+        makeIconComp("aws-ec2", "EC2", "AWS Compute", "aws", "Amazon EC2\nElastic Compute Cloud", "aws-ec2"),
+        makeIconComp("aws-lambda", "Lambda", "AWS Compute", "aws", "AWS Lambda\nServerless Function", "aws-lambda"),
+        makeIconComp("aws-ecs", "ECS", "AWS Compute", "aws", "Amazon ECS\nElastic Container Service", "aws-ecs"),
+        makeIconComp("aws-eks", "EKS", "AWS Compute", "aws", "Amazon EKS\nManaged Kubernetes", "aws-eks"),
+        makeIconComp("aws-fargate", "Fargate", "AWS Compute", "aws", "AWS Fargate\nServerless Containers", "aws-fargate"),
+        makeIconComp("aws-apprunner", "App Runner", "AWS Compute", "aws", "AWS App Runner\nContainer Web Apps", "aws-apprunner"),
+        makeIconComp("aws-beanstalk", "Elastic Beanstalk", "AWS Compute", "aws", "Elastic Beanstalk\nPaaS Web Apps", "aws-beanstalk"),
+        // AWS Storage
+        makeIconComp("aws-s3", "S3", "AWS Storage", "aws", "Amazon S3\nObject Storage Bucket", "aws-s3"),
+        makeIconComp("aws-ebs", "EBS", "AWS Storage", "aws", "Amazon EBS\nBlock Storage Volume", "aws-ebs"),
+        makeIconComp("aws-efs", "EFS", "AWS Storage", "aws", "Amazon EFS\nElastic File System", "aws-efs"),
+        makeIconComp("aws-glacier", "S3 Glacier", "AWS Storage", "aws", "S3 Glacier\nArchive Cold Storage", "aws-glacier"),
+        makeIconComp("aws-fsx", "FSx", "AWS Storage", "aws", "Amazon FSx\nManaged File Storage", "aws-fsx"),
+        // AWS Database
+        makeIconComp("aws-rds", "RDS", "AWS Database", "aws", "Amazon RDS\nRelational Database", "aws-rds"),
+        makeIconComp("aws-aurora", "Aurora", "AWS Database", "aws", "Amazon Aurora\nServerless SQL Cluster", "aws-aurora"),
+        makeIconComp("aws-dynamodb", "DynamoDB", "AWS Database", "aws", "Amazon DynamoDB\nNoSQL Key-Value Store", "aws-dynamodb"),
+        makeIconComp("aws-elasticache", "ElastiCache", "AWS Database", "aws", "Amazon ElastiCache\nRedis / Memcached", "aws-elasticache"),
+        makeIconComp("aws-documentdb", "DocumentDB", "AWS Database", "aws", "Amazon DocumentDB\nMongoDB Compatible", "aws-documentdb"),
+        makeIconComp("aws-redshift-db", "Redshift", "AWS Database", "aws", "Amazon Redshift\nCloud Data Warehouse", "aws-redshift"),
+        // AWS Networking
+        makeIconComp("aws-vpc-box", "Amazon VPC", "AWS Networking", "aws", "Amazon VPC\nIsolated Cloud Network", "aws-vpc"),
+        makeIconComp("aws-subnet-box", "VPC Subnet", "AWS Networking", "aws", "VPC Subnet\nCIDR IP Network Range", "aws-subnet"),
+        makeIconComp("aws-igw", "Internet Gateway", "AWS Networking", "aws", "Internet Gateway\nVPC Public Ingress/Egress", "aws-igw"),
+        makeIconComp("aws-nat", "NAT Gateway", "AWS Networking", "aws", "NAT Gateway\nOutbound IPv4 Subnet Egress", "aws-nat"),
+        makeIconComp("aws-transit-gw", "Transit Gateway", "AWS Networking", "aws", "Transit Gateway\nCentral Network Hub", "aws-transit-gw"),
+        makeIconComp("aws-route53", "Route 53", "AWS Networking", "aws", "Route 53\nGlobal DNS & Traffic", "aws-route53"),
+        makeIconComp("aws-cloudfront", "CloudFront", "AWS Networking", "aws", "Amazon CloudFront\nGlobal Edge CDN", "aws-cloudfront"),
+        makeIconComp("aws-alb", "Load Balancer (ALB)", "AWS Networking", "aws", "AWS ALB / NLB\nElastic Load Balancing", "aws-alb"),
+        makeIconComp("aws-directconnect", "Direct Connect", "AWS Networking", "aws", "Direct Connect\nDedicated Private Link", "aws-direct-connect"),
+        makeIconComp("aws-vpngw", "VPN Gateway", "AWS Networking", "aws", "AWS Site-to-Site VPN\nEncrypted IPSec Tunnel", "aws-vpn"),
+        makeIconComp("aws-privatelink", "PrivateLink", "AWS Networking", "aws", "AWS PrivateLink\nVPC Endpoint Interface", "aws-privatelink"),
+        makeIconComp("aws-firewall", "Network Firewall", "AWS Networking", "aws", "AWS Network Firewall\nVPC State Guard", "aws-firewall"),
+        // AWS Security
+        makeIconComp("aws-iam", "IAM", "AWS Security", "aws", "AWS IAM\nIdentity & Access Mgmt", "aws-iam"),
+        makeIconComp("aws-cognito", "Cognito", "AWS Security", "aws", "Amazon Cognito\nUser Pool & OAuth2 Auth", "aws-cognito"),
+        makeIconComp("aws-kms", "KMS", "AWS Security", "aws", "AWS KMS\nKey Management Service", "aws-kms"),
+        makeIconComp("aws-secrets", "Secrets Manager", "AWS Security", "aws", "Secrets Manager\nRotated Credentials", "aws-secrets"),
+        makeIconComp("aws-acm", "Certificate Manager", "AWS Security", "aws", "AWS ACM\nSSL/TLS Certificates", "aws-acm"),
+        makeIconComp("aws-waf", "AWS WAF", "AWS Security", "aws", "AWS WAF\nWeb App Firewall", "aws-waf"),
+        makeIconComp("aws-shield", "Shield", "AWS Security", "aws", "AWS Shield\nDDoS Protection", "aws-shield"),
+        makeIconComp("aws-guardduty", "GuardDuty", "AWS Security", "aws", "Amazon GuardDuty\nIntelligent Threat Detect", "aws-guardduty"),
+        makeIconComp("aws-securityhub", "Security Hub", "AWS Security", "aws", "AWS Security Hub\nCSPM Security Posture", "aws-security-hub"),
+        // AWS Integration
+        makeIconComp("aws-apigateway", "API Gateway", "AWS Integration", "aws", "Amazon API Gateway\nREST / WebSocket API", "aws-apigateway"),
+        makeIconComp("aws-sqs", "SQS", "AWS Integration", "aws", "Amazon SQS\nStandard / FIFO Queue", "aws-sqs"),
+        makeIconComp("aws-sns", "SNS", "AWS Integration", "aws", "Amazon SNS\nPub/Sub Topic Fan-out", "aws-sns"),
+        makeIconComp("aws-eventbridge", "EventBridge", "AWS Integration", "aws", "Amazon EventBridge\nServerless Event Bus", "aws-eventbridge"),
+        makeIconComp("aws-stepfunctions", "Step Functions", "AWS Integration", "aws", "AWS Step Functions\nServerless State Machine", "aws-stepfunctions"),
+        makeIconComp("aws-amazonmq", "Amazon MQ", "AWS Integration", "aws", "Amazon MQ\nActiveMQ / RabbitMQ", "aws-amazonmq"),
+        makeIconComp("aws-kinesis", "Kinesis", "AWS Integration", "aws", "Amazon Kinesis\nReal-time Data Streaming", "aws-kinesis"),
+        // AWS Monitoring
+        makeIconComp("aws-cloudwatch", "CloudWatch", "AWS Monitoring", "aws", "Amazon CloudWatch\nMetrics, Logs & Alarms", "aws-cloudwatch"),
+        makeIconComp("aws-cloudtrail", "CloudTrail", "AWS Monitoring", "aws", "AWS CloudTrail\nAPI Audit & Activity Logs", "aws-cloudtrail"),
+        makeIconComp("aws-config", "AWS Config", "AWS Monitoring", "aws", "AWS Config\nResource Governance", "aws-config"),
+        makeIconComp("aws-xray", "X-Ray", "AWS Monitoring", "aws", "AWS X-Ray\nDistributed Tracing", "aws-xray"),
+        makeIconComp("aws-ssm", "Systems Manager", "AWS Monitoring", "aws", "Systems Manager (SSM)\nNode & Ops Management", "aws-ssm"),
+        // AWS DevOps
+        makeIconComp("aws-ecr", "ECR", "AWS DevOps", "aws", "Amazon ECR\nContainer Registry", "aws-ecr"),
+        makeIconComp("aws-codebuild", "CodeBuild", "AWS DevOps", "aws", "AWS CodeBuild\nBuild & Test Automation", "aws-codebuild"),
+        makeIconComp("aws-codepipeline", "CodePipeline", "AWS DevOps", "aws", "AWS CodePipeline\nContinuous Delivery CI/CD", "aws-codepipeline"),
+        makeIconComp("aws-codedeploy", "CodeDeploy", "AWS DevOps", "aws", "AWS CodeDeploy\nAutomated Deployment", "aws-codedeploy"),
+        makeIconComp("aws-cloudformation", "CloudFormation", "AWS DevOps", "aws", "AWS CloudFormation\nInfrastructure as Code", "aws-cloudformation"),
+        // AWS AI/ML
+        makeIconComp("aws-bedrock", "Amazon Bedrock", "AWS AI/ML", "aws", "Amazon Bedrock\nGenerative AI Models", "aws-bedrock"),
+        makeIconComp("aws-bedrock-agents", "Bedrock Agents", "AWS AI/ML", "aws", "Bedrock Agents\nAutonomous Multi-step AI", "aws-bedrock-agents"),
+        makeIconComp("aws-knowledge-bases", "Knowledge Bases", "AWS AI/ML", "aws", "Knowledge Bases\nRAG Vector Retrieval", "aws-knowledge-bases"),
+        makeIconComp("aws-sagemaker", "SageMaker AI", "AWS AI/ML", "aws", "Amazon SageMaker\nMachine Learning Platform", "aws-sagemaker"),
+        makeIconComp("aws-opensearch", "OpenSearch", "AWS AI/ML", "aws", "Amazon OpenSearch\nSearch & Vector Database", "aws-opensearch"),
+        // AWS Analytics
+        makeIconComp("aws-glue", "AWS Glue", "AWS Analytics", "aws", "AWS Glue\nServerless ETL & Catalog", "aws-glue"),
+        makeIconComp("aws-athena", "Athena", "AWS Analytics", "aws", "Amazon Athena\nServerless SQL on S3", "aws-athena"),
+        makeIconComp("aws-emr", "Amazon EMR", "AWS Analytics", "aws", "Amazon EMR\nBig Data Spark & Hadoop", "aws-emr"),
+        makeIconComp("aws-quicksight", "QuickSight", "AWS Analytics", "aws", "Amazon QuickSight\nCloud BI & Dashboards", "aws-quicksight"),
+        makeIconComp("aws-lakeformation", "Lake Formation", "AWS Analytics", "aws", "AWS Lake Formation\nData Lake Governance", "aws-lakeformation"),
+        // AWS Hybrid / Migration
+        makeIconComp("aws-outposts", "Outposts", "AWS Hybrid / Migration", "aws", "AWS Outposts\nOn-Premises Infrastructure", "aws-outposts"),
+        makeIconComp("aws-datasync", "DataSync", "AWS Hybrid / Migration", "aws", "AWS DataSync\nAutomated Data Transfer", "aws-datasync"),
+        makeIconComp("aws-dms", "Database Migration (DMS)", "AWS Hybrid / Migration", "aws", "AWS DMS\nDatabase Migration Service", "aws-dms"),
+        makeIconComp("aws-mgn", "Application Migration (MGN)", "AWS Hybrid / Migration", "aws", "AWS MGN\nLift-and-Shift Migration", "aws-mgn"),
+        // AWS IoT
+        makeIconComp("aws-iotcore", "IoT Core", "AWS IoT", "aws", "AWS IoT Core\nDevice Connectivity Hub", "aws-iot-core"),
+        makeIconComp("aws-greengrass", "IoT Greengrass", "AWS IoT", "aws", "AWS IoT Greengrass\nEdge Compute & ML", "aws-greengrass"),
+        // ==========================================
+        // AZURE SERVICES (provider: 'azure')
+        // ==========================================
+        // Azure Compute
+        makeIconComp("azure-vm", "Virtual Machines", "Azure Compute", "azure", "Azure Virtual Machines\nLinux / Windows VMs", "azure-vm"),
+        makeIconComp("azure-vmss", "VM Scale Sets (VMSS)", "Azure Compute", "azure", "Azure VMSS\nAuto-scaling VM Sets", "azure-vmss"),
+        makeIconComp("azure-functions", "Azure Functions", "Azure Compute", "azure", "Azure Functions\nServerless Compute", "azure-functions"),
+        makeIconComp("azure-appservice", "App Service", "Azure Compute", "azure", "Azure App Service\nManaged Web Apps & APIs", "azure-appservice"),
+        makeIconComp("azure-aks", "AKS", "Azure Compute", "azure", "Azure Kubernetes (AKS)\nManaged K8s Cluster", "azure-aks"),
+        makeIconComp("azure-container-apps", "Container Apps", "Azure Compute", "azure", "Azure Container Apps\nServerless Microservices", "azure-container-apps"),
+        makeIconComp("azure-aci", "Container Instances (ACI)", "Azure Compute", "azure", "Azure ACI\nFast Serverless Containers", "azure-aci"),
+        // Azure Storage
+        makeIconComp("azure-blob", "Blob Storage", "Azure Storage", "azure", "Azure Blob Storage\nObject Storage for Data", "azure-blob"),
+        makeIconComp("azure-files", "Azure Files", "Azure Storage", "azure", "Azure Files\nManaged SMB / NFS Shares", "azure-files"),
+        makeIconComp("azure-queue", "Queue Storage", "Azure Storage", "azure", "Azure Queue Storage\nSimple Message Queue", "azure-queue"),
+        makeIconComp("azure-table-storage", "Table Storage", "Azure Storage", "azure", "Azure Table Storage\nNoSQL Key-Value Store", "azure-table-storage"),
+        makeIconComp("azure-disks", "Managed Disks", "Azure Storage", "azure", "Azure Managed Disks\nBlock Storage for VMs", "azure-disks"),
+        makeIconComp("azure-datalake", "Data Lake Storage", "Azure Storage", "azure", "Azure Data Lake (ADLS Gen2)\nBig Data Analytics Store", "azure-datalake"),
+        // Azure Database
+        makeIconComp("azure-sql", "Azure SQL Database", "Azure Database", "azure", "Azure SQL Database\nManaged Relational SQL", "azure-sql"),
+        makeIconComp("azure-sql-mi", "SQL Managed Instance", "Azure Database", "azure", "SQL Managed Instance\nFully Managed SQL Server", "azure-sql-mi"),
+        makeIconComp("azure-postgres", "Azure PostgreSQL", "Azure Database", "azure", "Azure PostgreSQL\nFlexible Server Database", "azure-postgres"),
+        makeIconComp("azure-cosmos", "Cosmos DB", "Azure Database", "azure", "Azure Cosmos DB\nGlobally Distributed NoSQL", "azure-cosmos"),
+        makeIconComp("azure-redis", "Azure Managed Redis", "Azure Database", "azure", "Azure Managed Redis\nHigh-Performance In-Memory", "azure-redis"),
+        // Azure Networking
+        makeIconComp("azure-vnet-box", "Virtual Network (VNet)", "Azure Networking", "azure", "Azure Virtual Network\nIsolated Cloud Network", "azure-vnet"),
+        makeIconComp("azure-subnet-box", "Subnet", "Azure Networking", "azure", "Azure VNet Subnet\nNetwork Partition", "aws-subnet"),
+        makeIconComp("azure-peering", "VNet Peering", "Azure Networking", "azure", "VNet Peering\nCross-VNet Private Connect", "azure-peering"),
+        makeIconComp("azure-vpngw", "VPN Gateway", "Azure Networking", "azure", "Azure VPN Gateway\nCross-Premises IPSec Tunnel", "azure-vpngw"),
+        makeIconComp("azure-expressroute", "ExpressRoute", "Azure Networking", "azure", "Azure ExpressRoute\nPrivate Dedicated Link", "azure-expressroute"),
+        makeIconComp("azure-nat", "NAT Gateway", "Azure Networking", "azure", "Azure Virtual NAT\nOutbound Internet Gateway", "azure-nat"),
+        makeIconComp("azure-dns", "Azure DNS", "Azure Networking", "azure", "Azure DNS\nDomain Name Hosting", "azure-dns"),
+        makeIconComp("azure-loadbalancer", "Load Balancer", "Azure Networking", "azure", "Azure Load Balancer\nUltra-Low Latency L4 LB", "azure-loadbalancer"),
+        makeIconComp("azure-appgw", "Application Gateway", "Azure Networking", "azure", "Application Gateway\nL7 Ingress & WAF Offload", "azure-app-gw"),
+        makeIconComp("azure-frontdoor", "Azure Front Door", "Azure Networking", "azure", "Azure Front Door\nGlobal Web CDN & Routing", "azure-frontdoor"),
+        makeIconComp("azure-trafficmanager", "Traffic Manager", "Azure Networking", "azure", "Azure Traffic Manager\nDNS-Based Global Balancing", "azure-trafficmanager"),
+        makeIconComp("azure-firewall", "Azure Firewall", "Azure Networking", "azure", "Azure Firewall\nCloud-Native Network Guard", "azure-firewall"),
+        makeIconComp("azure-privatelink", "Private Link", "Azure Networking", "azure", "Azure Private Link\nPrivate PaaS Endpoint", "azure-privatelink"),
+        makeIconComp("azure-bastion", "Azure Bastion", "Azure Networking", "azure", "Azure Bastion\nSecure Browser RDP/SSH", "azure-bastion"),
+        // Azure Security
+        makeIconComp("azure-entra", "Microsoft Entra ID", "Azure Security", "azure", "Microsoft Entra ID\nCloud Identity & RBAC", "azure-entra"),
+        makeIconComp("azure-managed-id", "Managed Identities", "Azure Security", "azure", "Managed Identities\nPasswordless Azure Auth", "azure-managed-id"),
+        makeIconComp("azure-keyvault", "Key Vault", "Azure Security", "azure", "Azure Key Vault\nKeys, Secrets & Certs", "azure-keyvault"),
+        makeIconComp("azure-defender", "Defender for Cloud", "Azure Security", "azure", "Defender for Cloud\nCloud Security Posture (CSPM)", "azure-defender"),
+        makeIconComp("azure-sentinel", "Microsoft Sentinel", "Azure Security", "azure", "Microsoft Sentinel\nCloud-Native SIEM / SOAR", "azure-sentinel"),
+        makeIconComp("azure-nsg", "Network Security Groups (NSG)", "Azure Security", "azure", "Azure NSG\nSubnet / NIC Packet Filters", "azure-nsg"),
+        makeIconComp("azure-policy", "Azure Policy", "Azure Security", "azure", "Azure Policy\nCompliance & Governance", "azure-policy"),
+        // Azure Integration
+        makeIconComp("azure-apim", "API Management (APIM)", "Azure Integration", "azure", "Azure API Management\nGateway, Policies & Portal", "azure-apim"),
+        makeIconComp("azure-servicebus", "Service Bus", "Azure Integration", "azure", "Azure Service Bus\nEnterprise Message Broker", "azure-servicebus"),
+        makeIconComp("azure-eventgrid", "Event Grid", "Azure Integration", "azure", "Azure Event Grid\nServerless Event Routing", "azure-eventgrid"),
+        makeIconComp("azure-eventhubs", "Event Hubs", "Azure Integration", "azure", "Azure Event Hubs\nBig Data Event Streaming", "azure-eventhubs"),
+        makeIconComp("azure-logicapps", "Logic Apps", "Azure Integration", "azure", "Azure Logic Apps\nAutomated Workflows", "azure-logicapps"),
+        // Azure Monitoring
+        makeIconComp("azure-monitor", "Azure Monitor", "Azure Monitoring", "azure", "Azure Monitor\nFull-Stack Observability", "azure-monitor"),
+        makeIconComp("azure-appinsights", "Application Insights", "Azure Monitoring", "azure", "App Insights\nAPM Application Telemetry", "azure-appinsights"),
+        makeIconComp("azure-loganalytics", "Log Analytics", "Azure Monitoring", "azure", "Log Analytics\nCentralized KQL Workspace", "azure-loganalytics"),
+        makeIconComp("azure-automation", "Azure Automation", "Azure Monitoring", "azure", "Azure Automation\nProcess Automation & Runbooks", "azure-automation"),
+        makeIconComp("azure-advisor", "Azure Advisor", "Azure Monitoring", "azure", "Azure Advisor\nPersonalized Best Practices", "azure-advisor"),
+        // Azure DevOps
+        makeIconComp("azure-devops", "Azure DevOps", "Azure DevOps", "azure", "Azure DevOps\nFull Lifecycle Tooling", "azure-devops"),
+        makeIconComp("azure-pipelines", "Azure Pipelines", "Azure DevOps", "azure", "Azure Pipelines\nCloud CI/CD Automation", "azure-pipelines"),
+        makeIconComp("azure-repos", "Azure Repos", "Azure DevOps", "azure", "Azure Repos\nGit Code Repositories", "azure-repos"),
+        makeIconComp("azure-artifacts", "Azure Artifacts", "Azure DevOps", "azure", "Azure Artifacts\nPackage Feeds (npm, NuGet)", "azure-artifacts"),
+        makeIconComp("azure-acr", "Container Registry (ACR)", "Azure DevOps", "azure", "Azure ACR\nPrivate Docker Registry", "azure-acr"),
+        // Azure AI/ML
+        makeIconComp("azure-openai", "Azure OpenAI", "Azure AI/ML", "azure", "Azure OpenAI\nEnterprise GPT & LLMs", "azure-openai"),
+        makeIconComp("azure-ai-foundry", "Azure AI Foundry", "Azure AI/ML", "azure", "Azure AI Foundry\nAgentic AI & Studio Platform", "azure-ai-foundry"),
+        makeIconComp("azure-ai-search", "Azure AI Search", "Azure AI/ML", "azure", "Azure AI Search\nVector & Semantic Retrieval", "azure-ai-search"),
+        makeIconComp("azure-machine-learning", "Azure Machine Learning", "Azure AI/ML", "azure", "Azure Machine Learning\nModel Training & MLOps", "azure-machine-learning"),
+        makeIconComp("azure-doc-intel", "Document Intelligence", "Azure AI/ML", "azure", "Document Intelligence\nAI Document Extraction", "azure-doc-intel"),
+        // Azure Analytics
+        makeIconComp("azure-datafactory", "Azure Data Factory (ADF)", "Azure Analytics", "azure", "Azure Data Factory\nCloud ETL / ELT Pipelines", "azure-datafactory"),
+        makeIconComp("azure-databricks", "Azure Databricks", "Azure Analytics", "azure", "Azure Databricks\nApache Spark Analytics", "azure-databricks"),
+        makeIconComp("azure-synapse", "Synapse Analytics", "Azure Analytics", "azure", "Azure Synapse\nEnterprise Data Analytics", "azure-synapse"),
+        makeIconComp("azure-fabric", "Microsoft Fabric", "Azure Analytics", "azure", "Microsoft Fabric\nUnified Analytics Platform", "azure-fabric"),
+        makeIconComp("azure-streamanalytics", "Stream Analytics", "Azure Analytics", "azure", "Stream Analytics\nReal-Time Complex Event Processing", "azure-streamanalytics"),
+        makeIconComp("azure-powerbi", "Power BI", "Azure Analytics", "azure", "Power BI\nInteractive Business BI", "azure-powerbi"),
+        // Azure Hybrid / Migration
+        makeIconComp("azure-migrate", "Azure Migrate", "Azure Hybrid / Migration", "azure", "Azure Migrate\nCentralized Migration Hub", "azure-migrate"),
+        makeIconComp("azure-asr", "Site Recovery (ASR)", "Azure Hybrid / Migration", "azure", "Azure Site Recovery\nDisaster Recovery & Failover", "azure-asr"),
+        makeIconComp("azure-arc", "Azure Arc", "Azure Hybrid / Migration", "azure", "Azure Arc\nHybrid & Multi-Cloud Control", "azure-arc"),
+        // Azure IoT
+        makeIconComp("azure-iothub", "Azure IoT Hub", "Azure IoT", "azure", "Azure IoT Hub\nBi-directional Device Messaging", "azure-iothub"),
+        makeIconComp("azure-digitaltwins", "Azure Digital Twins", "Azure IoT", "azure", "Azure Digital Twins\nSpatial Intelligence Modeling", "azure-digitaltwins"),
+        // ==========================================
+        // GENERIC ARCHITECTURE COMPONENTS (provider: 'generic')
+        // ==========================================
+        makeIconComp("arch-user", "User / Client", "Generic Architecture", "generic", "End User / Client\nBrowser / Mobile User", "generic-user"),
+        makeIconComp("arch-browser", "Web Browser", "Generic Architecture", "generic", "Web Browser\nClient Web Application", "generic-browser"),
+        makeIconComp("arch-mobile", "Mobile Application", "Generic Architecture", "generic", "Mobile Application\niOS / Android Device", "generic-mobile"),
+        makeIconComp("arch-frontend", "Frontend Application", "Generic Architecture", "generic", "Frontend Service\nSingle Page App (SPA)", "generic-frontend"),
+        makeIconComp("arch-backend", "Backend Service", "Generic Architecture", "generic", "Backend Service\nApplication Server API", "generic-backend"),
+        makeIconComp("arch-api", "API Endpoint", "Generic Architecture", "generic", "API Endpoint\nREST / GraphQL API", "generic-api"),
+        makeIconComp("arch-microservice", "Microservice", "Generic Architecture", "generic", "Microservice\nIndependent Domain Service", "generic-microservice"),
+        makeIconComp("arch-external", "External Service", "Generic Architecture", "generic", "External Service\nPartner Integration", "generic-external"),
+        makeIconComp("arch-thirdparty", "Third-Party API", "Generic Architecture", "generic", "Third-Party API\nExternal SaaS Service", "generic-thirdparty"),
+        makeIconComp("arch-reverseproxy", "Reverse Proxy", "Generic Architecture", "generic", "Reverse Proxy\nNginx / Envoy / Traefik", "generic-reverseproxy"),
+        makeIconComp("arch-loadbalancer", "Load Balancer", "Generic Architecture", "generic", "Load Balancer\nTraffic Distributor (L4/L7)", "generic-loadbalancer"),
+        makeIconComp("arch-apigateway", "API Gateway", "Generic Architecture", "generic", "API Gateway\nAuth & Routing Ingress", "generic-gateway"),
+        makeIconComp("arch-webserver", "Web Server", "Generic Architecture", "generic", "Web Server\nHTTP Static & Proxy Host", "generic-webserver"),
+        makeIconComp("arch-appserver", "Application Server", "Generic Architecture", "generic", "App Server\nApplication Runtime Host", "generic-appserver"),
+        makeIconComp("arch-database", "Database", "Generic Architecture", "generic", "Database\nRelational / Document DB", "generic-database"),
+        makeIconComp("arch-cache", "In-Memory Cache", "Generic Architecture", "generic", "Cache Tier\nRedis / Memcached In-Memory", "generic-cache"),
+        makeIconComp("arch-messagequeue", "Message Queue", "Generic Architecture", "generic", "Message Queue\nAsynchronous Task Queue", "generic-queue"),
+        makeIconComp("arch-messagebroker", "Message Broker", "Generic Architecture", "generic", "Message Broker\nRabbitMQ / Kafka PubSub", "generic-messagebroker"),
+        makeIconComp("arch-eventbus", "Event Bus", "Generic Architecture", "generic", "Event Bus\nDecoupled Event Pipeline", "generic-eventbus"),
+        makeIconComp("arch-worker", "Background Worker", "Generic Architecture", "generic", "Worker Process\nAsynchronous Background Job", "generic-worker"),
+        makeIconComp("arch-scheduler", "Scheduler", "Generic Architecture", "generic", "Scheduler\nCron / Timer Triggers", "generic-scheduler"),
+        makeIconComp("arch-filestorage", "File Storage", "Generic Architecture", "generic", "Shared File Storage\nNFS / CIFS Network Volume", "generic-filestorage"),
+        makeIconComp("arch-objectstorage", "Object Storage", "Generic Architecture", "generic", "Object Storage\nS3 / Blob Unstructured Data", "generic-objectstorage"),
+        makeIconComp("arch-cdn", "CDN Edge", "Generic Architecture", "generic", "CDN Edge Node\nGlobal Static Asset Caching", "generic-cdn"),
+        makeIconComp("arch-idp", "Identity Provider (IdP)", "Generic Architecture", "generic", "Identity Provider\nOIDC / SAML SSO / Keycloak", "generic-idp"),
+        makeIconComp("arch-auth", "Authentication / AuthZ", "Generic Architecture", "generic", "Auth Service\nOAuth2 / JWT Token Validation", "generic-auth"),
+        makeIconComp("arch-firewall", "Firewall", "Generic Architecture", "generic", "Network Firewall\nPacket Filtering & Security", "generic-firewall"),
+        makeIconComp("arch-internet", "Internet", "Generic Architecture", "generic", "Public Internet\nExternal World Wide Web", "generic-internet"),
+        makeIconComp("arch-vpn", "VPN Gateway", "Generic Architecture", "generic", "VPN Gateway\nEncrypted Tunnel Network", "generic-vpn"),
+        makeIconComp("arch-datacenter", "On-Premises Datacenter", "Generic Architecture", "generic", "On-Premises DC\nCorporate Private Infrastructure", "generic-datacenter"),
+        makeIconComp("arch-k8s", "Kubernetes Cluster", "Generic Architecture", "generic", "Kubernetes Cluster\nContainer Orchestration", "generic-k8s"),
+        makeIconComp("arch-container", "Container", "Generic Architecture", "generic", "Container\nDocker / OCI Microservice", "generic-container"),
+        makeIconComp("arch-server", "Dedicated Server", "Generic Architecture", "generic", "Bare-Metal Server\nPhysical Compute Node", "generic-server"),
+        makeIconComp("arch-vm", "Virtual Machine", "Generic Architecture", "generic", "Virtual Machine\nGuest OS Hypervisor Instance", "generic-vm"),
+        makeIconComp("arch-monitoring", "Monitoring", "Generic Architecture", "generic", "Monitoring\nPrometheus / Grafana Observability", "generic-monitoring"),
+        makeIconComp("arch-logging", "Log Aggregator", "Generic Architecture", "generic", "Log Aggregator\nELK / Loki Centralized Logs", "generic-logging"),
+        makeIconComp("arch-backup", "Backup System", "Generic Architecture", "generic", "Backup System\nSnapshots & Long-Term Retention", "generic-backup"),
+        makeIconComp("arch-dr", "Disaster Recovery (DR)", "Generic Architecture", "generic", "Disaster Recovery\nStandby Secondary Region", "generic-dr"),
+        // ==========================================
+        // CONTAINERS & BOUNDARIES (provider: 'generic')
+        // ==========================================
+        {
+          id: "arch-boundary-cloud",
+          name: "Cloud Boundary",
+          group: "Containers & Boundaries",
+          provider: "generic",
+          preview: '<rect x="6" y="6" width="48" height="26" rx="4" fill="rgba(26,26,26,0.02)" stroke="#1a1a1a" stroke-width="1" stroke-dasharray="4 2"/><text x="10" y="14" font-size="7" font-weight="600" fill="#1a1a1a">Cloud</text>',
+          create: (x, y) => createZone(x, y, 520, 360, "Cloud Infrastructure Boundary (Global)")
         },
         {
-          id: "arch-ecs",
-          name: "ECS",
-          group: "Compute",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><polygon points="16,11 20,13 20,17 16,19 12,17 12,13" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
-          create: (x, y) => createBox(x, y, 160, 68, "Amazon ECS Task\nElastic Container Service", "ecs-box", {
-            fill: "#ffffff",
-            stroke: "#1a1a1a",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
+          id: "arch-boundary-region",
+          name: "Region Boundary",
+          group: "Containers & Boundaries",
+          provider: "generic",
+          preview: '<rect x="6" y="6" width="48" height="26" rx="4" fill="rgba(26,26,26,0.02)" stroke="#1a1a1a" stroke-width="1" stroke-dasharray="4 2"/><text x="10" y="14" font-size="7" font-weight="600" fill="#1a1a1a">Region</text>',
+          create: (x, y) => createZone(x, y, 480, 320, "Region (Primary Region)")
         },
         {
-          id: "arch-eks",
-          name: "EKS",
-          group: "Compute",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="16" cy="16" r="4.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><circle cx="16" cy="16" r="1.5" fill="#1a1a1a"/><line x1="16" y1="10" x2="16" y2="22" stroke="#1a1a1a" stroke-width="1"/><line x1="11" y1="13" x2="21" y2="19" stroke="#1a1a1a" stroke-width="1"/>`,
-          create: (x, y) => createBox(x, y, 160, 68, "Amazon EKS\nManaged Kubernetes", "eks-box", {
-            fill: "#ffffff",
-            stroke: "#1a1a1a",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
+          id: "arch-boundary-az",
+          name: "Availability Zone",
+          group: "Containers & Boundaries",
+          provider: "generic",
+          preview: '<rect x="6" y="6" width="48" height="26" rx="4" fill="rgba(26,26,26,0.02)" stroke="#1a1a1a" stroke-width="1" stroke-dasharray="4 2"/><text x="10" y="14" font-size="7" font-weight="600" fill="#1a1a1a">AZ</text>',
+          create: (x, y) => createZone(x, y, 440, 260, "Availability Zone (AZ 1)")
         },
         {
-          id: "arch-fargate",
-          name: "Fargate",
-          group: "Compute",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><polygon points="16,11 20,13.5 20,18.5 16,21 12,18.5 12,13.5" fill="none" stroke="#1a1a1a" stroke-width="0.8" stroke-dasharray="2 1"/><path d="M17 12 l-2 4 h2 l-1 4 3 -5 h-2 z" fill="#1a1a1a"/>`,
-          create: (x, y) => createBox(x, y, 160, 68, "AWS Fargate\nServerless Container Compute", "fargate-box", {
-            fill: "#ffffff",
-            stroke: "#1a1a1a",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        // 3. Storage
-        {
-          id: "arch-storage",
-          name: "S3",
-          group: "Storage",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M13 13 h6 l-1 6 h-4 z" fill="none" stroke="#1a1a1a" stroke-width="1"/><ellipse cx="16" cy="13" rx="3" ry="1" fill="none" stroke="#1a1a1a" stroke-width="0.8"/>`,
-          create: (x, y) => createBox(x, y, 150, 65, "Amazon S3\nSimple Storage Service", "s3-box", {
-            fill: "#ffffff",
-            stroke: "#1a1a1a",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
+          id: "arch-boundary-public-subnet",
+          name: "Public Subnet Zone",
+          group: "Containers & Boundaries",
+          provider: "generic",
+          preview: '<rect x="6" y="6" width="48" height="26" rx="4" fill="rgba(26,26,26,0.02)" stroke="#1a1a1a" stroke-width="1" stroke-dasharray="4 2"/><text x="10" y="14" font-size="6" font-weight="600" fill="#1a1a1a">Public</text>',
+          create: (x, y) => createZone(x, y, 400, 220, "Public Subnet (DMZ / Ingress Tier)")
         },
         {
-          id: "arch-ebs",
-          name: "EBS",
-          group: "Storage",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><rect x="12" y="12" width="8" height="2.5" rx="0.5" fill="none" stroke="#1a1a1a" stroke-width="0.8"/><rect x="12" y="15" width="8" height="2.5" rx="0.5" fill="none" stroke="#1a1a1a" stroke-width="0.8"/><rect x="12" y="18" width="8" height="2.5" rx="0.5" fill="none" stroke="#1a1a1a" stroke-width="0.8"/>`,
-          create: (x, y) => createBox(x, y, 150, 65, "Amazon EBS\nElastic Block Store Volume", "ebs-box", {
-            fill: "#ffffff",
-            stroke: "#1a1a1a",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
+          id: "arch-boundary-private-subnet",
+          name: "Private Subnet Zone",
+          group: "Containers & Boundaries",
+          provider: "generic",
+          preview: '<rect x="6" y="6" width="48" height="26" rx="4" fill="rgba(26,26,26,0.02)" stroke="#1a1a1a" stroke-width="1" stroke-dasharray="4 2"/><text x="10" y="14" font-size="6" font-weight="600" fill="#1a1a1a">Private</text>',
+          create: (x, y) => createZone(x, y, 400, 220, "Private Subnet (Application Tier)")
         },
         {
-          id: "arch-efs",
-          name: "EFS",
-          group: "Storage",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M12 12 h3 l1.5 1.5 h4.5 a1 1 0 0 1 1 1 v5 a1 1 0 0 1 -1 1 h-9 a1 1 0 0 1 -1 -1 z" fill="none" stroke="#1a1a1a" stroke-width="0.9"/>`,
-          create: (x, y) => createBox(x, y, 150, 65, "Amazon EFS\nElastic File System (NFS)", "efs-box", {
-            fill: "#ffffff",
-            stroke: "#1a1a1a",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
+          id: "arch-boundary-k8s",
+          name: "Kubernetes Cluster Zone",
+          group: "Containers & Boundaries",
+          provider: "generic",
+          preview: '<rect x="6" y="6" width="48" height="26" rx="4" fill="rgba(26,26,26,0.02)" stroke="#1a1a1a" stroke-width="1" stroke-dasharray="4 2"/><text x="10" y="14" font-size="6" font-weight="600" fill="#1a1a1a">K8s</text>',
+          create: (x, y) => createZone(x, y, 460, 280, "Kubernetes Cluster (production-cluster)")
         },
-        // 4. Databases
-        {
-          id: "arch-rds",
-          name: "RDS",
-          group: "Databases",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M12 13a3 1.5 0 0 1 6 0v5a3 1.5 0 0 1 -6 0z" fill="none" stroke="#1a1a1a" stroke-width="1"/><path d="M17 15a2 1 0 0 1 4 0v4a2 1 0 0 1 -4 0z" fill="none" stroke="#1a1a1a" stroke-width="0.8"/>`,
-          create: (x, y) => createBox(x, y, 160, 70, "Amazon RDS\nPostgreSQL / MySQL Multi-AZ", "rds-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        {
-          id: "arch-aurora",
-          name: "Aurora",
-          group: "Databases",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M12 13a3 1.5 0 0 1 6 0v5a3 1.5 0 0 1 -6 0z" fill="none" stroke="#1a1a1a" stroke-width="0.9"/><path d="M19 12 l-2 4 h2 l-1.5 4 3.5 -5 h-2 z" fill="#1a1a1a"/>`,
-          create: (x, y) => createBox(x, y, 160, 70, "Amazon Aurora\nServerless Distributed DB", "aurora-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        {
-          id: "arch-dynamodb",
-          name: "DynamoDB",
-          group: "Databases",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><rect x="12" y="12" width="8" height="2" rx="0.5" fill="#1a1a1a"/><rect x="12" y="15" width="8" height="2" rx="0.5" fill="#1a1a1a"/><rect x="12" y="18" width="8" height="2" rx="0.5" fill="#1a1a1a"/>`,
-          create: (x, y) => createBox(x, y, 160, 70, "Amazon DynamoDB\nNoSQL Key-Value Store", "dynamo-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        {
-          id: "arch-cache",
-          name: "ElastiCache",
-          group: "Databases",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M17,11 l-3,5 h3 l-1.5,5 5,-6 h-3.5 z" fill="#1a1a1a"/>`,
-          create: (x, y) => createBox(x, y, 150, 70, "Amazon ElastiCache\nRedis / Memcached In-Memory", "elasticache-box", {
-            fill: "#ffffff",
-            stroke: "#1a1a1a",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        {
-          id: "arch-opensearch",
-          name: "OpenSearch Service",
-          group: "Databases",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="15" cy="15" r="3.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><line x1="18" y1="18" x2="21" y2="21" stroke="#1a1a1a" stroke-width="1.2"/>`,
-          create: (x, y) => createBox(x, y, 160, 68, "Amazon OpenSearch\nSearch & Vector Analytics", "opensearch-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        {
-          id: "arch-database",
-          name: "Database (Generic Cylinder)",
-          group: "Databases",
-          preview: `<path d="M12 12a18 5 0 0 1 36 0v16a18 5 0 0 1 -36 0z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><path d="M12 12a18 5 0 0 0 36 0" fill="none" stroke="#1a1a1a" stroke-width="1.2"/>`,
-          create: (x, y) => createBox(x, y, 160, 75, "Database\nGeneric Database", "cyl", {
-            fill: "#ffffff",
-            stroke: "#1a1a1a",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        {
-          id: "arch-redshift",
-          name: "Amazon Redshift",
-          group: "Databases",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><rect x="12" y="12" width="3.5" height="3" rx="0.5" fill="#1a1a1a"/><rect x="17" y="12" width="3.5" height="3" rx="0.5" fill="#1a1a1a"/><rect x="12" y="17" width="3.5" height="3" rx="0.5" fill="#1a1a1a"/><rect x="17" y="17" width="3.5" height="3" rx="0.5" fill="#1a1a1a"/>`,
-          create: (x, y) => createBox(x, y, 160, 68, "Amazon Redshift\nServerless Data Warehouse", "warehouse-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        {
-          id: "arch-glue",
-          name: "AWS Glue (ETL)",
-          group: "Databases",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><polygon points="12,12 20,12 18,17 18,20 15,19 15,17" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
-          create: (x, y) => createBox(x, y, 160, 64, "AWS Glue ETL\nData Catalog & Pipeline", "etl-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        // 5. Security
-        {
-          id: "arch-iam",
-          name: "IAM",
-          group: "Security",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="16" cy="14" r="2.5" fill="none" stroke="#1a1a1a" stroke-width="0.9"/><path d="M13 20 c0 -2 1.5 -3 3 -3 s3 1 3 3" fill="none" stroke="#1a1a1a" stroke-width="0.9"/><circle cx="19" cy="18" r="1" fill="#1a1a1a"/>`,
-          create: (x, y) => createBox(x, y, 160, 64, "AWS IAM\nIdentity & Access Management", "iam-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        {
-          id: "arch-kms",
-          name: "KMS",
-          group: "Security",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><rect x="13" y="14" width="7" height="6" rx="1" fill="none" stroke="#1a1a1a" stroke-width="1"/><path d="M14.5 14v-2.5a2 2 0 0 1 4 0v2.5" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
-          create: (x, y) => createBox(x, y, 160, 64, "AWS KMS\nKey Management Service", "kms-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        {
-          id: "arch-secrets",
-          name: "Secrets Manager",
-          group: "Security",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="16" cy="16" r="4.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><circle cx="16" cy="16" r="1.5" fill="none" stroke="#1a1a1a" stroke-width="0.8"/><line x1="16" y1="11.5" x2="16" y2="13" stroke="#1a1a1a" stroke-width="0.9"/><line x1="16" y1="19" x2="16" y2="20.5" stroke="#1a1a1a" stroke-width="0.9"/>`,
-          create: (x, y) => createBox(x, y, 160, 64, "AWS Secrets Manager\nRotated Credentials & Keys", "secrets-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        {
-          id: "arch-waf",
-          name: "WAF",
-          group: "Security",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M13 13 h6 l1.5 2 v3 c0 3 -3.5 5 -4.5 5 c-1 0 -4.5 -2 -4.5 -5 v-3 z" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
-          create: (x, y) => createBox(x, y, 150, 64, "AWS WAF\nWeb Application Firewall", "waf-box", {
-            fill: "#ffffff",
-            stroke: "#1a1a1a",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        {
-          id: "arch-shield",
-          name: "Shield",
-          group: "Security",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M13 12 h6 l1.5 2.5 c0 4 -3.5 6.5 -4.5 7.5 c-1 -1 -4.5 -3.5 -4.5 -7.5 z" fill="none" stroke="#1a1a1a" stroke-width="1"/><path d="M16 13 l-1 3 h1.5 l-1 3 2.5 -3.5 h-1.5 z" fill="#1a1a1a"/>`,
-          create: (x, y) => createBox(x, y, 150, 64, "AWS Shield\nDDoS Protection Service", "shield-box", {
-            fill: "#ffffff",
-            stroke: "#1a1a1a",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        {
-          id: "arch-cognito",
-          name: "Cognito",
-          group: "Security",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="15" cy="14" r="2" fill="none" stroke="#1a1a1a" stroke-width="0.8"/><circle cx="19" cy="14" r="1.8" fill="none" stroke="#1a1a1a" stroke-width="0.8"/><path d="M12 20 c0 -1.5 1.5 -2.5 3 -2.5 s3 1 3 2.5" fill="none" stroke="#1a1a1a" stroke-width="0.8"/>`,
-          create: (x, y) => createBox(x, y, 160, 64, "Amazon Cognito\nUser Pools & Identity Pools", "cognito-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        {
-          id: "arch-acm",
-          name: "AWS Certificate Manager (ACM)",
-          group: "Security",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><rect x="12" y="12" width="8" height="6.5" rx="1" fill="none" stroke="#1a1a1a" stroke-width="0.8"/><circle cx="16" cy="19" r="1.5" fill="none" stroke="#1a1a1a" stroke-width="0.8"/>`,
-          create: (x, y) => createBox(x, y, 160, 64, "AWS Certificate Manager\nSSL/TLS Certificates (ACM)", "acm-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        // 6. Messaging / Integration
-        {
-          id: "arch-sqs",
-          name: "SQS",
-          group: "Messaging / Integration",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><rect x="12" y="13" width="2" height="6" rx="0.5" fill="none" stroke="#1a1a1a" stroke-width="0.8"/><rect x="15" y="13" width="2" height="6" rx="0.5" fill="none" stroke="#1a1a1a" stroke-width="0.8"/><rect x="18" y="13" width="2" height="6" rx="0.5" fill="none" stroke="#1a1a1a" stroke-width="0.8"/>`,
-          create: (x, y) => createBox(x, y, 160, 60, "Amazon SQS\nStandard / FIFO Queue", "sqs-box", {
-            fill: "#ffffff",
-            stroke: "#1a1a1a",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        {
-          id: "arch-sns",
-          name: "SNS",
-          group: "Messaging / Integration",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><polygon points="13,14 17,12 17,20 13,18" fill="#1a1a1a"/><path d="M18 14a2.5 2.5 0 0 1 0 4m2-5a4.5 4.5 0 0 1 0 6" fill="none" stroke="#1a1a1a" stroke-width="0.8"/>`,
-          create: (x, y) => createBox(x, y, 160, 60, "Amazon SNS\nPub/Sub Topic Fan-out", "sns-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        {
-          id: "arch-eventbridge",
-          name: "EventBridge",
-          group: "Messaging / Integration",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="14" cy="16" r="2" fill="#1a1a1a"/><path d="M17 13 a4 4 0 0 1 0 6 M19 11 a7 7 0 0 1 0 10" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
-          create: (x, y) => createBox(x, y, 160, 60, "Amazon EventBridge\nEvent-Driven Architecture", "eventbridge-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        {
-          id: "arch-step-functions",
-          name: "Step Functions",
-          group: "Messaging / Integration",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="13" cy="13" r="1.5" fill="#1a1a1a"/><circle cx="19" cy="13" r="1.5" fill="#1a1a1a"/><circle cx="16" cy="19" r="1.5" fill="#1a1a1a"/><path d="M13,14 v2 h3 v2 M19,14 v2 h-3" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
-          create: (x, y) => createBox(x, y, 170, 70, "AWS Step Functions\nServerless State Machine", "stepfunc-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        {
-          id: "arch-amazonmq",
-          name: "Amazon MQ",
-          group: "Messaging / Integration",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="13" cy="14" r="1.5" fill="#1a1a1a"/><circle cx="13" cy="18" r="1.5" fill="#1a1a1a"/><circle cx="19" cy="16" r="1.8" fill="none" stroke="#1a1a1a" stroke-width="0.9"/>`,
-          create: (x, y) => createBox(x, y, 160, 60, "Amazon MQ\nActiveMQ / RabbitMQ Broker", "amazonmq-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        {
-          id: "arch-kinesis",
-          name: "Amazon Kinesis",
-          group: "Messaging / Integration",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M12 13h5l2.5 2-2.5 2h-5l2.5-2z" fill="none" stroke="#1a1a1a" stroke-width="0.9"/><path d="M12 17h5l2.5 2-2.5 2h-5l2.5-2z" fill="none" stroke="#1a1a1a" stroke-width="0.9"/>`,
-          create: (x, y) => createBox(x, y, 160, 64, "Amazon Kinesis\nStreaming Real-Time Data", "stream-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        // 7. Monitoring
-        {
-          id: "arch-cloudwatch",
-          name: "CloudWatch",
-          group: "Monitoring",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M12 17 h2 l1.5 -4 l2 7 l2 -5 l1.5 2 h2" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
-          create: (x, y) => createBox(x, y, 160, 64, "Amazon CloudWatch\nMetrics, Logs & Alarms", "cloudwatch-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        {
-          id: "arch-cloudtrail",
-          name: "CloudTrail",
-          group: "Monitoring",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><ellipse cx="15" cy="15" rx="1.5" ry="2.5" fill="#1a1a1a"/><ellipse cx="18" cy="17" rx="1.5" ry="2.5" fill="#1a1a1a"/>`,
-          create: (x, y) => createBox(x, y, 160, 64, "AWS CloudTrail\nGovernance & Audit Logging", "cloudtrail-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        {
-          id: "arch-xray",
-          name: "AWS X-Ray",
-          group: "Monitoring",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="13" cy="16" r="1.5" fill="#1a1a1a"/><circle cx="16" cy="13" r="1.5" fill="#1a1a1a"/><circle cx="16" cy="19" r="1.5" fill="#1a1a1a"/><circle cx="19" cy="16" r="1.5" fill="#1a1a1a"/><line x1="13" y1="16" x2="16" y2="13" stroke="#1a1a1a" stroke-width="0.8"/><line x1="13" y1="16" x2="16" y2="19" stroke="#1a1a1a" stroke-width="0.8"/><line x1="16" y1="13" x2="19" y2="16" stroke="#1a1a1a" stroke-width="0.8"/><line x1="16" y1="19" x2="19" y2="16" stroke="#1a1a1a" stroke-width="0.8"/>`,
-          create: (x, y) => createBox(x, y, 160, 64, "AWS X-Ray\nDistributed Tracing & Service Map", "xray-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        // 8. GenAI & Intelligence
-        {
-          id: "arch-bedrock-agent",
-          name: "Bedrock AgentCore",
-          group: "GenAI & Intelligence",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="13" cy="13" r="1.5" fill="#1a1a1a"/><circle cx="19" cy="13" r="1.5" fill="#1a1a1a"/><circle cx="16" cy="18" r="1.8" fill="#1a1a1a"/><line x1="13" y1="13" x2="16" y2="18" stroke="#1a1a1a" stroke-width="0.8"/><line x1="19" y1="13" x2="16" y2="18" stroke="#1a1a1a" stroke-width="0.8"/>`,
-          create: (x, y) => createBox(x, y, 180, 72, "Bedrock AgentCore\nOrchestration & Action Groups", "agentcore-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        {
-          id: "arch-bedrock",
-          name: "Amazon Bedrock (LLM)",
-          group: "GenAI & Intelligence",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M16,11 Q16,15 20,15 Q16,15 16,19 Q16,15 12,15 Q16,15 16,11" fill="#1a1a1a"/>`,
-          create: (x, y) => createBox(x, y, 170, 68, "Amazon Bedrock\nClaude 3.5 Sonnet LLM", "ai-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        {
-          id: "arch-sagemaker",
-          name: "Amazon SageMaker (ML)",
-          group: "GenAI & Intelligence",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="16" cy="16" r="4.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><polygon points="16,12 19,16 16,20 13,16" fill="#1a1a1a" fill-opacity="0.2" stroke="#1a1a1a" stroke-width="0.8"/>`,
-          create: (x, y) => createBox(x, y, 170, 68, "Amazon SageMaker\nModel Training & Endpoint", "sagemaker-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        // 9. Clients & DevOps
-        {
-          id: "arch-client",
-          name: "Web / Mobile Client",
-          group: "Clients & DevOps",
-          preview: `<rect x="10" y="8" width="40" height="22" rx="2" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><path d="M22 30h16 M30 30v-4" stroke="#1a1a1a" stroke-width="1.2"/>`,
-          create: (x, y) => createBox(x, y, 140, 64, "Web Client\nReact / Next.js SPA", "client", {
-            fill: "#ffffff",
-            stroke: "#1a1a1a",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        {
-          id: "arch-cicd",
-          name: "CI/CD Pipeline",
-          group: "Clients & DevOps",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><circle cx="14" cy="16" r="2.5" fill="none" stroke="#1a1a1a" stroke-width="1"/><circle cx="19" cy="16" r="2.5" fill="none" stroke="#1a1a1a" stroke-width="1"/>`,
-          create: (x, y) => createBox(x, y, 160, 64, "CI/CD Pipeline\nCodePipeline / GitHub Actions", "cicd-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        {
-          id: "arch-ssm",
-          name: "AWS Systems Manager",
-          group: "Clients & DevOps",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><line x1="12" y1="14" x2="20" y2="14" stroke="#1a1a1a"/><line x1="12" y1="18" x2="20" y2="18" stroke="#1a1a1a"/><circle cx="14" cy="14" r="1.5" fill="#1a1a1a"/><circle cx="18" cy="18" r="1.5" fill="#1a1a1a"/>`,
-          create: (x, y) => createBox(x, y, 160, 64, "Systems Manager\nParameter Store & Config", "ssm-box", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1.2
-          })
-        },
-        {
-          id: "arch-external",
-          name: "External 3rd-Party API",
-          group: "Clients & DevOps",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2" stroke-dasharray="4 2"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#1a1a1a" fill-opacity="0.08"/><path d="M14 17 a2.5 2.5 0 0 1 4 -2 a2 2 0 0 1 3 2 z" fill="none" stroke="#1a1a1a" stroke-width="0.8"/>`,
-          create: (x, y) => createBox(x, y, 160, 64, "External SaaS API\nStripe / GitHub API", "external-box", {
-            dash: "4 3",
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a",
-            sw: 1
-          })
-        },
-        // 10. Standard & Basic Shapes (for general purposes)
-        {
-          id: "arch-rect",
-          name: "Rectangle (Generic)",
-          group: "Basic Shapes",
-          preview: `<rect x="6" y="8" width="48" height="22" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><text x="14" y="22" font-size="7" fill="#1a1a1a">Box</text>`,
-          create: (x, y) => createBox(x, y, 160, 64, "Component\nCustom Node", "rect", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a"
-          })
-        },
-        {
-          id: "arch-round",
-          name: "Rounded Box",
-          group: "Basic Shapes",
-          preview: `<rect x="6" y="8" width="48" height="22" rx="11" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><text x="15" y="22" font-size="7" fill="#1a1a1a">Round</text>`,
-          create: (x, y) => createBox(x, y, 150, 60, "Process Step\nRounded Node", "round", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a"
-          })
-        },
-        {
-          id: "arch-diamond",
-          name: "Decision / Diamond",
-          group: "Basic Shapes",
-          preview: `<polygon points="30,8 52,19 30,30 8,19" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/>`,
-          create: (x, y) => createBox(x, y, 160, 85, "Condition?\nEvaluate state", "diamond", {
-            stroke: "#1a1a1a",
-            fill: "#ffffff",
-            tc: "#1a1a1a"
-          })
-        },
+        // Legacy backward-compatibility zone
         {
           id: "arch-vpc",
-          name: "VPC / Subnet Zone",
-          group: "Basic Shapes",
-          preview: `<rect x="6" y="6" width="48" height="26" rx="4" fill="rgba(26,26,26,0.02)" stroke="#1a1a1a" stroke-width="1" stroke-dasharray="4 2"/><text x="10" y="14" font-size="7" font-weight="600" fill="#1a1a1a">VPC</text>`,
-          create: (x, y) => createZone(x, y, 460, 280, "VPC \xB7 Private Subnet (10.0.0.0/16)", {
-            fill: "rgba(26, 26, 26, 0.02)",
-            stroke: "rgba(26, 26, 26, 0.12)",
-            tc: "rgba(26, 26, 26, 0.55)"
-          })
+          name: "VPC / Subnet Zone (Legacy)",
+          group: "Containers & Boundaries",
+          provider: "generic",
+          preview: '<rect x="6" y="6" width="48" height="26" rx="4" fill="rgba(26,26,26,0.02)" stroke="#1a1a1a" stroke-width="1" stroke-dasharray="4 2"/><text x="10" y="14" font-size="7" font-weight="600" fill="#1a1a1a">VPC</text>',
+          create: (x, y) => createZone(x, y, 460, 280, "VPC \xB7 Private Subnet (10.0.0.0/16)")
         }
       ]
     },
@@ -5966,6 +7307,7 @@
   var searchQuery = "";
   function initPalette() {
     const typeSelect = document.getElementById("diagram-type-select");
+    const providerSelect = document.getElementById("cloud-provider-select");
     const searchInput = document.getElementById("palette-search-input");
     if (typeSelect) {
       typeSelect.innerHTML = "";
@@ -5982,6 +7324,14 @@
         switchDiagramType(e.target.value);
       });
     }
+    if (providerSelect) {
+      providerSelect.value = state.cloudProvider === "azure" ? "azure" : "aws";
+      providerSelect.addEventListener("change", (e) => {
+        setCloudProvider(e.target.value);
+        renderPaletteItems();
+        showToast(`Showing ${e.target.value.toUpperCase()} Services`);
+      });
+    }
     if (searchInput) {
       searchInput.addEventListener("input", (e) => {
         searchQuery = e.target.value.toLowerCase().trim();
@@ -5991,7 +7341,11 @@
     renderCommonTools();
     renderPaletteItems();
     on("palette", () => {
+      if (providerSelect && providerSelect.value !== state.cloudProvider) {
+        providerSelect.value = state.cloudProvider === "azure" ? "azure" : "aws";
+      }
       renderCommonTools();
+      renderPaletteItems();
     });
     on("drop-component", ({ id, x, y }) => {
       addComponentToCanvas(id, x, y);
@@ -6063,7 +7417,18 @@
       }
     });
     container.appendChild(banner);
+    const providerCont = document.getElementById("cloud-provider-container");
+    const providerDiv = document.getElementById("cloud-provider-divider");
+    const isArch = state.currentDiagramType === "architecture";
+    if (providerCont) providerCont.style.display = isArch ? "flex" : "none";
+    if (providerDiv) providerDiv.style.display = isArch ? "block" : "none";
     let components = currentDef.components;
+    if (isArch) {
+      const cp = state.cloudProvider === "azure" ? "azure" : "aws";
+      components = components.filter(
+        (c) => c.provider === "basic" || c.provider === "both" || c.provider === "generic" || c.provider === cp || !c.provider
+      );
+    }
     if (searchQuery) {
       components = components.filter(
         (c) => c.name.toLowerCase().includes(searchQuery) || c.group.toLowerCase().includes(searchQuery)
@@ -7283,6 +8648,45 @@
       editBtn.addEventListener("click", () => openInlineEditor(el));
       textCard.appendChild(editBtn);
       textCard.appendChild(buildColorControl("Text Color", "tc"));
+      const boxFmtGroup = document.createElement("div");
+      boxFmtGroup.className = "format-btn-group";
+      const bBold = document.createElement("button");
+      bBold.type = "button";
+      bBold.className = "format-btn" + (el.bold ? " active" : "");
+      bBold.innerHTML = "<b>B</b>";
+      bBold.title = "Bold";
+      bBold.addEventListener("click", () => {
+        el.bold = !el.bold;
+        commit();
+        renderCanvas();
+        renderPropertiesPanel();
+      });
+      const bItalic = document.createElement("button");
+      bItalic.type = "button";
+      bItalic.className = "format-btn" + (el.italic ? " active" : "");
+      bItalic.innerHTML = "<i>I</i>";
+      bItalic.title = "Italic";
+      bItalic.addEventListener("click", () => {
+        el.italic = !el.italic;
+        commit();
+        renderCanvas();
+        renderPropertiesPanel();
+      });
+      const bUnderline = document.createElement("button");
+      bUnderline.type = "button";
+      bUnderline.className = "format-btn" + (el.underline ? " active" : "");
+      bUnderline.innerHTML = "<u>U</u>";
+      bUnderline.title = "Underline";
+      bUnderline.addEventListener("click", () => {
+        el.underline = !el.underline;
+        commit();
+        renderCanvas();
+        renderPropertiesPanel();
+      });
+      boxFmtGroup.appendChild(bBold);
+      boxFmtGroup.appendChild(bItalic);
+      boxFmtGroup.appendChild(bUnderline);
+      textCard.appendChild(buildRow("Format", boxFmtGroup));
       const lns = lines(el.text);
       if (!Array.isArray(el.lineStyles)) el.lineStyles = [];
       while (el.lineStyles.length < lns.length) {
@@ -7544,12 +8948,80 @@
       editBtn.title = "Double-click text on canvas to edit inline";
       editBtn.addEventListener("click", () => openInlineEditor(el));
       textCard.appendChild(editBtn);
+      const roleSelect = document.createElement("select");
+      roleSelect.className = "prop-select";
+      const textRoles = [
+        { id: "heading-1", label: "Heading 1 (24px, Bold)", fs: 24, bold: true },
+        { id: "heading-2", label: "Heading 2 (18px, Bold)", fs: 18, bold: true },
+        { id: "heading-3", label: "Heading 3 (14px, Bold)", fs: 14, bold: true },
+        { id: "paragraph", label: "Paragraph (12px, Regular)", fs: 12, bold: false },
+        { id: "caption", label: "Caption / Note (10px, Regular)", fs: 10, bold: false }
+      ];
+      const currentRole = el.role || (el.fs >= 22 ? "heading-1" : el.fs >= 16 ? "heading-2" : el.fs >= 14 ? "heading-3" : "paragraph");
+      textRoles.forEach((r) => {
+        const opt = document.createElement("option");
+        opt.value = r.id;
+        opt.textContent = r.label;
+        if (currentRole === r.id) opt.selected = true;
+        roleSelect.appendChild(opt);
+      });
+      roleSelect.addEventListener("change", (e) => {
+        const found = textRoles.find((r) => r.id === e.target.value);
+        if (found) {
+          el.role = found.id;
+          el.fs = found.fs;
+          el.bold = found.bold;
+          commit();
+          renderCanvas();
+          renderPropertiesPanel();
+        }
+      });
+      textCard.appendChild(buildRow("Type", roleSelect));
+      const fmtGroup = document.createElement("div");
+      fmtGroup.className = "format-btn-group";
+      const btnBold = document.createElement("button");
+      btnBold.type = "button";
+      btnBold.className = "format-btn" + (el.bold ? " active" : "");
+      btnBold.innerHTML = "<b>B</b>";
+      btnBold.title = "Bold";
+      btnBold.addEventListener("click", () => {
+        el.bold = !el.bold;
+        commit();
+        renderCanvas();
+        renderPropertiesPanel();
+      });
+      const btnItalic = document.createElement("button");
+      btnItalic.type = "button";
+      btnItalic.className = "format-btn" + (el.italic ? " active" : "");
+      btnItalic.innerHTML = "<i>I</i>";
+      btnItalic.title = "Italic";
+      btnItalic.addEventListener("click", () => {
+        el.italic = !el.italic;
+        commit();
+        renderCanvas();
+        renderPropertiesPanel();
+      });
+      const btnUnderline = document.createElement("button");
+      btnUnderline.type = "button";
+      btnUnderline.className = "format-btn" + (el.underline ? " active" : "");
+      btnUnderline.innerHTML = "<u>U</u>";
+      btnUnderline.title = "Underline";
+      btnUnderline.addEventListener("click", () => {
+        el.underline = !el.underline;
+        commit();
+        renderCanvas();
+        renderPropertiesPanel();
+      });
+      fmtGroup.appendChild(btnBold);
+      fmtGroup.appendChild(btnItalic);
+      fmtGroup.appendChild(btnUnderline);
+      textCard.appendChild(buildRow("Format", fmtGroup));
       textCard.appendChild(buildColorControl("Color", "tc"));
       const fsInput = document.createElement("input");
       fsInput.type = "number";
       fsInput.className = "prop-input";
       fsInput.min = "8";
-      fsInput.max = "64";
+      fsInput.max = "72";
       fsInput.value = String(el.fs || 13);
       fsInput.addEventListener("input", (e) => setProp("fs", +e.target.value));
       fsInput.addEventListener("change", () => commit());

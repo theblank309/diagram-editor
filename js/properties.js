@@ -1493,6 +1493,51 @@ export function renderPropertiesPanel() {
 
     textCard.appendChild(buildColorControl('Text Color', 'tc'));
 
+    // Formatting Toolbar (Bold, Italic, Underline)
+    const boxFmtGroup = document.createElement('div');
+    boxFmtGroup.className = 'format-btn-group';
+
+    const bBold = document.createElement('button');
+    bBold.type = 'button';
+    bBold.className = 'format-btn' + (el.bold ? ' active' : '');
+    bBold.innerHTML = '<b>B</b>';
+    bBold.title = 'Bold';
+    bBold.addEventListener('click', () => {
+      el.bold = !el.bold;
+      commit();
+      renderCanvas();
+      renderPropertiesPanel();
+    });
+
+    const bItalic = document.createElement('button');
+    bItalic.type = 'button';
+    bItalic.className = 'format-btn' + (el.italic ? ' active' : '');
+    bItalic.innerHTML = '<i>I</i>';
+    bItalic.title = 'Italic';
+    bItalic.addEventListener('click', () => {
+      el.italic = !el.italic;
+      commit();
+      renderCanvas();
+      renderPropertiesPanel();
+    });
+
+    const bUnderline = document.createElement('button');
+    bUnderline.type = 'button';
+    bUnderline.className = 'format-btn' + (el.underline ? ' active' : '');
+    bUnderline.innerHTML = '<u>U</u>';
+    bUnderline.title = 'Underline';
+    bUnderline.addEventListener('click', () => {
+      el.underline = !el.underline;
+      commit();
+      renderCanvas();
+      renderPropertiesPanel();
+    });
+
+    boxFmtGroup.appendChild(bBold);
+    boxFmtGroup.appendChild(bItalic);
+    boxFmtGroup.appendChild(bUnderline);
+    textCard.appendChild(buildRow('Format', boxFmtGroup));
+
     // Individual Font Size & Font Type Per Line
     const lns = lines(el.text);
     if (!Array.isArray(el.lineStyles)) el.lineStyles = [];
@@ -1808,13 +1853,91 @@ export function renderPropertiesPanel() {
     editBtn.addEventListener('click', () => openInlineEditor(el));
     textCard.appendChild(editBtn);
 
+    // Text Role: Heading vs Paragraph
+    const roleSelect = document.createElement('select');
+    roleSelect.className = 'prop-select';
+    const textRoles = [
+      { id: 'heading-1', label: 'Heading 1 (24px, Bold)', fs: 24, bold: true },
+      { id: 'heading-2', label: 'Heading 2 (18px, Bold)', fs: 18, bold: true },
+      { id: 'heading-3', label: 'Heading 3 (14px, Bold)', fs: 14, bold: true },
+      { id: 'paragraph', label: 'Paragraph (12px, Regular)', fs: 12, bold: false },
+      { id: 'caption', label: 'Caption / Note (10px, Regular)', fs: 10, bold: false }
+    ];
+
+    const currentRole = el.role || (el.fs >= 22 ? 'heading-1' : (el.fs >= 16 ? 'heading-2' : (el.fs >= 14 ? 'heading-3' : 'paragraph')));
+    textRoles.forEach(r => {
+      const opt = document.createElement('option');
+      opt.value = r.id;
+      opt.textContent = r.label;
+      if (currentRole === r.id) opt.selected = true;
+      roleSelect.appendChild(opt);
+    });
+
+    roleSelect.addEventListener('change', e => {
+      const found = textRoles.find(r => r.id === e.target.value);
+      if (found) {
+        el.role = found.id;
+        el.fs = found.fs;
+        el.bold = found.bold;
+        commit();
+        renderCanvas();
+        renderPropertiesPanel();
+      }
+    });
+    textCard.appendChild(buildRow('Type', roleSelect));
+
+    // Formatting Toolbar (Bold, Italic, Underline)
+    const fmtGroup = document.createElement('div');
+    fmtGroup.className = 'format-btn-group';
+
+    const btnBold = document.createElement('button');
+    btnBold.type = 'button';
+    btnBold.className = 'format-btn' + (el.bold ? ' active' : '');
+    btnBold.innerHTML = '<b>B</b>';
+    btnBold.title = 'Bold';
+    btnBold.addEventListener('click', () => {
+      el.bold = !el.bold;
+      commit();
+      renderCanvas();
+      renderPropertiesPanel();
+    });
+
+    const btnItalic = document.createElement('button');
+    btnItalic.type = 'button';
+    btnItalic.className = 'format-btn' + (el.italic ? ' active' : '');
+    btnItalic.innerHTML = '<i>I</i>';
+    btnItalic.title = 'Italic';
+    btnItalic.addEventListener('click', () => {
+      el.italic = !el.italic;
+      commit();
+      renderCanvas();
+      renderPropertiesPanel();
+    });
+
+    const btnUnderline = document.createElement('button');
+    btnUnderline.type = 'button';
+    btnUnderline.className = 'format-btn' + (el.underline ? ' active' : '');
+    btnUnderline.innerHTML = '<u>U</u>';
+    btnUnderline.title = 'Underline';
+    btnUnderline.addEventListener('click', () => {
+      el.underline = !el.underline;
+      commit();
+      renderCanvas();
+      renderPropertiesPanel();
+    });
+
+    fmtGroup.appendChild(btnBold);
+    fmtGroup.appendChild(btnItalic);
+    fmtGroup.appendChild(btnUnderline);
+    textCard.appendChild(buildRow('Format', fmtGroup));
+
     textCard.appendChild(buildColorControl('Color', 'tc'));
 
     const fsInput = document.createElement('input');
     fsInput.type = 'number';
     fsInput.className = 'prop-input';
     fsInput.min = '8';
-    fsInput.max = '64';
+    fsInput.max = '72';
     fsInput.value = String(el.fs || 13);
     fsInput.addEventListener('input', e => setProp('fs', +e.target.value));
     fsInput.addEventListener('change', () => commit());

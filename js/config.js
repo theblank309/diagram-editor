@@ -661,8 +661,11 @@ export const sn = (v, step = 4) => Math.round(v / step) * step;
 // Helper: Escape HTML
 export const esc = s => String(s == null ? '' : s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
-// Helper: Split lines
-export const lines = t => (t || '').split('\n');
+// Helper: Split lines (handles both literal \n and escaped \\n)
+export const lines = t => {
+  if (!t) return [];
+  return String(t).replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n').replace(/\r\n/g, '\n').split('\n');
+};
 
 // Canvas helper for color parsing
 const cx = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null;

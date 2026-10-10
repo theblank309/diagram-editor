@@ -5,6 +5,7 @@
 import { K, ST, F1, F2, F3, DS, MKD, esc, lines, getFontConfig } from './config.js';
 import { G, route, getPortList, lpoly } from './geometry.js';
 import { state } from './state.js';
+import { CLOUD_ICONS } from './cloud-icons.js';
 
 // Cache for SVG markers used in current render cycle
 export const markerDefs = new Map();
@@ -55,12 +56,14 @@ function renderBoxText(e, r) {
   // Compute font size & family for each line
   const lineMetrics = lns.map((text, i) => {
     const s = lineStyles[i] || {};
-    const fs = s.fs != null ? +s.fs : (i === 0 ? baseFs : Math.round(baseFs * 0.8));
-    const fontId = s.font || (i === 0 ? e.font : (e.font || 'geist-mono'));
+    const fs = s.fs != null ? +s.fs : (lns.length === 1 ? baseFs : (i === 0 ? baseFs : Math.round(baseFs * 0.85)));
+    const fontId = s.font || e.font;
     const resolvedFont = fontId ? resolveFont({ font: fontId }) : defFont;
     const fontFam = resolvedFont.f1;
-    const weight = s.weight || (i === 0 ? '600' : '400');
-    return { text, fs, fontFam, weight };
+    const weight = s.weight || (e.bold ? '700' : (lns.length === 1 ? '500' : (i === 0 ? '600' : '400')));
+    const fontStyle = s.italic || (e.italic ? 'italic' : 'normal');
+    const textDecoration = s.underline || (e.underline ? 'underline' : 'none');
+    return { text, fs, fontFam, weight, fontStyle, textDecoration };
   });
 
   const totalHeight = lineMetrics.reduce((sum, m, i) => sum + m.fs + (i > 0 ? 3 : 0), 0);
@@ -69,8 +72,8 @@ function renderBoxText(e, r) {
   let out = '';
   lineMetrics.forEach((m, i) => {
     const lineY = curY + m.fs * 0.85;
-    const fill = i === 0 ? textColor : (e.tc ? textColor : K.mu);
-    out += `<text x="${cx}" y="${lineY}" text-anchor="middle" font-family="${m.fontFam}" font-size="${m.fs}" font-weight="${m.weight}" fill="${fill}">${esc(m.text)}</text>`;
+    const fill = textColor;
+    out += `<text x="${cx}" y="${lineY}" text-anchor="middle" font-family="${m.fontFam}" font-size="${m.fs}" font-weight="${m.weight}" font-style="${m.fontStyle}" text-decoration="${m.textDecoration}" fill="${fill}">${esc(m.text)}</text>`;
     curY += m.fs + 3;
   });
 
@@ -97,6 +100,14 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
     const sw = e.sw || 1.2;
     const commonOpts = `fill="${fill}" stroke="${stroke}" stroke-width="${sw}"${dashAttr}`;
 
+    const iconRenderer = CLOUD_ICONS[shape] || (e.icon && CLOUD_ICONS[e.icon]);
+    if (iconRenderer) {
+      content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
+                 <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4.5" fill="${stroke}" fill-opacity="0.08"/>
+                 ${iconRenderer(x + 8, y + 8, stroke, fill)}` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
+      return `<g data-id="${e.id}">${content}</g>`;
+    }
+
     switch (shape) {
       case 'round':
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" ${commonOpts}/>` + renderBoxText(e, r);
@@ -107,18 +118,18 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
         break;
 
       case 'diamond':
-        content = `<polygon points="${cx},${y} ${x + w},${cy} ${cx},${y + h} ${x},${cy}" ${commonOpts}/>` + renderBoxText(e, r);
+        content = `<polygon points="${cx},${y} ${x + w},${cy} ${cx},${y + h} ${x},${cy}" ${commonOpts}/>` + renderBoxText(e, { ...r, x: r.x + 16, w: r.w - 32 });
         break;
 
       case 'parallelogram':
         const skew = Math.min(24, w * 0.15);
-        content = `<polygon points="${x + skew},${y} ${x + w},${y} ${x + w - skew},${y + h} ${x},${y + h}" ${commonOpts}/>` + renderBoxText(e, r);
+        content = `<polygon points="${x + skew},${y} ${x + w},${y} ${x + w - skew},${y + h} ${x},${y + h}" ${commonOpts}/>` + renderBoxText(e, { ...r, x: r.x + skew * 0.5, w: r.w - skew });
         break;
 
       case 'document':
         const waveH = 10;
         const bodyH = h - waveH;
-        content = `<path d="M${x},${y} h${w} v${bodyH} c${-w * 0.25} ${-waveH}, ${-w * 0.75} ${waveH}, ${-w} 0 z" ${commonOpts}/>` + renderBoxText(e, r);
+        content = `<path d="M${x},${y} h${w} v${bodyH} c${-w * 0.25} ${-waveH}, ${-w * 0.75} ${waveH}, ${-w} 0 z" ${commonOpts}/>` + renderBoxText(e, { ...r, h: bodyH });
         break;
 
       case 'subroutine':
@@ -131,7 +142,7 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
         const rx = w / 2;
         const ry = 10;
         content = `<path d="M${x},${y + ry} a${rx},${ry} 0 0 1 ${w},0 v${h - ry * 2} a${rx},${ry} 0 0 1 ${-w},0 z" ${commonOpts}/>
-                   <path d="M${x},${y + ry} a${rx},${ry} 0 0 0 ${w},0" fill="none" stroke="${stroke}" stroke-width="${sw}"/>` + renderBoxText(e, r);
+                   <path d="M${x},${y + ry} a${rx},${ry} 0 0 0 ${w},0" fill="none" stroke="${stroke}" stroke-width="${sw}"/>` + renderBoxText(e, { ...r, y: r.y + ry + 2, h: r.h - ry * 2 - 2 });
         break;
 
       case 'weak-entity':
@@ -848,13 +859,15 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
   } else if (e.t === 'text') {
     const lns = lines(e.text);
     const fs = e.fs || 12;
-    const fontFam = e.font ? resolveFont(e).f1 : (e.mono ? fnt.f2 : (e.serif || (fs >= 16 && !e.mono)) ? fnt.f3 : fnt.f1);
-    const weight = e.bold ? '600' : '400';
+    const fontFam = e.font ? resolveFont(e).f1 : (e.mono ? fnt.f2 : (e.serif ? fnt.f3 : fnt.f1));
+    const weight = e.bold ? '700' : (e.weight || (e.role && e.role.startsWith('heading') ? '700' : '400'));
+    const fontStyle = e.italic ? 'italic' : (e.style || 'normal');
+    const textDecoration = e.underline ? 'underline' : 'none';
     const fill = e.tc || K.ink;
 
     content = `
       <rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="transparent"/>
-      <text x="${e.x}" y="${e.y}" text-anchor="${e.anchor || 'start'}" font-family="${fontFam}" font-size="${fs}" font-weight="${weight}" fill="${fill}">
+      <text x="${e.x}" y="${e.y}" text-anchor="${e.anchor || 'start'}" font-family="${fontFam}" font-size="${fs}" font-weight="${weight}" font-style="${fontStyle}" text-decoration="${textDecoration}" fill="${fill}">
         ${lns.map((t, i) => `<tspan x="${e.x}" dy="${i === 0 ? 0 : fs * 1.3}">${esc(t)}</tspan>`).join('')}
       </text>
     `;

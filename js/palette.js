@@ -8,6 +8,7 @@ import {
   commit,
   loadScene,
   setTool,
+  setCloudProvider,
   showToast,
   on,
   emit
@@ -22,6 +23,7 @@ let searchQuery = '';
  */
 export function initPalette() {
   const typeSelect = document.getElementById('diagram-type-select');
+  const providerSelect = document.getElementById('cloud-provider-select');
   const searchInput = document.getElementById('palette-search-input');
 
   // Populate diagram type options in dropdown
@@ -43,6 +45,16 @@ export function initPalette() {
     });
   }
 
+  // Cloud provider selector in header
+  if (providerSelect) {
+    providerSelect.value = state.cloudProvider === 'azure' ? 'azure' : 'aws';
+    providerSelect.addEventListener('change', e => {
+      setCloudProvider(e.target.value);
+      renderPaletteItems();
+      showToast(`Showing ${e.target.value.toUpperCase()} Services`);
+    });
+  }
+
   // Search input handler
   if (searchInput) {
     searchInput.addEventListener('input', e => {
@@ -59,7 +71,11 @@ export function initPalette() {
 
   // Listen to external palette re-render triggers
   on('palette', () => {
+    if (providerSelect && providerSelect.value !== state.cloudProvider) {
+      providerSelect.value = state.cloudProvider === 'azure' ? 'azure' : 'aws';
+    }
     renderCommonTools();
+    renderPaletteItems();
   });
 
   // Listen to component dropped on canvas
@@ -159,8 +175,26 @@ export function renderPaletteItems() {
 
   container.appendChild(banner);
 
-  // 2. Filter components by search query
+  // Update header cloud provider selector visibility
+  const providerCont = document.getElementById('cloud-provider-container');
+  const providerDiv = document.getElementById('cloud-provider-divider');
+  const isArch = state.currentDiagramType === 'architecture';
+  if (providerCont) providerCont.style.display = isArch ? 'flex' : 'none';
+  if (providerDiv) providerDiv.style.display = isArch ? 'block' : 'none';
+
+  // 2. Filter components by cloudProvider and search query
   let components = currentDef.components;
+  if (isArch) {
+    const cp = state.cloudProvider === 'azure' ? 'azure' : 'aws';
+    components = components.filter(c =>
+      c.provider === 'basic' ||
+      c.provider === 'both' ||
+      c.provider === 'generic' ||
+      c.provider === cp ||
+      !c.provider
+    );
+  }
+
   if (searchQuery) {
     components = components.filter(c =>
       c.name.toLowerCase().includes(searchQuery) ||
