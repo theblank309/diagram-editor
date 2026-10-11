@@ -1725,12 +1725,12 @@ CLOUD_ICONS['azure-site-recovery'] = CLOUD_ICONS['azure-asr'];
 CLOUD_ICONS['azure-iot-hub'] = CLOUD_ICONS['azure-iothub'];
 
 /**
- * Generate preview SVG markup for component card palette
+ * Generate preview SVG markup for component card palette (supports light and dark modes)
  */
-export function makeIconPreview(shape, stroke = '#1a1a1a') {
+export function makeIconPreview(shape, stroke = 'currentColor') {
   const iconFn = CLOUD_ICONS[shape];
   if (!iconFn) {
-    return `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="${stroke}" stroke-width="1.2"/>`;
+    return `<rect x="6" y="6" width="48" height="26" rx="4" fill="var(--panel-bg)" stroke="${stroke}" stroke-width="1.2"/>`;
   }
-  return `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="${stroke}" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2.5" fill="${stroke}" fill-opacity="0.08"/><g transform="translate(10, 10) scale(0.5)">${iconFn(0, 0, stroke, 'none')}</g>`;
+  return `<rect x="6" y="6" width="48" height="26" rx="4" fill="var(--panel-bg)" stroke="${stroke}" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2.5" fill="${stroke}" fill-opacity="0.12"/><g transform="translate(10, 10) scale(0.5)">${iconFn(0, 0, stroke, 'none')}</g>`;
 }

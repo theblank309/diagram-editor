@@ -12,6 +12,7 @@ import {
   showToast,
   commit,
   on,
+  emit,
   getSelectedElements,
   setEditorMode
 } from './state.js';
@@ -39,6 +40,13 @@ import {
  * Initialize application
  */
 export function initApp() {
+  // 0. Restore theme preference FIRST so all components start in the correct theme
+  const savedTheme = localStorage.getItem('diagram_editor_theme') || 'light';
+  document.documentElement.setAttribute('data-theme', savedTheme);
+  updateThemeToggleIcon(savedTheme);
+  const isDark = savedTheme === 'dark';
+  const initialBg = isDark ? '#12151c' : '#faf9f7';
+
   // 1. Initialize canvas events & renderer
   initCanvasEvents();
   on('render', renderCanvas);
@@ -61,19 +69,19 @@ export function initApp() {
   // 7. Bind Collapsible Sidebars & Mode Toggle
   bindCollapsibleSidebar();
   bindCollapsibleProperties();
+  bindMobileDrawers();
   bindModeToggle();
 
-  // 8. Load default starter diagram with Red Focus theme
+  // 8. Load default starter diagram with theme-appropriate background
   loadScene({
-    bg: '#faf9f7',
-    theme: 'red-focus',
+    bg: initialBg,
+    theme: isDark ? 'slate-dark' : 'red-focus',
     els: TEMPLATES.Architecture()
   });
 
-  // Check saved theme preference
-  const savedTheme = localStorage.getItem('diagram_editor_theme') || 'light';
-  document.documentElement.setAttribute('data-theme', savedTheme);
-  updateThemeToggleIcon(savedTheme);
+  // Force synchronous initial canvas render and panel sync
+  renderCanvas();
+  emit('panel');
 
   // Mark app as loaded
   window.__diagramStudioLoaded = true;
@@ -83,8 +91,32 @@ export function initApp() {
  * Bind Topbar actions
  */
 function bindTopbarControls() {
-  // Diagram Title Input
+  // App Brand Logo (Fit diagram to screen on click)
+  const appBrand = document.querySelector('.app-brand');
+  if (appBrand) {
+    appBrand.addEventListener('click', () => {
+      fitToScreen();
+      showToast('Diagram fit to view');
+    });
+    appBrand.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fitToScreen();
+      }
+    });
+  }
+
+  // Diagram Title Input & Edit Pencil Icon
+  const titleContainer = document.querySelector('.diagram-title-container');
   const titleInput = document.getElementById('diagram-title-input');
+  if (titleContainer && titleInput) {
+    titleContainer.addEventListener('click', e => {
+      if (e.target !== titleInput) {
+        titleInput.focus();
+        titleInput.select();
+      }
+    });
+  }
   if (titleInput) {
     titleInput.addEventListener('input', e => {
       state.diagramTitle = e.target.value || 'Untitled Diagram';
@@ -106,8 +138,9 @@ function bindTopbarControls() {
   const btnNew = document.getElementById('btn-new-diagram');
   if (btnNew) {
     btnNew.addEventListener('click', () => {
+      const isDarkNow = document.documentElement.getAttribute('data-theme') === 'dark';
       loadScene({
-        bg: '#f8fafc',
+        bg: isDarkNow ? '#12151c' : '#f8fafc',
         theme: 'modern-blue',
         title: 'Untitled Diagram',
         els: [],
@@ -201,18 +234,119 @@ function bindTopbarControls() {
     });
   }
 
-  // Dark / Light Theme Toggle Button
-  const btnThemeToggle = document.getElementById('btn-theme-toggle');
-  if (btnThemeToggle) {
-    btnThemeToggle.addEventListener('click', () => {
-      const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
-      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', newTheme);
-      localStorage.setItem('diagram_editor_theme', newTheme);
-      updateThemeToggleIcon(newTheme);
-      renderCanvas();
+    // Dark / Light Theme Toggle Button
+    const btnThemeToggle = document.getElementById('btn-theme-toggle');
+    if (btnThemeToggle) {
+      btnThemeToggle.addEventListener('click', () => {
+        const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+        const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', newTheme);
+        localStorage.setItem('diagram_editor_theme', newTheme);
+        updateThemeToggleIcon(newTheme);
+
+        // Smoothly adapt canvas background between light and dark default backgrounds
+        if (newTheme === 'dark') {
+          if (!state.scene.bg || state.scene.bg === '#faf9f7' || state.scene.bg === '#fafbfc' || state.scene.bg === '#ffffff' || state.scene.bg === '#f8fafc' || state.scene.bg === '#f4f3f0') {
+            state.scene.bg = '#12151c';
+          }
+        } else {
+          if (!state.scene.bg || state.scene.bg === '#12151c' || state.scene.bg === '#15171e' || state.scene.bg === '#18181b') {
+            state.scene.bg = '#faf9f7';
+          }
+        }
+
+        renderCanvas();
+        emit('render');
+        emit('panel');
+      });
+    }
+}
+
+/**
+ * Bind Mobile Drawer Navigation for Shapes Palette and Properties Inspector
+ */
+function bindMobileDrawers() {
+  const btnPalToggle = document.getElementById('btn-mobile-palette-toggle');
+  const btnPropsToggle = document.getElementById('btn-mobile-props-toggle');
+  const palette = document.getElementById('sidebar-palette');
+  const properties = document.getElementById('sidebar-properties');
+  const backdrop = document.getElementById('drawer-backdrop');
+
+  function closeDrawers() {
+    if (palette) palette.classList.remove('drawer-open');
+    if (properties) properties.classList.remove('drawer-open');
+    if (backdrop) backdrop.classList.remove('active');
+  }
+
+  function openPalette() {
+    if (properties) properties.classList.remove('drawer-open');
+    if (palette) palette.classList.add('drawer-open');
+    if (backdrop) backdrop.classList.add('active');
+  }
+
+  function openProperties() {
+    if (palette) palette.classList.remove('drawer-open');
+    if (properties) properties.classList.add('drawer-open');
+    if (backdrop) backdrop.classList.add('active');
+  }
+
+  if (btnPalToggle) {
+    btnPalToggle.addEventListener('click', e => {
+      e.stopPropagation();
+      if (window.innerWidth <= 860) {
+        if (palette && palette.classList.contains('drawer-open')) {
+          closeDrawers();
+        } else {
+          openPalette();
+        }
+      } else {
+        const sidebar = document.getElementById('sidebar-palette');
+        if (sidebar) {
+          const isCollapsed = sidebar.classList.contains('collapsed');
+          sidebar.classList.toggle('collapsed', !isCollapsed);
+          localStorage.setItem('diagram_sidebar_collapsed', !isCollapsed ? '1' : '0');
+          setTimeout(() => renderCanvas(), 240);
+        }
+      }
     });
   }
+
+  if (btnPropsToggle) {
+    btnPropsToggle.addEventListener('click', e => {
+      e.stopPropagation();
+      if (window.innerWidth <= 860) {
+        if (properties && properties.classList.contains('drawer-open')) {
+          closeDrawers();
+        } else {
+          openProperties();
+        }
+      } else {
+        const propsSidebar = document.getElementById('sidebar-properties');
+        if (propsSidebar) {
+          const isCollapsed = propsSidebar.classList.contains('collapsed');
+          setPropsCollapsed(!isCollapsed);
+        }
+      }
+    });
+  }
+
+  if (backdrop) {
+    backdrop.addEventListener('click', closeDrawers);
+  }
+
+  // Also close drawer when clicking a palette component card on mobile so canvas is immediately visible
+  if (palette) {
+    palette.addEventListener('click', e => {
+      if (window.innerWidth <= 860 && e.target.closest('.component-card')) {
+        closeDrawers();
+      }
+    });
+  }
+
+  // Close with Escape key
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeDrawers();
+  });
 }
 
 /**

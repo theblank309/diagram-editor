@@ -1251,14 +1251,14 @@
   var on = (event, fn) => {
     if (listeners[event]) listeners[event].push(fn);
   };
-  var emit2 = (event, data) => {
+  var emit = (event, data) => {
     if (listeners[event]) listeners[event].forEach((fn) => fn(data));
   };
   var getElement = (id) => state.scene.els.find((e) => e.id === id);
   var getSelectedElements = () => [...state.selectedIds].map(getElement).filter(Boolean);
   var toastTimeout;
   function showToast(text, duration = 3e3) {
-    emit2("toast", text);
+    emit("toast", text);
     if (typeof document === "undefined") return;
     const toastEl = document.getElementById("status-toast");
     if (toastEl) {
@@ -1281,8 +1281,8 @@
       const prev = JSON.parse(state.history[state.history.length - 1]);
       state.scene = prev;
       state.selectedIds = /* @__PURE__ */ new Set();
-      emit2("render");
-      emit2("panel");
+      emit("render");
+      emit("panel");
       showToast("Undo");
     }
   }
@@ -1292,17 +1292,27 @@
       state.history.push(next);
       state.scene = JSON.parse(next);
       state.selectedIds = /* @__PURE__ */ new Set();
-      emit2("render");
-      emit2("panel");
+      emit("render");
+      emit("panel");
       showToast("Redo");
     }
   }
   function loadScene(newScene) {
+    const isDark = typeof document !== "undefined" && document.documentElement.getAttribute("data-theme") === "dark";
+    let defaultBg = isDark ? "#12151c" : "#faf9f7";
+    let bg = newScene.bg;
+    if (!bg) {
+      bg = defaultBg;
+    } else if (isDark && (bg === "#faf9f7" || bg === "#fafbfc" || bg === "#ffffff" || bg === "#f8fafc" || bg === "#f4f3f0")) {
+      bg = "#12151c";
+    } else if (!isDark && (bg === "#12151c" || bg === "#15171e" || bg === "#18181b")) {
+      bg = "#faf9f7";
+    }
     state.scene = {
       ...newScene,
       theme: newScene.theme || state.scene?.theme || "spectrum-15",
       font: newScene.font || state.scene?.font || "geist",
-      bg: newScene.bg || "#faf9f7"
+      bg
     };
     if (newScene.title) {
       setDiagramTitle(newScene.title);
@@ -1315,7 +1325,7 @@
           typeSelect.value = newScene.diagramType;
         }
       }
-      emit2("palette");
+      emit("palette");
     }
     let maxId = 0;
     state.scene.els.forEach((e) => {
@@ -1330,8 +1340,8 @@
     state.history = [JSON.stringify(state.scene)];
     state.redoStack = [];
     fitToScreen();
-    emit2("render");
-    emit2("panel");
+    emit("render");
+    emit("panel");
   }
   function fitFrameToDiagram(padding = 60) {
     const b = bounds(state.scene.els);
@@ -1353,8 +1363,8 @@
       };
     }
     commit();
-    emit2("render");
-    emit2("panel");
+    emit("render");
+    emit("panel");
   }
   function fitToScreen() {
     if (typeof document === "undefined") return;
@@ -1365,7 +1375,7 @@
     const H = svg.clientHeight || 700;
     if (!b) {
       state.viewport = { x: -W / 2, y: -H / 2, z: 1 };
-      emit2("render");
+      emit("render");
       return;
     }
     const zoomFactor = Math.max(0.2, Math.min(1.4, (W - 280) / b.w, (H - 140) / b.h));
@@ -1374,7 +1384,7 @@
       x: b.x + b.w / 2 - W / zoomFactor / 2,
       y: b.y + b.h / 2 - H / zoomFactor / 2
     };
-    emit2("render");
+    emit("render");
   }
   function zoomCanvas(factor) {
     if (typeof document === "undefined") return;
@@ -1389,7 +1399,7 @@
     state.viewport.z = newZ;
     state.viewport.x = centerX - W / newZ / 2;
     state.viewport.y = centerY - H / newZ / 2;
-    emit2("render");
+    emit("render");
   }
   function setTool(toolName) {
     state.currentTool = toolName;
@@ -1398,7 +1408,7 @@
     if (svg) {
       svg.style.cursor = toolName === "sel" ? "default" : "crosshair";
     }
-    emit2("palette");
+    emit("palette");
   }
   function setCloudProvider(provider) {
     const p = provider === "azure" ? "azure" : "aws";
@@ -1406,8 +1416,8 @@
     if (typeof localStorage !== "undefined") {
       localStorage.setItem("diagram_cloud_provider", p);
     }
-    emit2("palette");
-    emit2("panel");
+    emit("palette");
+    emit("panel");
   }
 
   // js/cloud-icons.js
@@ -2952,12 +2962,12 @@
   CLOUD_ICONS["azure-stream-analytics"] = CLOUD_ICONS["azure-streamanalytics"];
   CLOUD_ICONS["azure-site-recovery"] = CLOUD_ICONS["azure-asr"];
   CLOUD_ICONS["azure-iot-hub"] = CLOUD_ICONS["azure-iothub"];
-  function makeIconPreview(shape, stroke = "#1a1a1a") {
+  function makeIconPreview(shape, stroke = "currentColor") {
     const iconFn = CLOUD_ICONS[shape];
     if (!iconFn) {
-      return `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="${stroke}" stroke-width="1.2"/>`;
+      return `<rect x="6" y="6" width="48" height="26" rx="4" fill="var(--panel-bg)" stroke="${stroke}" stroke-width="1.2"/>`;
     }
-    return `<rect x="6" y="6" width="48" height="26" rx="4" fill="#ffffff" stroke="${stroke}" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2.5" fill="${stroke}" fill-opacity="0.08"/><g transform="translate(10, 10) scale(0.5)">${iconFn(0, 0, stroke, "none")}</g>`;
+    return `<rect x="6" y="6" width="48" height="26" rx="4" fill="var(--panel-bg)" stroke="${stroke}" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2.5" fill="${stroke}" fill-opacity="0.12"/><g transform="translate(10, 10) scale(0.5)">${iconFn(0, 0, stroke, "none")}</g>`;
   }
 
   // js/renderer.js
@@ -2988,7 +2998,11 @@
     const lineStyles = Array.isArray(e.lineStyles) ? e.lineStyles : [];
     const baseFs = e.fs || 12;
     const cx2 = r.x + r.w / 2;
-    const textColor = e.tc || K.ink;
+    const isDark = typeof document !== "undefined" && document.documentElement.getAttribute("data-theme") === "dark";
+    let textColor = e.tc || (isDark ? "#f0f6fc" : K.ink);
+    if (isDark && (textColor === "#1a1a1a" || textColor === "#000000" || textColor === K.ink || textColor === "#0f172a")) {
+      textColor = "#f0f6fc";
+    }
     const defFont = resolveFont(e);
     const lineMetrics = lns.map((text, i) => {
       const s = lineStyles[i] || {};
@@ -3016,6 +3030,7 @@
     const r = G(e);
     const dashAttr = e.dash ? ` stroke-dasharray="${DS[e.dash] || e.dash}"` : "";
     const fnt = resolveFont(e);
+    const isDark = typeof document !== "undefined" && document.documentElement.getAttribute("data-theme") === "dark";
     let content = "";
     if (e.t === "box") {
       const { x, y, w, h } = r;
@@ -3023,15 +3038,28 @@
       const cy = y + h / 2;
       const iy = y + 20;
       const shape = e.shape || "rect";
-      const fill = e.fill || "none";
-      const stroke = e.stroke || K.ink;
+      let fill = e.fill || "none";
+      let stroke = e.stroke || (isDark ? "#384355" : K.ink);
+      if (isDark) {
+        if (fill === "#ffffff" || fill === "#fff" || fill === "white") {
+          fill = "#1c202c";
+        }
+        if (stroke === "#1a1a1a" || stroke === "#000000" || stroke === K.ink || stroke === "#0f172a") {
+          stroke = "#384355";
+        }
+        if (shape === "zone") {
+          fill = "rgba(255, 255, 255, 0.03)";
+          stroke = "rgba(255, 255, 255, 0.2)";
+        }
+      }
       const sw = e.sw || 1.2;
       const commonOpts = `fill="${fill}" stroke="${stroke}" stroke-width="${sw}"${dashAttr}`;
       const iconRenderer = CLOUD_ICONS[shape] || e.icon && CLOUD_ICONS[e.icon];
       if (iconRenderer) {
+        const iconStroke = isDark ? stroke === "#384355" ? "#e2e8f0" : stroke : stroke;
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                 <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4.5" fill="${stroke}" fill-opacity="0.08"/>
-                 ${iconRenderer(x + 8, y + 8, stroke, fill)}` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
+                 <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4.5" fill="${stroke}" fill-opacity="${isDark ? "0.16" : "0.08"}"/>
+                 ${iconRenderer(x + 8, y + 8, iconStroke, fill)}` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
         return `<g data-id="${e.id}">${content}</g>`;
       }
       switch (shape) {
@@ -3169,9 +3197,10 @@
           break;
         case "zone":
           const firstLine = lines(e.text)[0] || "";
+          const zoneTextColor = isDark ? "rgba(240, 246, 252, 0.7)" : e.tc || "rgba(30,41,59,0.5)";
           content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" ${commonOpts} pointer-events="stroke"/>
                    <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="transparent" stroke-width="14" pointer-events="stroke"/>
-                   <text x="${x + 14}" y="${y + 20}" font-family="${fnt.f2}" font-size="9" font-weight="700" letter-spacing="1.2" fill="${e.tc || "rgba(30,41,59,0.5)"}">${esc(firstLine.toUpperCase())}</text>`;
+                   <text x="${x + 14}" y="${y + 20}" font-family="${fnt.f2}" font-size="9" font-weight="700" letter-spacing="1.2" fill="${zoneTextColor}">${esc(firstLine.toUpperCase())}</text>`;
           break;
         case "lambda-box":
           content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
@@ -3631,34 +3660,39 @@
       const headerTitle = lns[0] || "Table";
       const headerHeight = 28;
       const fs = e.fs || 12;
-      const stroke = e.stroke || K.ink;
+      const stroke = isDark && (!e.stroke || e.stroke === "#1a1a1a" || e.stroke === K.ink) ? "#384355" : e.stroke || K.ink;
       const sw = e.sw || 1.2;
+      const tableBodyFill = isDark ? "#161b22" : "#ffffff";
+      const headerFill = e.fill || (isDark ? "rgba(59,130,246,0.18)" : "rgba(37,99,235,0.1)");
+      const tableTextColor = isDark && (!e.tc || e.tc === "#1a1a1a" || e.tc === K.ink) ? "#f0f6fc" : e.tc || K.ink;
       content = `
-      <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="#ffffff"/>
-      <rect x="${x}" y="${y}" width="${w}" height="${headerHeight}" rx="6" fill="${e.fill || "rgba(37,99,235,0.1)"}"/>
-      <rect x="${x}" y="${y + headerHeight - 6}" width="${w}" height="6" fill="${e.fill || "rgba(37,99,235,0.1)"}"/>
+      <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${tableBodyFill}"/>
+      <rect x="${x}" y="${y}" width="${w}" height="${headerHeight}" rx="6" fill="${headerFill}"/>
+      <rect x="${x}" y="${y + headerHeight - 6}" width="${w}" height="6" fill="${headerFill}"/>
       <line x1="${x}" y1="${y + headerHeight}" x2="${x + w}" y2="${y + headerHeight}" stroke="${stroke}" stroke-width="${sw}"/>
-      <text x="${x + 12}" y="${y + 18}" font-family="${fnt.f1}" font-size="${fs}" font-weight="700" fill="${e.tc || K.ink}">${esc(headerTitle)}</text>
+      <text x="${x + 12}" y="${y + 18}" font-family="${fnt.f1}" font-size="${fs}" font-weight="700" fill="${tableTextColor}">${esc(headerTitle)}</text>
     `;
       let curY = y + headerHeight;
       lns.slice(1).forEach((row) => {
         const trimmed = row.trim();
         if (trimmed === "---") {
-          content += `<line x1="${x}" y1="${curY + 4}" x2="${x + w}" y2="${curY + 4}" stroke="${stroke}" stroke-width="0.8" stroke-dasharray="2 2"/>`;
+          const dividerStroke = isDark ? "rgba(255, 255, 255, 0.15)" : stroke;
+          content += `<line x1="${x}" y1="${curY + 4}" x2="${x + w}" y2="${curY + 4}" stroke="${dividerStroke}" stroke-width="0.8" stroke-dasharray="2 2"/>`;
           curY += 8;
         } else {
           const parts = row.split("|").map((p) => p.trim());
           const col1 = parts[0] || "";
           const col2 = parts[1] || "";
           const col3 = parts[2] || "";
-          content += `<text x="${x + 12}" y="${curY + 15}" font-family="${fnt.f2}" font-size="${fs * 0.8}" font-weight="500" fill="${e.tc || K.ink}">${esc(col1)}</text>`;
+          content += `<text x="${x + 12}" y="${curY + 15}" font-family="${fnt.f2}" font-size="${fs * 0.8}" font-weight="500" fill="${tableTextColor}">${esc(col1)}</text>`;
           if (col2) {
-            content += `<text x="${x + w * 0.52}" y="${curY + 15}" font-family="${fnt.f2}" font-size="${fs * 0.74}" fill="${K.mu}">${esc(col2)}</text>`;
+            const col2Color = isDark ? "#94a3b8" : K.mu;
+            content += `<text x="${x + w * 0.52}" y="${curY + 15}" font-family="${fnt.f2}" font-size="${fs * 0.74}" fill="${col2Color}">${esc(col2)}</text>`;
           }
           if (col3) {
             const isPK = col3.includes("PK");
             const isFK = col3.includes("FK");
-            const badgeColor = isPK ? "#f59e0b" : isFK ? "#2563eb" : K.mu;
+            const badgeColor = isPK ? "#f59e0b" : isFK ? isDark ? "#60a5fa" : "#2563eb" : isDark ? "#94a3b8" : K.mu;
             content += `<text x="${x + w - 12}" y="${curY + 15}" text-anchor="end" font-family="${fnt.f2}" font-size="${fs * 0.72}" font-weight="700" fill="${badgeColor}">${esc(col3)}</text>`;
           }
           curY += 22;
@@ -3669,12 +3703,15 @@
       const { x, y, w, h } = r;
       const cx2 = x + w / 2;
       const headerHeight = 36;
-      const stroke = e.stroke || K.ink;
+      const stroke = isDark && (!e.stroke || e.stroke === "#1a1a1a" || e.stroke === K.ink) ? "#384355" : e.stroke || K.ink;
+      const lifeFill = isDark && (!e.fill || e.fill === "#ffffff") ? "#1c202c" : e.fill || "#ffffff";
+      const lifeTextColor = isDark && (!e.tc || e.tc === "#1a1a1a" || e.tc === K.ink) ? "#f0f6fc" : e.tc || K.ink;
+      const lineStroke = isDark ? "rgba(255, 255, 255, 0.25)" : K.mu;
       content = `
-      <line x1="${cx2}" y1="${y + headerHeight}" x2="${cx2}" y2="${y + h}" stroke="${K.mu}" stroke-width="1.2" stroke-dasharray="4 3"/>
+      <line x1="${cx2}" y1="${y + headerHeight}" x2="${cx2}" y2="${y + h}" stroke="${lineStroke}" stroke-width="1.2" stroke-dasharray="4 3"/>
       <rect x="${cx2 - 10}" y="${y + headerHeight}" width="20" height="${h - headerHeight}" fill="transparent"/>
-      <rect x="${x}" y="${y}" width="${w}" height="${headerHeight}" rx="6" fill="${e.fill || "#ffffff"}" stroke="${stroke}" stroke-width="${e.sw || 1.2}"${dashAttr}/>
-      <text x="${cx2}" y="${y + 22}" text-anchor="middle" font-family="${fnt.f1}" font-size="${e.fs || 12}" font-weight="600" fill="${e.tc || K.ink}">${esc(lines(e.text)[0] || "Actor")}</text>
+      <rect x="${x}" y="${y}" width="${w}" height="${headerHeight}" rx="6" fill="${lifeFill}" stroke="${stroke}" stroke-width="${e.sw || 1.2}"${dashAttr}/>
+      <text x="${cx2}" y="${y + 22}" text-anchor="middle" font-family="${fnt.f1}" font-size="${e.fs || 12}" font-weight="600" fill="${lifeTextColor}">${esc(lines(e.text)[0] || "Actor")}</text>
     `;
     } else if (e.t === "text") {
       const lns = lines(e.text);
@@ -3683,7 +3720,7 @@
       const weight = e.bold ? "700" : e.weight || (e.role && e.role.startsWith("heading") ? "700" : "400");
       const fontStyle = e.italic ? "italic" : e.style || "normal";
       const textDecoration = e.underline ? "underline" : "none";
-      const fill = e.tc || K.ink;
+      const fill = isDark && (e.tc === "#1a1a1a" || e.tc === "#000000" || !e.tc || e.tc === K.ink) ? "#f0f6fc" : e.tc || K.ink;
       content = `
       <rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="transparent"/>
       <text x="${e.x}" y="${e.y}" text-anchor="${e.anchor || "start"}" font-family="${fontFam}" font-size="${fs}" font-weight="${weight}" font-style="${fontStyle}" text-decoration="${textDecoration}" fill="${fill}">
@@ -3691,13 +3728,16 @@
       </text>
     `;
     } else if (e.t === "legend") {
-      content = `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="6" fill="${canvasBg}" stroke="rgba(100,116,139,0.2)" stroke-width="1"/>`;
+      const legendBg = isDark ? "#161b22" : canvasBg;
+      const legendBorder = isDark ? "rgba(255,255,255,0.15)" : "rgba(100,116,139,0.2)";
+      const legendText = isDark ? "#cbd5e1" : K.mu;
+      content = `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="6" fill="${legendBg}" stroke="${legendBorder}" stroke-width="1"/>`;
       if (e.orient === "vertical") {
         let curY = e.y;
         (e.items || []).forEach(([color, label]) => {
           content += `
           <rect x="${e.x + 2}" y="${curY - 6}" width="12" height="12" rx="3" fill="${color}"/>
-          <text x="${e.x + 20}" y="${curY + 4}" font-family="${fnt.f2}" font-size="10" font-weight="500" fill="${K.mu}">${esc(label)}</text>
+          <text x="${e.x + 20}" y="${curY + 4}" font-family="${fnt.f2}" font-size="10" font-weight="500" fill="${legendText}">${esc(label)}</text>
         `;
           curY += 22;
         });
@@ -3706,14 +3746,17 @@
         (e.items || []).forEach(([color, label]) => {
           content += `
           <rect x="${curX}" y="${e.y - 6}" width="12" height="12" rx="3" fill="${color}"/>
-          <text x="${curX + 18}" y="${e.y + 4}" font-family="${fnt.f2}" font-size="10" font-weight="500" fill="${K.mu}">${esc(label)}</text>
+          <text x="${curX + 18}" y="${e.y + 4}" font-family="${fnt.f2}" font-size="10" font-weight="500" fill="${legendText}">${esc(label)}</text>
         `;
           curX += 18 + label.length * 5.6 + 22;
         });
       }
     } else if (e.t === "line") {
       const R = route(e, getEl);
-      const color = e.stroke || K.mu;
+      let color = e.stroke || (isDark ? "#94a3b8" : K.mu);
+      if (isDark && (color === "#1a1a1a" || color === "#000000" || color === K.ink || color === K.mu || !e.stroke)) {
+        color = "#94a3b8";
+      }
       const sw = e.sw || 1.2;
       const pathD = R.d || "M" + R.pts.map((q) => q.map((v) => +v.toFixed(1)).join(",")).join("L");
       const mStart = getMarkerId(e.h1, color, canvasBg);
@@ -3737,7 +3780,10 @@
           const labelLy = lbl.ly != null ? lbl.ly : idx === 0 && e.ly != null ? e.ly : 0;
           const lx = pt[0] + labelLx;
           const ly = pt[1] + 3 + labelLy;
-          const lblColor = typeof lbl === "object" && lbl.color ? lbl.color : e.labelColor || color;
+          let lblColor = typeof lbl === "object" && lbl.color ? lbl.color : e.labelColor || color;
+          if (isDark && (lblColor === "#1a1a1a" || lblColor === "#000000" || lblColor === K.ink)) {
+            lblColor = "#f0f6fc";
+          }
           content += `
           <text x="${lx}" y="${ly}" text-anchor="middle" font-family="${labelFont}" font-size="${fs}" font-weight="600" fill="${lblColor}" stroke="${canvasBg}" stroke-width="${Math.max(4, fs * 0.45)}" paint-order="stroke">
             ${esc(txt)}
@@ -3954,11 +4000,13 @@
     const V = state.viewport;
     svg.setAttribute("viewBox", `${V.x} ${V.y} ${W / V.z} ${H / V.z}`);
     markerDefs.clear();
+    const isDark = typeof document !== "undefined" && document.documentElement.getAttribute("data-theme") === "dark";
+    const effectiveBg = isDark && (!state.scene.bg || state.scene.bg === "#faf9f7" || state.scene.bg === "#fafbfc" || state.scene.bg === "#ffffff" || state.scene.bg === "#f8fafc" || state.scene.bg === "#f4f3f0") ? "#12151c" : state.scene.bg || (isDark ? "#12151c" : "#faf9f7");
     const getEl = (id) => getElement(id);
-    const elementsSvg = state.scene.els.map((el) => drawElement(el, state.scene.bg, getEl)).join("");
+    const elementsSvg = state.scene.els.map((el) => drawElement(el, effectiveBg, getEl)).join("");
     ge.innerHTML = elementsSvg;
     const defsContent = [...markerDefs.values()].join("");
-    const dotColor = document.documentElement.getAttribute("data-theme") === "dark" ? "rgba(255, 255, 255, 0.12)" : "rgba(30, 41, 59, 0.15)";
+    const dotColor = isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(30, 41, 59, 0.12)";
     gd.innerHTML = `
     <defs>
       <pattern id="grid-dots" width="24" height="24" patternUnits="userSpaceOnUse">
@@ -3966,7 +4014,7 @@
       </pattern>
       ${defsContent}
     </defs>
-    <rect x="${V.x}" y="${V.y}" width="${W / V.z}" height="${H / V.z}" fill="${state.scene.bg}"/>
+    <rect x="${V.x}" y="${V.y}" width="${W / V.z}" height="${H / V.z}" fill="${effectiveBg}"/>
     <rect x="${V.x}" y="${V.y}" width="${W / V.z}" height="${H / V.z}" fill="url(#grid-dots)"/>
   `;
     const overlayState = {
@@ -4021,7 +4069,7 @@
       state.inlineEditor = null;
       commit();
       renderCanvas();
-      emit2("panel");
+      emit("panel");
     };
     ta.onblur = finish;
     ta.onkeydown = (k) => {
@@ -4064,7 +4112,7 @@
     state.selectedIds = new Set(duplicates.map((d) => d.id));
     commit();
     renderCanvas();
-    emit2("panel");
+    emit("panel");
     showToast(`Duplicated ${duplicates.length} item(s)`);
   }
   function connectElements(id1, id2, options = {}) {
@@ -4099,7 +4147,7 @@
     state.selectedIds = /* @__PURE__ */ new Set([line.id]);
     commit();
     renderCanvas();
-    emit2("panel");
+    emit("panel");
     showToast(`Connected ${aPort} \u2192 ${bPort}`);
     return line;
   }
@@ -4116,7 +4164,7 @@
     state.selectedIds = /* @__PURE__ */ new Set();
     commit();
     renderCanvas();
-    emit2("panel");
+    emit("panel");
     showToast("Deleted");
   }
   function changeZOrder(action = true) {
@@ -4176,7 +4224,7 @@
       showToast(isFront ? "Brought to front" : isBack ? "Sent to back" : isForward ? "Brought forward" : "Sent backward");
       commit();
       renderCanvas();
-      emit2("panel");
+      emit("panel");
     }
   }
   function initCanvasEvents() {
@@ -4290,7 +4338,7 @@
           state.selectedIds = /* @__PURE__ */ new Set([el.id]);
           state.interaction = null;
           renderCanvas();
-          emit2("panel");
+          emit("panel");
           setTimeout(() => openInlineEditor(el), 30);
           return;
         }
@@ -4318,7 +4366,7 @@
           state.interaction = { k: "vt", el, i: bestIdx + 1, moved: true };
           commit();
           renderCanvas();
-          emit2("panel");
+          emit("panel");
           showToast("Waypoint added at cursor. Drag to position.");
           return;
         }
@@ -4346,7 +4394,7 @@
         };
       }
       renderCanvas();
-      emit2("panel");
+      emit("panel");
     });
     svg.addEventListener("pointermove", (e) => {
       const p = worldPoint(e, svg, state.viewport);
@@ -4601,7 +4649,7 @@
         svg.style.cursor = "grab";
       }
       renderCanvas();
-      emit2("panel");
+      emit("panel");
     };
     svg.addEventListener("pointerup", handlePointerEnd);
     svg.addEventListener("pointercancel", handlePointerEnd);
@@ -4652,13 +4700,13 @@
           state.selectedIds = /* @__PURE__ */ new Set([el.id]);
           commit();
           renderCanvas();
-          emit2("panel");
+          emit("panel");
           setTimeout(() => openInlineEditor(el), 40);
         }
         return;
       }
       if (!componentId) return;
-      emit2("drop-component", { id: componentId, x: sn(p[0]), y: sn(p[1]) });
+      emit("drop-component", { id: componentId, x: sn(p[0]), y: sn(p[1]) });
     });
     window.addEventListener("resize", () => {
       renderCanvas();
@@ -4702,7 +4750,7 @@
     setTool("sel");
     commit();
     renderCanvas();
-    emit2("panel");
+    emit("panel");
     showToast("Label added to line. Drag to reposition.");
     setTimeout(() => openInlineEditor(line), 40);
   }
@@ -4732,7 +4780,7 @@
       setTool("sel");
       commit();
       renderCanvas();
-      emit2("panel");
+      emit("panel");
       setTimeout(() => openInlineEditor(el), 40);
       return;
     }
@@ -4828,7 +4876,7 @@
           state.lastClick = null;
           commit();
           renderCanvas();
-          emit2("panel");
+          emit("panel");
           showToast("Waypoint removed");
           return;
         }
@@ -4851,7 +4899,7 @@
       state.interaction = { k: "vt", el, i: idx + 1, moved: true };
       commit();
       renderCanvas();
-      emit2("panel");
+      emit("panel");
       showToast("Waypoint added. Drag to adjust position.");
       return;
     }
@@ -4877,7 +4925,7 @@
       el.label = el.labels[0].text;
       commit();
       renderCanvas();
-      emit2("panel");
+      emit("panel");
       state.interaction = {
         k: "label",
         el,
@@ -7322,7 +7370,7 @@
       typeSelect.value = typeId;
     }
     renderPaletteItems();
-    emit2("panel");
+    emit("panel");
     showToast(`Switched to ${DIAGRAM_TYPES[typeId].name}`);
   }
   function renderCommonTools() {
@@ -7467,7 +7515,7 @@
     setTool("sel");
     commit();
     renderCanvas();
-    emit2("panel");
+    emit("panel");
     showToast(`Added ${comp.name}`);
   }
 
@@ -7510,7 +7558,7 @@
     commit();
     renderCanvas();
     renderPropertiesPanel();
-    emit2("theme-change", theme);
+    emit("theme-change", theme);
   }
   function alignSelected(direction) {
     const selected = getSelectedElements();
@@ -9811,6 +9859,11 @@
 
   // js/app.js
   function initApp() {
+    const savedTheme = localStorage.getItem("diagram_editor_theme") || "light";
+    document.documentElement.setAttribute("data-theme", savedTheme);
+    updateThemeToggleIcon(savedTheme);
+    const isDark = savedTheme === "dark";
+    const initialBg = isDark ? "#12151c" : "#faf9f7";
     initCanvasEvents();
     on("render", renderCanvas);
     initPalette();
@@ -9820,19 +9873,41 @@
     bindFloatingControls();
     bindCollapsibleSidebar();
     bindCollapsibleProperties();
+    bindMobileDrawers();
     bindModeToggle();
     loadScene({
-      bg: "#faf9f7",
-      theme: "red-focus",
+      bg: initialBg,
+      theme: isDark ? "slate-dark" : "red-focus",
       els: TEMPLATES.Architecture()
     });
-    const savedTheme = localStorage.getItem("diagram_editor_theme") || "light";
-    document.documentElement.setAttribute("data-theme", savedTheme);
-    updateThemeToggleIcon(savedTheme);
+    renderCanvas();
+    emit("panel");
     window.__diagramStudioLoaded = true;
   }
   function bindTopbarControls() {
+    const appBrand = document.querySelector(".app-brand");
+    if (appBrand) {
+      appBrand.addEventListener("click", () => {
+        fitToScreen();
+        showToast("Diagram fit to view");
+      });
+      appBrand.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          fitToScreen();
+        }
+      });
+    }
+    const titleContainer = document.querySelector(".diagram-title-container");
     const titleInput = document.getElementById("diagram-title-input");
+    if (titleContainer && titleInput) {
+      titleContainer.addEventListener("click", (e) => {
+        if (e.target !== titleInput) {
+          titleInput.focus();
+          titleInput.select();
+        }
+      });
+    }
     if (titleInput) {
       titleInput.addEventListener("input", (e) => {
         state.diagramTitle = e.target.value || "Untitled Diagram";
@@ -9852,8 +9927,9 @@
     const btnNew = document.getElementById("btn-new-diagram");
     if (btnNew) {
       btnNew.addEventListener("click", () => {
+        const isDarkNow = document.documentElement.getAttribute("data-theme") === "dark";
         loadScene({
-          bg: "#f8fafc",
+          bg: isDarkNow ? "#12151c" : "#f8fafc",
           theme: "modern-blue",
           title: "Untitled Diagram",
           els: [],
@@ -9939,9 +10015,93 @@
         document.documentElement.setAttribute("data-theme", newTheme);
         localStorage.setItem("diagram_editor_theme", newTheme);
         updateThemeToggleIcon(newTheme);
+        if (newTheme === "dark") {
+          if (!state.scene.bg || state.scene.bg === "#faf9f7" || state.scene.bg === "#fafbfc" || state.scene.bg === "#ffffff" || state.scene.bg === "#f8fafc" || state.scene.bg === "#f4f3f0") {
+            state.scene.bg = "#12151c";
+          }
+        } else {
+          if (!state.scene.bg || state.scene.bg === "#12151c" || state.scene.bg === "#15171e" || state.scene.bg === "#18181b") {
+            state.scene.bg = "#faf9f7";
+          }
+        }
         renderCanvas();
+        emit("render");
+        emit("panel");
       });
     }
+  }
+  function bindMobileDrawers() {
+    const btnPalToggle = document.getElementById("btn-mobile-palette-toggle");
+    const btnPropsToggle = document.getElementById("btn-mobile-props-toggle");
+    const palette = document.getElementById("sidebar-palette");
+    const properties = document.getElementById("sidebar-properties");
+    const backdrop = document.getElementById("drawer-backdrop");
+    function closeDrawers() {
+      if (palette) palette.classList.remove("drawer-open");
+      if (properties) properties.classList.remove("drawer-open");
+      if (backdrop) backdrop.classList.remove("active");
+    }
+    function openPalette() {
+      if (properties) properties.classList.remove("drawer-open");
+      if (palette) palette.classList.add("drawer-open");
+      if (backdrop) backdrop.classList.add("active");
+    }
+    function openProperties() {
+      if (palette) palette.classList.remove("drawer-open");
+      if (properties) properties.classList.add("drawer-open");
+      if (backdrop) backdrop.classList.add("active");
+    }
+    if (btnPalToggle) {
+      btnPalToggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (window.innerWidth <= 860) {
+          if (palette && palette.classList.contains("drawer-open")) {
+            closeDrawers();
+          } else {
+            openPalette();
+          }
+        } else {
+          const sidebar = document.getElementById("sidebar-palette");
+          if (sidebar) {
+            const isCollapsed = sidebar.classList.contains("collapsed");
+            sidebar.classList.toggle("collapsed", !isCollapsed);
+            localStorage.setItem("diagram_sidebar_collapsed", !isCollapsed ? "1" : "0");
+            setTimeout(() => renderCanvas(), 240);
+          }
+        }
+      });
+    }
+    if (btnPropsToggle) {
+      btnPropsToggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (window.innerWidth <= 860) {
+          if (properties && properties.classList.contains("drawer-open")) {
+            closeDrawers();
+          } else {
+            openProperties();
+          }
+        } else {
+          const propsSidebar = document.getElementById("sidebar-properties");
+          if (propsSidebar) {
+            const isCollapsed = propsSidebar.classList.contains("collapsed");
+            setPropsCollapsed(!isCollapsed);
+          }
+        }
+      });
+    }
+    if (backdrop) {
+      backdrop.addEventListener("click", closeDrawers);
+    }
+    if (palette) {
+      palette.addEventListener("click", (e) => {
+        if (window.innerWidth <= 860 && e.target.closest(".component-card")) {
+          closeDrawers();
+        }
+      });
+    }
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeDrawers();
+    });
   }
   function bindCollapsibleSidebar() {
     const sidebar = document.getElementById("sidebar-palette");

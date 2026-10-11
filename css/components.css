@@ -22,6 +22,16 @@
   white-space: nowrap;
 }
 
+.btn.mobile-only-btn {
+  display: none !important;
+}
+
+@media (max-width: 860px) {
+  .btn.mobile-only-btn {
+    display: inline-flex !important;
+  }
+}
+
 .btn:hover {
   background: var(--bg-app);
   border-color: var(--panel-border);
@@ -791,4 +801,114 @@
 .prop-range-compact {
   max-width: 90px;
   flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Dark Mode Component Enhancements
+   ========================================================================== */
+[data-theme="dark"] .component-card {
+  background: var(--panel-bg-elevated);
+  border-color: var(--panel-border);
+}
+
+[data-theme="dark"] .component-card:hover {
+  background: var(--accent-light);
+  border-color: var(--accent-primary);
+}
+
+[data-theme="dark"] .component-preview-svg svg rect[fill="#ffffff"],
+[data-theme="dark"] .component-preview-svg svg rect[fill="#fff"],
+[data-theme="dark"] .component-preview-svg svg polygon[fill="#ffffff"] {
+  fill: #161b22 !important;
+}
+
+[data-theme="dark"] .component-preview-svg svg * {
+  stroke: var(--text-primary) !important;
+}
+
+[data-theme="dark"] .component-preview-svg svg text {
+  fill: var(--text-primary) !important;
+  stroke: none !important;
+}
+
+[data-theme="dark"] .component-label {
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .tool-chip-btn {
+  background: var(--panel-bg-elevated);
+  border-color: var(--panel-border);
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .tool-chip-btn:hover {
+  background: var(--accent-light);
+  color: var(--accent-primary);
+}
+
+[data-theme="dark"] .tool-chip-btn.active {
+  background: var(--accent-primary);
+  color: #ffffff;
+  border-color: var(--accent-primary);
+}
+
+[data-theme="dark"] .prop-input,
+[data-theme="dark"] .prop-select {
+  background: var(--bg-app);
+  color: var(--text-primary);
+  border-color: var(--panel-border);
+}
+
+[data-theme="dark"] .prop-input:focus,
+[data-theme="dark"] .prop-select:focus {
+  background: var(--panel-bg);
+  border-color: var(--accent-primary);
+}
+
+[data-theme="dark"] .segmented-control {
+  background: var(--bg-app);
+  border-color: var(--panel-border);
+}
+
+[data-theme="dark"] .segmented-btn {
+  color: var(--text-secondary);
+}
+
+[data-theme="dark"] .segmented-btn.active {
+  background: var(--panel-bg-elevated);
+  color: var(--accent-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="dark"] .prop-card {
+  background: var(--panel-bg);
+  border-color: var(--panel-border-subtle);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="dark"] .format-btn {
+  background: var(--bg-app);
+  border-color: var(--panel-border);
+  color: var(--text-secondary);
+}
+
+[data-theme="dark"] .format-btn:hover {
+  background: var(--panel-bg-elevated);
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .format-btn.active {
+  background: var(--accent-light);
+  color: var(--accent-primary);
+  border-color: var(--accent-primary);
+}
+
+[data-theme="dark"] .theme-card {
+  background: var(--bg-app);
+  border-color: var(--panel-border);
+}
+
+[data-theme="dark"] .theme-card:hover {
+  background: var(--panel-bg);
+  border-color: var(--accent-primary);
 }

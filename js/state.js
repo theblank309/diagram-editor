@@ -168,11 +168,22 @@ export function redo() {
  * Load an entire scene and reset history
  */
 export function loadScene(newScene) {
+  const isDark = typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark';
+  let defaultBg = isDark ? '#12151c' : '#faf9f7';
+  let bg = newScene.bg;
+  if (!bg) {
+    bg = defaultBg;
+  } else if (isDark && (bg === '#faf9f7' || bg === '#fafbfc' || bg === '#ffffff' || bg === '#f8fafc' || bg === '#f4f3f0')) {
+    bg = '#12151c';
+  } else if (!isDark && (bg === '#12151c' || bg === '#15171e' || bg === '#18181b')) {
+    bg = '#faf9f7';
+  }
+
   state.scene = {
     ...newScene,
     theme: newScene.theme || state.scene?.theme || 'spectrum-15',
     font: newScene.font || state.scene?.font || 'geist',
-    bg: newScene.bg || '#faf9f7'
+    bg: bg
   };
 
   if (newScene.title) {

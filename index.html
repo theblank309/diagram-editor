@@ -16,6 +16,18 @@
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/properties.css">
+
+  <!-- Immediate Theme Restore to avoid flicker and canvas background lag -->
+  <script>
+    (function() {
+      try {
+        var saved = localStorage.getItem('diagram_editor_theme');
+        if (saved === 'dark' || saved === 'light') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <div id="app-container">
@@ -24,7 +36,7 @@
     <header id="topbar">
       <div class="topbar-left">
         <!-- App Brand -->
-        <div class="app-brand">
+        <div class="app-brand" title="Diagram Studio — Fit diagram to screen" role="button" tabindex="0">
           <div class="brand-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
@@ -36,6 +48,16 @@
           </div>
           <span>Diagram Studio</span>
         </div>
+
+        <!-- Mobile Drawer Toggle for Palette (Shapes) -->
+        <button id="btn-mobile-palette-toggle" class="btn btn-icon btn-ghost mobile-only-btn" title="Open Shapes Palette" aria-label="Open Shapes Palette">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+          </svg>
+        </button>
 
         <div class="topbar-divider"></div>
 
@@ -157,6 +179,21 @@
 
         <div class="topbar-divider"></div>
 
+        <!-- Mobile Drawer Toggle for Inspector -->
+        <button id="btn-mobile-props-toggle" class="btn btn-icon btn-ghost mobile-only-btn" title="Open Inspector" aria-label="Open Inspector">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="4" y1="21" x2="4" y2="14"></line>
+            <line x1="4" y1="10" x2="4" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12" y2="3"></line>
+            <line x1="20" y1="21" x2="20" y2="16"></line>
+            <line x1="20" y1="12" x2="20" y2="3"></line>
+            <line x1="1" y1="14" x2="7" y2="14"></line>
+            <line x1="9" y1="8" x2="15" y2="8"></line>
+            <line x1="17" y1="16" x2="23" y2="16"></line>
+          </svg>
+        </button>
+
         <!-- Dark/Light Theme Toggle -->
         <button id="btn-theme-toggle" class="btn btn-icon btn-ghost" title="Toggle theme">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -258,6 +295,9 @@
 
       <!-- Right Sidebar: Properties Inspector -->
       <aside id="sidebar-properties" aria-label="Properties Inspector"></aside>
+
+      <!-- Mobile Drawer Backdrop Overlay -->
+      <div id="drawer-backdrop" class="drawer-backdrop"></div>
     </main>
 
   </div>

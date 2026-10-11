@@ -47,16 +47,21 @@ export function renderCanvas() {
   // Clear markers cache for this frame
   markerDefs.clear();
 
-  // Render elements layer
+  // Render elements layer with dark mode aware effective background
+  const isDark = typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark';
+  const effectiveBg = (isDark && (!state.scene.bg || state.scene.bg === '#faf9f7' || state.scene.bg === '#fafbfc' || state.scene.bg === '#ffffff' || state.scene.bg === '#f8fafc' || state.scene.bg === '#f4f3f0'))
+    ? '#12151c'
+    : (state.scene.bg || (isDark ? '#12151c' : '#faf9f7'));
+
   const getEl = id => getElement(id);
-  const elementsSvg = state.scene.els.map(el => drawElement(el, state.scene.bg, getEl)).join('');
+  const elementsSvg = state.scene.els.map(el => drawElement(el, effectiveBg, getEl)).join('');
   ge.innerHTML = elementsSvg;
 
   // Render defs, canvas background, and dot grid
   const defsContent = [...markerDefs.values()].join('');
-  const dotColor = document.documentElement.getAttribute('data-theme') === 'dark'
-    ? 'rgba(255, 255, 255, 0.12)'
-    : 'rgba(30, 41, 59, 0.15)';
+  const dotColor = isDark
+    ? 'rgba(255, 255, 255, 0.08)'
+    : 'rgba(30, 41, 59, 0.12)';
 
   gd.innerHTML = `
     <defs>
@@ -65,7 +70,7 @@ export function renderCanvas() {
       </pattern>
       ${defsContent}
     </defs>
-    <rect x="${V.x}" y="${V.y}" width="${W / V.z}" height="${H / V.z}" fill="${state.scene.bg}"/>
+    <rect x="${V.x}" y="${V.y}" width="${W / V.z}" height="${H / V.z}" fill="${effectiveBg}"/>
     <rect x="${V.x}" y="${V.y}" width="${W / V.z}" height="${H / V.z}" fill="url(#grid-dots)"/>
   `;
 

@@ -50,7 +50,11 @@ function renderBoxText(e, r) {
   const lineStyles = Array.isArray(e.lineStyles) ? e.lineStyles : [];
   const baseFs = e.fs || 12;
   const cx = r.x + r.w / 2;
-  const textColor = e.tc || K.ink;
+  const isDark = typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark';
+  let textColor = e.tc || (isDark ? '#f0f6fc' : K.ink);
+  if (isDark && (textColor === '#1a1a1a' || textColor === '#000000' || textColor === K.ink || textColor === '#0f172a')) {
+    textColor = '#f0f6fc';
+  }
   const defFont = resolveFont(e);
 
   // Compute font size & family for each line
@@ -87,6 +91,7 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
   const r = G(e);
   const dashAttr = e.dash ? ` stroke-dasharray="${DS[e.dash] || e.dash}"` : '';
   const fnt = resolveFont(e);
+  const isDark = typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark';
   let content = '';
 
   if (e.t === 'box') {
@@ -95,16 +100,32 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
     const cy = y + h / 2;
     const iy = y + 20;
     const shape = e.shape || 'rect';
-    const fill = e.fill || 'none';
-    const stroke = e.stroke || K.ink;
+
+    let fill = e.fill || 'none';
+    let stroke = e.stroke || (isDark ? '#384355' : K.ink);
+
+    if (isDark) {
+      if (fill === '#ffffff' || fill === '#fff' || fill === 'white') {
+        fill = '#1c202c';
+      }
+      if (stroke === '#1a1a1a' || stroke === '#000000' || stroke === K.ink || stroke === '#0f172a') {
+        stroke = '#384355';
+      }
+      if (shape === 'zone') {
+        fill = 'rgba(255, 255, 255, 0.03)';
+        stroke = 'rgba(255, 255, 255, 0.2)';
+      }
+    }
+
     const sw = e.sw || 1.2;
     const commonOpts = `fill="${fill}" stroke="${stroke}" stroke-width="${sw}"${dashAttr}`;
 
     const iconRenderer = CLOUD_ICONS[shape] || (e.icon && CLOUD_ICONS[e.icon]);
     if (iconRenderer) {
+      const iconStroke = isDark ? (stroke === '#384355' ? '#e2e8f0' : stroke) : stroke;
       content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${commonOpts}/>
-                 <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4.5" fill="${stroke}" fill-opacity="0.08"/>
-                 ${iconRenderer(x + 8, y + 8, stroke, fill)}` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
+                 <rect x="${x + 8}" y="${y + 8}" width="24" height="24" rx="4.5" fill="${stroke}" fill-opacity="${isDark ? '0.16' : '0.08'}"/>
+                 ${iconRenderer(x + 8, y + 8, iconStroke, fill)}` + renderBoxText(e, { ...r, x: r.x + 14, w: r.w - 14 });
       return `<g data-id="${e.id}">${content}</g>`;
     }
 
@@ -275,9 +296,10 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
 
       case 'zone':
         const firstLine = lines(e.text)[0] || '';
+        const zoneTextColor = isDark ? 'rgba(240, 246, 252, 0.7)' : (e.tc || 'rgba(30,41,59,0.5)');
         content = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" ${commonOpts} pointer-events="stroke"/>
                    <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="transparent" stroke-width="14" pointer-events="stroke"/>
-                   <text x="${x + 14}" y="${y + 20}" font-family="${fnt.f2}" font-size="9" font-weight="700" letter-spacing="1.2" fill="${e.tc || 'rgba(30,41,59,0.5)'}">${esc(firstLine.toUpperCase())}</text>`;
+                   <text x="${x + 14}" y="${y + 20}" font-family="${fnt.f2}" font-size="9" font-weight="700" letter-spacing="1.2" fill="${zoneTextColor}">${esc(firstLine.toUpperCase())}</text>`;
         break;
 
       case 'lambda-box':
@@ -806,22 +828,26 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
     const headerTitle = lns[0] || 'Table';
     const headerHeight = 28;
     const fs = e.fs || 12;
-    const stroke = e.stroke || K.ink;
+    const stroke = isDark && (!e.stroke || e.stroke === '#1a1a1a' || e.stroke === K.ink) ? '#384355' : (e.stroke || K.ink);
     const sw = e.sw || 1.2;
+    const tableBodyFill = isDark ? '#161b22' : '#ffffff';
+    const headerFill = e.fill || (isDark ? 'rgba(59,130,246,0.18)' : 'rgba(37,99,235,0.1)');
+    const tableTextColor = isDark && (!e.tc || e.tc === '#1a1a1a' || e.tc === K.ink) ? '#f0f6fc' : (e.tc || K.ink);
 
     content = `
-      <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="#ffffff"/>
-      <rect x="${x}" y="${y}" width="${w}" height="${headerHeight}" rx="6" fill="${e.fill || 'rgba(37,99,235,0.1)'}"/>
-      <rect x="${x}" y="${y + headerHeight - 6}" width="${w}" height="6" fill="${e.fill || 'rgba(37,99,235,0.1)'}"/>
+      <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${tableBodyFill}"/>
+      <rect x="${x}" y="${y}" width="${w}" height="${headerHeight}" rx="6" fill="${headerFill}"/>
+      <rect x="${x}" y="${y + headerHeight - 6}" width="${w}" height="6" fill="${headerFill}"/>
       <line x1="${x}" y1="${y + headerHeight}" x2="${x + w}" y2="${y + headerHeight}" stroke="${stroke}" stroke-width="${sw}"/>
-      <text x="${x + 12}" y="${y + 18}" font-family="${fnt.f1}" font-size="${fs}" font-weight="700" fill="${e.tc || K.ink}">${esc(headerTitle)}</text>
+      <text x="${x + 12}" y="${y + 18}" font-family="${fnt.f1}" font-size="${fs}" font-weight="700" fill="${tableTextColor}">${esc(headerTitle)}</text>
     `;
 
     let curY = y + headerHeight;
     lns.slice(1).forEach(row => {
       const trimmed = row.trim();
       if (trimmed === '---') {
-        content += `<line x1="${x}" y1="${curY + 4}" x2="${x + w}" y2="${curY + 4}" stroke="${stroke}" stroke-width="0.8" stroke-dasharray="2 2"/>`;
+        const dividerStroke = isDark ? 'rgba(255, 255, 255, 0.15)' : stroke;
+        content += `<line x1="${x}" y1="${curY + 4}" x2="${x + w}" y2="${curY + 4}" stroke="${dividerStroke}" stroke-width="0.8" stroke-dasharray="2 2"/>`;
         curY += 8;
       } else {
         const parts = row.split('|').map(p => p.trim());
@@ -829,14 +855,15 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
         const col2 = parts[1] || '';
         const col3 = parts[2] || '';
 
-        content += `<text x="${x + 12}" y="${curY + 15}" font-family="${fnt.f2}" font-size="${fs * 0.8}" font-weight="500" fill="${e.tc || K.ink}">${esc(col1)}</text>`;
+        content += `<text x="${x + 12}" y="${curY + 15}" font-family="${fnt.f2}" font-size="${fs * 0.8}" font-weight="500" fill="${tableTextColor}">${esc(col1)}</text>`;
         if (col2) {
-          content += `<text x="${x + w * 0.52}" y="${curY + 15}" font-family="${fnt.f2}" font-size="${fs * 0.74}" fill="${K.mu}">${esc(col2)}</text>`;
+          const col2Color = isDark ? '#94a3b8' : K.mu;
+          content += `<text x="${x + w * 0.52}" y="${curY + 15}" font-family="${fnt.f2}" font-size="${fs * 0.74}" fill="${col2Color}">${esc(col2)}</text>`;
         }
         if (col3) {
           const isPK = col3.includes('PK');
           const isFK = col3.includes('FK');
-          const badgeColor = isPK ? '#f59e0b' : isFK ? '#2563eb' : K.mu;
+          const badgeColor = isPK ? '#f59e0b' : isFK ? (isDark ? '#60a5fa' : '#2563eb') : (isDark ? '#94a3b8' : K.mu);
           content += `<text x="${x + w - 12}" y="${curY + 15}" text-anchor="end" font-family="${fnt.f2}" font-size="${fs * 0.72}" font-weight="700" fill="${badgeColor}">${esc(col3)}</text>`;
         }
         curY += 22;
@@ -848,13 +875,16 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
     const { x, y, w, h } = r;
     const cx = x + w / 2;
     const headerHeight = 36;
-    const stroke = e.stroke || K.ink;
+    const stroke = isDark && (!e.stroke || e.stroke === '#1a1a1a' || e.stroke === K.ink) ? '#384355' : (e.stroke || K.ink);
+    const lifeFill = isDark && (!e.fill || e.fill === '#ffffff') ? '#1c202c' : (e.fill || '#ffffff');
+    const lifeTextColor = isDark && (!e.tc || e.tc === '#1a1a1a' || e.tc === K.ink) ? '#f0f6fc' : (e.tc || K.ink);
+    const lineStroke = isDark ? 'rgba(255, 255, 255, 0.25)' : K.mu;
 
     content = `
-      <line x1="${cx}" y1="${y + headerHeight}" x2="${cx}" y2="${y + h}" stroke="${K.mu}" stroke-width="1.2" stroke-dasharray="4 3"/>
+      <line x1="${cx}" y1="${y + headerHeight}" x2="${cx}" y2="${y + h}" stroke="${lineStroke}" stroke-width="1.2" stroke-dasharray="4 3"/>
       <rect x="${cx - 10}" y="${y + headerHeight}" width="20" height="${h - headerHeight}" fill="transparent"/>
-      <rect x="${x}" y="${y}" width="${w}" height="${headerHeight}" rx="6" fill="${e.fill || '#ffffff'}" stroke="${stroke}" stroke-width="${e.sw || 1.2}"${dashAttr}/>
-      <text x="${cx}" y="${y + 22}" text-anchor="middle" font-family="${fnt.f1}" font-size="${e.fs || 12}" font-weight="600" fill="${e.tc || K.ink}">${esc(lines(e.text)[0] || 'Actor')}</text>
+      <rect x="${x}" y="${y}" width="${w}" height="${headerHeight}" rx="6" fill="${lifeFill}" stroke="${stroke}" stroke-width="${e.sw || 1.2}"${dashAttr}/>
+      <text x="${cx}" y="${y + 22}" text-anchor="middle" font-family="${fnt.f1}" font-size="${e.fs || 12}" font-weight="600" fill="${lifeTextColor}">${esc(lines(e.text)[0] || 'Actor')}</text>
     `;
   } else if (e.t === 'text') {
     const lns = lines(e.text);
@@ -863,7 +893,7 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
     const weight = e.bold ? '700' : (e.weight || (e.role && e.role.startsWith('heading') ? '700' : '400'));
     const fontStyle = e.italic ? 'italic' : (e.style || 'normal');
     const textDecoration = e.underline ? 'underline' : 'none';
-    const fill = e.tc || K.ink;
+    const fill = isDark && (e.tc === '#1a1a1a' || e.tc === '#000000' || !e.tc || e.tc === K.ink) ? '#f0f6fc' : (e.tc || K.ink);
 
     content = `
       <rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="transparent"/>
@@ -872,13 +902,16 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
       </text>
     `;
   } else if (e.t === 'legend') {
-    content = `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="6" fill="${canvasBg}" stroke="rgba(100,116,139,0.2)" stroke-width="1"/>`;
+    const legendBg = isDark ? '#161b22' : canvasBg;
+    const legendBorder = isDark ? 'rgba(255,255,255,0.15)' : 'rgba(100,116,139,0.2)';
+    const legendText = isDark ? '#cbd5e1' : K.mu;
+    content = `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="6" fill="${legendBg}" stroke="${legendBorder}" stroke-width="1"/>`;
     if (e.orient === 'vertical') {
       let curY = e.y;
       (e.items || []).forEach(([color, label]) => {
         content += `
           <rect x="${e.x + 2}" y="${curY - 6}" width="12" height="12" rx="3" fill="${color}"/>
-          <text x="${e.x + 20}" y="${curY + 4}" font-family="${fnt.f2}" font-size="10" font-weight="500" fill="${K.mu}">${esc(label)}</text>
+          <text x="${e.x + 20}" y="${curY + 4}" font-family="${fnt.f2}" font-size="10" font-weight="500" fill="${legendText}">${esc(label)}</text>
         `;
         curY += 22;
       });
@@ -887,14 +920,17 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
       (e.items || []).forEach(([color, label]) => {
         content += `
           <rect x="${curX}" y="${e.y - 6}" width="12" height="12" rx="3" fill="${color}"/>
-          <text x="${curX + 18}" y="${e.y + 4}" font-family="${fnt.f2}" font-size="10" font-weight="500" fill="${K.mu}">${esc(label)}</text>
+          <text x="${curX + 18}" y="${e.y + 4}" font-family="${fnt.f2}" font-size="10" font-weight="500" fill="${legendText}">${esc(label)}</text>
         `;
         curX += 18 + label.length * 5.6 + 22;
       });
     }
   } else if (e.t === 'line') {
     const R = route(e, getEl);
-    const color = e.stroke || K.mu;
+    let color = e.stroke || (isDark ? '#94a3b8' : K.mu);
+    if (isDark && (color === '#1a1a1a' || color === '#000000' || color === K.ink || color === K.mu || !e.stroke)) {
+      color = '#94a3b8';
+    }
     const sw = e.sw || 1.2;
     const pathD = R.d || 'M' + R.pts.map(q => q.map(v => +v.toFixed(1)).join(',')).join('L');
 
@@ -924,7 +960,10 @@ export function drawElement(e, canvasBg = '#fafbfc', getEl = () => null) {
         const labelLy = (lbl.ly != null ? lbl.ly : (idx === 0 && e.ly != null ? e.ly : 0));
         const lx = pt[0] + labelLx;
         const ly = pt[1] + 3 + labelLy;
-        const lblColor = (typeof lbl === 'object' && lbl.color) ? lbl.color : (e.labelColor || color);
+        let lblColor = (typeof lbl === 'object' && lbl.color) ? lbl.color : (e.labelColor || color);
+        if (isDark && (lblColor === '#1a1a1a' || lblColor === '#000000' || lblColor === K.ink)) {
+          lblColor = '#f0f6fc';
+        }
         content += `
           <text x="${lx}" y="${ly}" text-anchor="middle" font-family="${labelFont}" font-size="${fs}" font-weight="600" fill="${lblColor}" stroke="${canvasBg}" stroke-width="${Math.max(4, fs * 0.45)}" paint-order="stroke">
             ${esc(txt)}
