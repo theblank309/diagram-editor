@@ -1724,13 +1724,50 @@ CLOUD_ICONS['azure-stream-analytics'] = CLOUD_ICONS['azure-streamanalytics'];
 CLOUD_ICONS['azure-site-recovery'] = CLOUD_ICONS['azure-asr'];
 CLOUD_ICONS['azure-iot-hub'] = CLOUD_ICONS['azure-iothub'];
 
+export const AWS_DB_ICONS = new Set([
+  'aws-rds', 'aws-aurora', 'aws-dynamodb', 'aws-elasticache', 'aws-documentdb', 'aws-redshift', 'aws-redshift-db'
+]);
+
+export const AWS_STORAGE_ICONS = new Set([
+  'aws-s3', 'aws-ebs', 'aws-efs', 'aws-glacier', 'aws-fsx'
+]);
+
 /**
  * Generate preview SVG markup for component card palette (supports light and dark modes)
  */
-export function makeIconPreview(shape, stroke = 'currentColor') {
+export function makeIconPreview(shape, stroke = 'currentColor', resourceShape = null) {
   const iconFn = CLOUD_ICONS[shape];
   if (!iconFn) {
     return `<rect x="6" y="6" width="48" height="26" rx="4" fill="var(--panel-bg)" stroke="${stroke}" stroke-width="1.2"/>`;
+  }
+  const res = resourceShape || (AWS_DB_ICONS.has(shape) ? 'cyl' : (AWS_STORAGE_ICONS.has(shape) ? 'storage' : null));
+  // Cylinder preview
+  if (res === 'cyl') {
+    return `<path d="M12,10 a12,3 0 0 1 24,0 v14 a12,3 0 0 1 -24,0 z" fill="var(--panel-bg)" stroke="${stroke}" stroke-width="1.2"/><path d="M12,10 a12,3 0 0 0 24,0" fill="none" stroke="${stroke}" stroke-width="1.2"/><rect x="14" y="12" width="11" height="11" rx="2" fill="${stroke}" fill-opacity="0.12"/><g transform="translate(14, 12) scale(0.46)">${iconFn(0, 0, stroke, 'none')}</g>`;
+  }
+  // Storage canister preview
+  if (res === 'storage') {
+    return `<rect x="10" y="8" width="28" height="5" rx="1.5" fill="var(--panel-bg)" stroke="${stroke}" stroke-width="1.2"/><path d="M11,13 h26 v12 a4,4 0 0 1 -4,4 h-18 a4,4 0 0 1 -4,-4 z" fill="var(--panel-bg)" stroke="${stroke}" stroke-width="1.2"/><rect x="13" y="14" width="11" height="11" rx="2" fill="${stroke}" fill-opacity="0.12"/><g transform="translate(13, 14) scale(0.46)">${iconFn(0, 0, stroke, 'none')}</g>`;
+  }
+  // Client monitor preview
+  if (res === 'client') {
+    return `<rect x="8" y="7" width="32" height="18" rx="3" fill="var(--panel-bg)" stroke="${stroke}" stroke-width="1.2"/><path d="M18 28 h12 M24 25 v3" stroke="${stroke}" stroke-width="1.4" stroke-linecap="round"/><rect x="11" y="9" width="10" height="10" rx="2" fill="${stroke}" fill-opacity="0.12"/><g transform="translate(11, 9) scale(0.42)">${iconFn(0, 0, stroke, 'none')}</g>`;
+  }
+  // Mobile phone preview
+  if (res === 'mobile') {
+    return `<rect x="14" y="6" width="20" height="28" rx="5" fill="var(--panel-bg)" stroke="${stroke}" stroke-width="1.2"/><line x1="21" y1="9" x2="27" y2="9" stroke="${stroke}" stroke-width="1.2" stroke-linecap="round"/><line x1="22" y1="31" x2="26" y2="31" stroke="${stroke}" stroke-width="1.2" stroke-linecap="round"/><rect x="16" y="12" width="10" height="10" rx="2" fill="${stroke}" fill-opacity="0.12"/><g transform="translate(16, 12) scale(0.42)">${iconFn(0, 0, stroke, 'none')}</g>`;
+  }
+  // Server rack preview
+  if (res === 'server') {
+    return `<rect x="7" y="9" width="34" height="22" rx="3" fill="var(--panel-bg)" stroke="${stroke}" stroke-width="1.2"/><line x1="10" y1="13" x2="33" y2="13" stroke="${stroke}" stroke-width="0.8" opacity="0.4"/><line x1="10" y1="27" x2="33" y2="27" stroke="${stroke}" stroke-width="0.8" opacity="0.4"/><circle cx="36" cy="13" r="1.2" fill="${stroke}"/><rect x="10" y="14" width="11" height="11" rx="2" fill="${stroke}" fill-opacity="0.12"/><g transform="translate(10, 14) scale(0.46)">${iconFn(0, 0, stroke, 'none')}</g>`;
+  }
+  // Queue buffer preview
+  if (res === 'queue') {
+    return `<rect x="7" y="9" width="34" height="22" rx="11" fill="var(--panel-bg)" stroke="${stroke}" stroke-width="1.2"/><line x1="20" y1="9" x2="20" y2="31" stroke="${stroke}" stroke-width="0.9" opacity="0.3"/><line x1="26" y1="9" x2="26" y2="31" stroke="${stroke}" stroke-width="0.9" opacity="0.3"/><line x1="32" y1="9" x2="32" y2="31" stroke="${stroke}" stroke-width="0.9" opacity="0.3"/><rect x="10" y="14" width="11" height="11" rx="2" fill="${stroke}" fill-opacity="0.12"/><g transform="translate(10, 14) scale(0.46)">${iconFn(0, 0, stroke, 'none')}</g>`;
+  }
+  // Cloud preview
+  if (res === 'cloud') {
+    return `<path d="M12,25 h24 a6,6 0 0,0 5,-7 a7,7 0 0,0 -8,-5 a8,8 0 0,0 -12,2 a6,6 0 0,0 -9,10 z" fill="var(--panel-bg)" stroke="${stroke}" stroke-width="1.2"/><rect x="14" y="14" width="11" height="11" rx="2" fill="${stroke}" fill-opacity="0.12"/><g transform="translate(14, 14) scale(0.46)">${iconFn(0, 0, stroke, 'none')}</g>`;
   }
   return `<rect x="6" y="6" width="48" height="26" rx="4" fill="var(--panel-bg)" stroke="${stroke}" stroke-width="1.2"/><rect x="10" y="10" width="12" height="12" rx="2.5" fill="${stroke}" fill-opacity="0.12"/><g transform="translate(10, 10) scale(0.5)">${iconFn(0, 0, stroke, 'none')}</g>`;
 }

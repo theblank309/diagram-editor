@@ -503,9 +503,9 @@ export function insetPointTowardsCenter(pt, el, inset = 3.5) {
 
 /**
  * Route connector line between source (A) and destination (B)
- * Supports 4 middle anchor connection points and 4 streamlined routing types:
- * - 'elbow' (smooth rounded orthogonal corners with adjustable waypoints)
- * - 'step' (sharp 90° orthogonal corners with adjustable waypoints)
+ * Supports 4 middle anchor connection points and 4 routing types:
+ * - 'step' (smooth rounded 90° orthogonal corners with adjustable waypoints)
+ * - 'sharp' (sharp 90° orthogonal corners with straight perpendicular edges)
  * - 'curve' (smooth cubic Bézier through waypoints)
  * - 'straight' (direct line with adjustable waypoints)
  */
@@ -566,10 +566,12 @@ export function route(e, get) {
   if (A) P[0] = s;
   if (B) P[n - 1] = t;
 
-  // Streamlined 3 routing types: 'step', 'straight', 'curve'
+  // 4 routing types: 'step' (rounded orthogonal), 'sharp' (sharp orthogonal), 'straight', 'curve'
   let routeType = e.route || 'step';
-  if (routeType === 'elbow' || routeType === 'poly') {
+  if (routeType === 'elbow' || routeType === 'poly' || routeType === 'round-step' || routeType === 'step-round') {
     routeType = 'step';
+  } else if (routeType === 'orthogonal' || routeType === 'square' || routeType === 'sharp-step' || routeType === 'step-sharp') {
+    routeType = 'sharp';
   }
   if (routeType === 'arc') routeType = 'curve';
 
@@ -580,11 +582,22 @@ export function route(e, get) {
     const fullPts = [s, ...P.slice(1, -1), t];
     const lp = lpoly(fullPts, r);
 
-    if (routeType === 'step' || routeType === 'elbow') {
+    if (routeType === 'step') {
       const filleted = buildFilletedPath(fullPts, 8);
       return {
         pts: fullPts,
         d: filleted.d,
+        lp,
+        mh: fullPts[Math.floor(fullPts.length / 2)],
+        H: true
+      };
+    }
+
+    if (routeType === 'sharp') {
+      const d = 'M' + fullPts.map(q => q.join(',')).join('L');
+      return {
+        pts: fullPts,
+        d,
         lp,
         mh: fullPts[Math.floor(fullPts.length / 2)],
         H: true
@@ -661,10 +674,22 @@ export function route(e, get) {
     };
   }
 
-  // 3. Smart Port-Aware Orthogonal Routing (elbow or step)
+  // 3. Smart Port-Aware Orthogonal Routing (sharp straight corners vs smooth rounded step corners)
   const m = e.mid == null ? 0.5 : e.mid;
   const rawPts = calculateOrthogonalPath(s, t, portA || 'right', portB || 'left', m, ra, rb);
   const lp = lpoly(rawPts, r);
+
+  // Sharp orthogonal routing (straight perpendicular edges, sharp 90° corners, no fillets)
+  if (routeType === 'sharp') {
+    const d = 'M' + rawPts.map(q => q.join(',')).join('L');
+    return {
+      pts: rawPts,
+      d,
+      lp,
+      mh: rawPts[Math.floor(rawPts.length / 2)],
+      H: portA === 'right' || portA === 'left'
+    };
+  }
 
   // Default 'step': Canonical orthogonal with clean rounded corner fillets (radius 8px)
   const filleted = buildFilletedPath(rawPts, 8);

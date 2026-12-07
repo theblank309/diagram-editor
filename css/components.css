@@ -3,6 +3,11 @@
    ========================================================================== */
 
 /* Buttons */
+button {
+  font-family: inherit;
+  color: var(--text-primary);
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -60,6 +65,7 @@
 .btn-ghost {
   border-color: transparent;
   background: transparent;
+  color: var(--text-secondary);
 }
 
 .btn-ghost:hover {
@@ -68,15 +74,33 @@
 }
 
 .btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 6px;
   width: 30px;
   height: 30px;
   border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all var(--transition-fast);
 }
 
 .btn-icon svg {
   width: 16px;
   height: 16px;
+  stroke: currentColor;
+}
+
+.btn-icon:hover {
+  color: var(--text-primary);
+  background: var(--accent-light);
+}
+
+.btn-icon:active {
+  transform: scale(0.96);
 }
 
 .btn-sm {
@@ -822,7 +846,12 @@
   fill: #161b22 !important;
 }
 
-[data-theme="dark"] .component-preview-svg svg * {
+[data-theme="dark"] .component-preview-svg svg path,
+[data-theme="dark"] .component-preview-svg svg line,
+[data-theme="dark"] .component-preview-svg svg circle:not([fill="transparent"]),
+[data-theme="dark"] .component-preview-svg svg polyline,
+[data-theme="dark"] .component-preview-svg svg polygon,
+[data-theme="dark"] .component-preview-svg svg rect:not([fill-opacity]) {
   stroke: var(--text-primary) !important;
 }
 
@@ -833,6 +862,49 @@
 
 [data-theme="dark"] .component-label {
   color: var(--text-primary);
+}
+
+[data-theme="dark"] .btn-ghost {
+  color: var(--text-secondary);
+}
+
+[data-theme="dark"] .btn-ghost:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="dark"] .btn-icon {
+  color: var(--text-secondary);
+}
+
+[data-theme="dark"] .btn-icon:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="dark"] #btn-collapse-sidebar,
+[data-theme="dark"] #btn-collapse-props {
+  color: var(--text-secondary);
+}
+
+[data-theme="dark"] #btn-collapse-sidebar:hover,
+[data-theme="dark"] #btn-collapse-props:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="dark"] .btn-expand-sidebar,
+[data-theme="dark"] .btn-expand-props {
+  background: var(--panel-bg-elevated);
+  border-color: var(--panel-border);
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .btn-expand-sidebar:hover,
+[data-theme="dark"] .btn-expand-props:hover {
+  background: var(--panel-bg);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
 }
 
 [data-theme="dark"] .tool-chip-btn {

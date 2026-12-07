@@ -614,16 +614,75 @@ export const DS = {
   '12 6': '12 6'
 };
 
-// Line Presets for 1-Click Styling (Architecture & Modeling)
+// Line Presets for 1-Click Styling organized by Diagram Type
 export const LINE_PRESETS = [
-  { id: 'link', name: 'API Link', stroke: '#1f3a5f', sw: 1.2, dash: '', h1: 'none', h2: 'arrow', route: 'step' },
-  { id: 'internal', name: 'Internal Call', stroke: '#5a5a5a', sw: 1.0, dash: '4 3', h1: 'none', h2: 'arrow', route: 'step' },
-  { id: 'return', name: 'Return / Resp', stroke: '#5a5a5a', sw: 1.0, dash: '4 3', h1: 'none', h2: 'open', route: 'step' },
-  { id: 'sync', name: 'Bi-directional', stroke: '#1f3a5f', sw: 1.2, dash: '', h1: 'arrow', h2: 'arrow', route: 'step' },
-  { id: 'dataflow', name: 'Data Pipeline', stroke: '#c8102e', sw: 2.0, dash: '', h1: 'none', h2: 'arrow', route: 'step' },
-  { id: 'relation', name: '1:N Relation', stroke: '#1a1a1a', sw: 1.2, dash: '', h1: 'bar', h2: 'crow', route: 'step' },
-  { id: 'dependency', name: 'Dependency', stroke: '#5a5a5a', sw: 1.0, dash: '2 4', h1: 'none', h2: 'open', route: 'straight' },
-  { id: 'generalization', name: 'UML Inherits', stroke: '#1a1a1a', sw: 1.2, dash: '', h1: 'none', h2: 'tri', route: 'step' }
+  // 1. Architecture
+  { id: 'arch-api', name: 'API / HTTP Request', diagramTypes: ['architecture'], stroke: '#1f3a5f', sw: 1.4, dash: '', h1: 'none', h2: 'arrow', route: 'step' },
+  { id: 'arch-async', name: 'Async Event / Message', diagramTypes: ['architecture'], stroke: '#8a3ffc', sw: 1.2, dash: '4 3', h1: 'none', h2: 'arrow', route: 'step' },
+  { id: 'arch-internal', name: 'Internal RPC Call', diagramTypes: ['architecture'], stroke: '#5a5a5a', sw: 1.0, dash: '4 3', h1: 'none', h2: 'arrow', route: 'step' },
+  { id: 'arch-sync', name: 'Bi-directional Sync', diagramTypes: ['architecture'], stroke: '#1f3a5f', sw: 1.2, dash: '', h1: 'arrow', h2: 'arrow', route: 'step' },
+  { id: 'arch-pipeline', name: 'Data Pipeline Stream', diagramTypes: ['architecture'], stroke: '#c8102e', sw: 2.0, dash: '', h1: 'none', h2: 'arrow', route: 'step' },
+  { id: 'arch-tunnel', name: 'Subnet / Tunnel (Sharp)', diagramTypes: ['architecture'], stroke: '#0f62fe', sw: 1.2, dash: '6 4', h1: 'none', h2: 'arrow', route: 'sharp' },
+  { id: 'arch-dep', name: 'Component Dependency', diagramTypes: ['architecture'], stroke: '#5a5a5a', sw: 1.0, dash: '2 4', h1: 'none', h2: 'open', route: 'straight' },
+
+  // 2. Flowchart
+  { id: 'flow-step', name: 'Process Flow / Next', diagramTypes: ['flowchart'], stroke: '#1a1a1a', sw: 1.2, dash: '', h1: 'none', h2: 'arrow', route: 'step' },
+  { id: 'flow-yes', name: 'Yes / True Branch', diagramTypes: ['flowchart'], stroke: '#198038', sw: 1.4, dash: '', h1: 'none', h2: 'arrow', route: 'step' },
+  { id: 'flow-no', name: 'No / False Branch', diagramTypes: ['flowchart'], stroke: '#da1e28', sw: 1.4, dash: '4 3', h1: 'none', h2: 'arrow', route: 'step' },
+  { id: 'flow-loop', name: 'Feedback / Retry Loop', diagramTypes: ['flowchart'], stroke: '#5a5a5a', sw: 1.0, dash: '4 3', h1: 'none', h2: 'arrow', route: 'step' },
+  { id: 'flow-sharp', name: 'Decision Branch (Sharp)', diagramTypes: ['flowchart'], stroke: '#1a1a1a', sw: 1.2, dash: '', h1: 'none', h2: 'arrow', route: 'sharp' },
+
+  // 3. Sequence
+  { id: 'seq-sync', name: 'Synchronous Request', diagramTypes: ['sequence'], stroke: '#1a1a1a', sw: 1.4, dash: '', h1: 'none', h2: 'arrow', route: 'straight' },
+  { id: 'seq-async', name: 'Asynchronous Message', diagramTypes: ['sequence'], stroke: '#0f62fe', sw: 1.2, dash: '', h1: 'none', h2: 'open', route: 'straight' },
+  { id: 'seq-return', name: 'Return / Response', diagramTypes: ['sequence'], stroke: '#5a5a5a', sw: 1.0, dash: '4 3', h1: 'none', h2: 'open', route: 'straight' },
+  { id: 'seq-self', name: 'Self Call / Internal', diagramTypes: ['sequence'], stroke: '#1a1a1a', sw: 1.2, dash: '', h1: 'none', h2: 'arrow', route: 'step' },
+  { id: 'seq-create', name: 'Create / Instantiate', diagramTypes: ['sequence'], stroke: '#198038', sw: 1.2, dash: '4 3', h1: 'none', h2: 'arrow', route: 'straight' },
+
+  // 4. ER / Data Model
+  { id: 'er-1n', name: '1:N Relationship', diagramTypes: ['er'], stroke: '#1a1a1a', sw: 1.2, dash: '', h1: 'bar', h2: 'crow', route: 'step' },
+  { id: 'er-11', name: '1:1 Relationship', diagramTypes: ['er'], stroke: '#1a1a1a', sw: 1.2, dash: '', h1: 'bar', h2: 'bar', route: 'step' },
+  { id: 'er-nm', name: 'N:M Relationship', diagramTypes: ['er'], stroke: '#1a1a1a', sw: 1.2, dash: '', h1: 'crow', h2: 'crow', route: 'step' },
+  { id: 'er-0n', name: 'Optional (0..1 : N)', diagramTypes: ['er'], stroke: '#1a1a1a', sw: 1.2, dash: '', h1: 'circle', h2: 'crow', route: 'step' },
+  { id: 'er-identifying', name: 'Identifying Relation (Sharp)', diagramTypes: ['er'], stroke: '#0f62fe', sw: 1.4, dash: '', h1: 'bar', h2: 'crow', route: 'sharp' },
+  { id: 'er-nonidentifying', name: 'Non-Identifying (Dashed)', diagramTypes: ['er'], stroke: '#5a5a5a', sw: 1.0, dash: '4 3', h1: 'bar', h2: 'crow', route: 'step' },
+
+  // 5. Timeline
+  { id: 'time-dep', name: 'Finish-to-Start Dependency', diagramTypes: ['timeline'], stroke: '#0f62fe', sw: 1.4, dash: '', h1: 'none', h2: 'arrow', route: 'step' },
+  { id: 'time-critical', name: 'Critical Path Flow', diagramTypes: ['timeline'], stroke: '#da1e28', sw: 2.0, dash: '', h1: 'none', h2: 'arrow', route: 'step' },
+  { id: 'time-milestone', name: 'Milestone Target Link', diagramTypes: ['timeline'], stroke: '#d97706', sw: 1.2, dash: '4 3', h1: 'none', h2: 'arrow', route: 'straight' },
+  { id: 'time-progress', name: 'Progress Handoff', diagramTypes: ['timeline'], stroke: '#198038', sw: 1.2, dash: '', h1: 'none', h2: 'arrow', route: 'step' },
+
+  // 6. High-Level
+  { id: 'hl-integration', name: 'System Integration Link', diagramTypes: ['high-level'], stroke: '#1f3a5f', sw: 1.4, dash: '', h1: 'none', h2: 'arrow', route: 'step' },
+  { id: 'hl-user', name: 'User Interaction Flow', diagramTypes: ['high-level'], stroke: '#198038', sw: 1.4, dash: '', h1: 'none', h2: 'arrow', route: 'step' },
+  { id: 'hl-pipe', name: 'Data Ingestion Pipeline', diagramTypes: ['high-level'], stroke: '#c8102e', sw: 2.0, dash: '', h1: 'none', h2: 'arrow', route: 'step' },
+  { id: 'hl-ext', name: 'External Cloud Link (Sharp)', diagramTypes: ['high-level'], stroke: '#8a3ffc', sw: 1.2, dash: '6 4', h1: 'none', h2: 'arrow', route: 'sharp' },
+  { id: 'hl-dep', name: 'High-Level Dependency', diagramTypes: ['high-level'], stroke: '#5a5a5a', sw: 1.0, dash: '2 4', h1: 'none', h2: 'open', route: 'straight' },
+
+  // 7. Process
+  { id: 'proc-trans', name: 'Process Transition', diagramTypes: ['process'], stroke: '#1a1a1a', sw: 1.2, dash: '', h1: 'none', h2: 'arrow', route: 'step' },
+  { id: 'proc-approval', name: 'Approval / Gate Path', diagramTypes: ['process'], stroke: '#198038', sw: 1.4, dash: '', h1: 'none', h2: 'arrow', route: 'step' },
+  { id: 'proc-escalation', name: 'Escalation Route', diagramTypes: ['process'], stroke: '#da1e28', sw: 1.4, dash: '', h1: 'none', h2: 'arrow', route: 'step' },
+  { id: 'proc-alt', name: 'Alternative Exception Path', diagramTypes: ['process'], stroke: '#0f62fe', sw: 1.2, dash: '4 3', h1: 'none', h2: 'arrow', route: 'step' },
+  { id: 'proc-sharp', name: 'Standard Procedure (Sharp)', diagramTypes: ['process'], stroke: '#1a1a1a', sw: 1.2, dash: '', h1: 'none', h2: 'arrow', route: 'sharp' },
+
+  // 8. Database Schema
+  { id: 'db-fk', name: 'Foreign Key (1:N)', diagramTypes: ['database-schema'], stroke: '#1a1a1a', sw: 1.2, dash: '', h1: 'bar', h2: 'crow', route: 'step' },
+  { id: 'db-one', name: 'Primary / Unique (1:1)', diagramTypes: ['database-schema'], stroke: '#1a1a1a', sw: 1.2, dash: '', h1: 'bar', h2: 'bar', route: 'step' },
+  { id: 'db-bridge', name: 'Junction Table (N:M)', diagramTypes: ['database-schema'], stroke: '#0f62fe', sw: 1.2, dash: '', h1: 'crow', h2: 'crow', route: 'step' },
+  { id: 'db-opt', name: 'Nullable FK (0..1 : N)', diagramTypes: ['database-schema'], stroke: '#5a5a5a', sw: 1.0, dash: '4 3', h1: 'circle', h2: 'crow', route: 'step' },
+  { id: 'db-cascade', name: 'Cascade Delete Link (Sharp)', diagramTypes: ['database-schema'], stroke: '#da1e28', sw: 1.4, dash: '', h1: 'bar', h2: 'crow', route: 'sharp' },
+
+  // Backwards-compatible legacy presets (mapped to architecture & generic)
+  { id: 'link', name: 'API Link', diagramTypes: ['architecture', 'high-level'], stroke: '#1f3a5f', sw: 1.2, dash: '', h1: 'none', h2: 'arrow', route: 'step' },
+  { id: 'internal', name: 'Internal Call', diagramTypes: ['architecture'], stroke: '#5a5a5a', sw: 1.0, dash: '4 3', h1: 'none', h2: 'arrow', route: 'step' },
+  { id: 'return', name: 'Return / Resp', diagramTypes: ['sequence'], stroke: '#5a5a5a', sw: 1.0, dash: '4 3', h1: 'none', h2: 'open', route: 'straight' },
+  { id: 'sync', name: 'Bi-directional', diagramTypes: ['architecture', 'high-level'], stroke: '#1f3a5f', sw: 1.2, dash: '', h1: 'arrow', h2: 'arrow', route: 'step' },
+  { id: 'dataflow', name: 'Data Pipeline', diagramTypes: ['architecture', 'high-level', 'process'], stroke: '#c8102e', sw: 2.0, dash: '', h1: 'none', h2: 'arrow', route: 'step' },
+  { id: 'relation', name: '1:N Relation', diagramTypes: ['er', 'database-schema'], stroke: '#1a1a1a', sw: 1.2, dash: '', h1: 'bar', h2: 'crow', route: 'step' },
+  { id: 'dependency', name: 'Dependency', diagramTypes: ['architecture', 'flowchart', 'high-level'], stroke: '#5a5a5a', sw: 1.0, dash: '2 4', h1: 'none', h2: 'open', route: 'straight' },
+  { id: 'generalization', name: 'UML Inherits', diagramTypes: ['architecture', 'high-level'], stroke: '#1a1a1a', sw: 1.2, dash: '', h1: 'none', h2: 'tri', route: 'step' }
 ];
 
 // Arrowheads & Connector Markers

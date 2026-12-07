@@ -67,7 +67,11 @@ export function generateSVGString(scale = 1) {
 
   markerDefs.clear();
   const getEl = id => state.scene.els.find(x => x.id === id);
-  const elementsBody = state.scene.els.map(el => drawElement(el, state.scene.bg, getEl)).join('\n');
+  const isDark = typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark';
+  const effectiveBg = (isDark && (!state.scene.bg || state.scene.bg === '#faf9f7' || state.scene.bg === '#fafbfc' || state.scene.bg === '#ffffff'))
+    ? '#12151c'
+    : (state.scene.bg || (isDark ? '#12151c' : '#faf9f7'));
+  const elementsBody = state.scene.els.map(el => drawElement(el, effectiveBg, getEl)).join('\n');
   const defsContent = [...markerDefs.values()].join('\n');
 
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -82,7 +86,7 @@ export function generateSVGString(scale = 1) {
     </style>
     ${defsContent}
   </defs>
-  <rect x="${minX}" y="${minY}" width="${w}" height="${h}" fill="${state.scene.bg}"/>
+  <rect x="${minX}" y="${minY}" width="${w}" height="${h}" fill="${effectiveBg}"/>
   ${elementsBody}
 </svg>`;
 }

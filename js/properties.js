@@ -41,6 +41,7 @@ import {
   changeZOrder,
   connectElements
 } from './canvas.js';
+import { AWS_DB_ICONS, AWS_STORAGE_ICONS } from './cloud-icons.js';
 
 const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -689,7 +690,7 @@ export function renderPropertiesPanel() {
   topNav.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:10px 14px 6px 14px;border-bottom:1px solid var(--panel-border);margin-bottom:6px;';
   topNav.innerHTML = `
     <span class="props-panel-heading" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);">Inspector</span>
-    <button id="btn-collapse-props" class="btn-icon btn-ghost btn-sm" title="Minimize sidebar" aria-label="Minimize sidebar">
+    <button id="btn-collapse-props" class="btn btn-icon btn-ghost btn-sm" title="Minimize sidebar" aria-label="Minimize sidebar">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M9 18l6-6-6-6"/>
       </svg>
@@ -1079,12 +1080,15 @@ export function renderPropertiesPanel() {
   const el = selected[0];
   if (el.t === 'line') {
     // Header & Quick Action Bar
-    const normalizedRoute = (el.route === 'elbow' || el.route === 'poly' || !el.route) ? 'step' : (el.route === 'arc' ? 'curve' : el.route);
+    const normalizedRoute = (el.route === 'elbow' || el.route === 'poly' || el.route === 'step' || !el.route) ? 'step'
+      : (el.route === 'sharp' || el.route === 'orthogonal' || el.route === 'square' || el.route === 'step-sharp' ? 'sharp'
+      : (el.route === 'arc' || el.route === 'curve' ? 'curve' : 'straight'));
+    const displayBadge = normalizedRoute === 'step' ? 'round step' : (normalizedRoute === 'sharp' ? 'sharp step' : normalizedRoute);
     const header = document.createElement('div');
     header.className = 'prop-header-bar';
     header.innerHTML = `
       <h3 class="inspector-title">Connector Line</h3>
-      <span class="prop-badge">${normalizedRoute}</span>
+      <span class="prop-badge">${displayBadge}</span>
     `;
     container.appendChild(header);
 
@@ -1113,7 +1117,7 @@ export function renderPropertiesPanel() {
     actBar.querySelector('#l-del').addEventListener('click', deleteSelected);
     container.appendChild(actBar);
 
-    // 1. Line Routing Card (Segmented Control: Step, Straight, Curve)
+    // 1. Line Routing Card (Segmented Control: Step, Sharp, Straight, Curve)
     const routeCard = document.createElement('div');
     routeCard.className = 'prop-card';
     routeCard.innerHTML = `<div class="prop-card-title">Routing Type</div>`;
@@ -1121,14 +1125,17 @@ export function renderPropertiesPanel() {
     const segmentedWrap = document.createElement('div');
     segmentedWrap.className = 'segmented-control';
     const routes = [
-      { id: 'step', label: 'Step', title: 'Step: Orthogonal routing with corners' },
+      { id: 'step', label: 'Step', title: 'Step: Orthogonal routing with rounded corners' },
+      { id: 'sharp', label: 'Sharp', title: 'Sharp: Orthogonal routing with straight 90° right angles' },
       { id: 'straight', label: 'Straight', title: 'Straight: Direct point-to-point line' },
       { id: 'curve', label: 'Curve', title: 'Curve: Smooth continuous cubic Bézier spline' }
     ];
 
     const currentRoute = (el.route === 'elbow' || el.route === 'poly' || el.route === 'step' || !el.route)
       ? 'step'
-      : (el.route === 'arc' || el.route === 'curve' ? 'curve' : 'straight');
+      : (el.route === 'sharp' || el.route === 'orthogonal' || el.route === 'square' || el.route === 'step-sharp'
+        ? 'sharp'
+        : (el.route === 'arc' || el.route === 'curve' ? 'curve' : 'straight'));
 
     routes.forEach(r => {
       const btn = document.createElement('button');
@@ -1146,18 +1153,22 @@ export function renderPropertiesPanel() {
     routeCard.appendChild(segmentedWrap);
     container.appendChild(routeCard);
 
-    // 2. Line Style & Arrows Card
+    // 2. Line Style & Arrows Card (Presets visible only for current diagram type)
     const styleCard = document.createElement('div');
     styleCard.className = 'prop-card';
     styleCard.innerHTML = `<div class="prop-card-title">Style & Arrowheads</div>`;
+
+    const activeDiagType = state.currentDiagramType || 'architecture';
+    const activeDiagDef = DIAGRAM_TYPES[activeDiagType] || DIAGRAM_TYPES.architecture;
+    const presetsForDiagram = LINE_PRESETS.filter(p => !p.diagramTypes || p.diagramTypes.includes(activeDiagType));
 
     const presetSelect = document.createElement('select');
     presetSelect.className = 'prop-select';
     const defOpt = document.createElement('option');
     defOpt.value = '';
-    defOpt.textContent = 'Custom / Line Presets...';
+    defOpt.textContent = `${activeDiagDef.name} Line Presets...`;
     presetSelect.appendChild(defOpt);
-    LINE_PRESETS.forEach(p => {
+    presetsForDiagram.forEach(p => {
       const opt = document.createElement('option');
       opt.value = p.id;
       opt.textContent = p.name;
@@ -1516,7 +1527,15 @@ export function renderPropertiesPanel() {
       shapeSelect.appendChild(optgroup);
     });
     shapeSelect.addEventListener('change', e => {
-      setProp('shape', e.target.value, true);
+      const newShape = e.target.value;
+      setProp('shape', newShape, true);
+      if (AWS_DB_ICONS.has(newShape)) {
+        el.resourceShape = 'cyl';
+      } else if (AWS_STORAGE_ICONS.has(newShape)) {
+        el.resourceShape = 'storage';
+      } else if (el.resourceShape) {
+        delete el.resourceShape;
+      }
       renderPropertiesPanel();
     });
     shapeCard.appendChild(shapeSelect);

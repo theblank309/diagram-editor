@@ -60,7 +60,7 @@ const createLifeline = (x, y, text, h = 320, options = {}) => ({
 });
 
 
-const makeIconComp = (id, name, group, provider, label, shape, w = 160, h = 64) => ({
+const makeIconComp = (id, name, group, provider, label, shape, w = 165, h = 64, extraOpts = {}) => ({
   id,
   name,
   group,
@@ -70,7 +70,8 @@ const makeIconComp = (id, name, group, provider, label, shape, w = 160, h = 64) 
     stroke: '#1a1a1a',
     fill: '#ffffff',
     tc: '#1a1a1a',
-    sw: 1.2
+    sw: 1.2,
+    ...extraOpts
   })
 });
 const createZone = (x, y, w, h, text, options = {}) => ({
@@ -201,6 +202,54 @@ export const DIAGRAM_TYPES = {
           fs: 12
         })
       },
+      {
+        id: 'basic-client',
+        name: 'Desktop Client / Browser',
+        group: 'Basic Shapes & Components',
+        provider: 'basic',
+        preview: '<rect x="10" y="8" width="40" height="19" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><path d="M23 31 h14 M30 27 v4" stroke="#1a1a1a" stroke-width="1.2"/>',
+        create: (x, y) => createBox(x, y, 150, 68, 'User Client\nDesktop Browser', 'client', { fs: 12, bold: false })
+      },
+      {
+        id: 'basic-mobile',
+        name: 'Mobile Client / Phone',
+        group: 'Basic Shapes & Components',
+        provider: 'basic',
+        preview: '<rect x="19" y="6" width="22" height="30" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><line x1="26" y1="9" x2="34" y2="9" stroke="#1a1a1a" stroke-width="1.2"/><line x1="27" y1="33" x2="33" y2="33" stroke="#1a1a1a" stroke-width="1.2"/>',
+        create: (x, y) => createBox(x, y, 140, 72, 'Mobile Client\niOS / Android App', 'mobile', { fs: 12, bold: false })
+      },
+      {
+        id: 'basic-server',
+        name: 'Server Host / Node',
+        group: 'Basic Shapes & Components',
+        provider: 'basic',
+        preview: '<rect x="8" y="9" width="44" height="22" rx="2" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><line x1="12" y1="15" x2="40" y2="15" stroke="#1a1a1a" stroke-width="1"/><circle cx="45" cy="15" r="1.5" fill="#1a1a1a"/><line x1="12" y1="24" x2="40" y2="24" stroke="#1a1a1a" stroke-width="1"/><circle cx="45" cy="24" r="1.5" fill="#1a1a1a"/>',
+        create: (x, y) => createBox(x, y, 160, 64, 'Compute Node\nServer Host', 'server', { fs: 12, bold: false })
+      },
+      {
+        id: 'basic-cloud',
+        name: 'Cloud / External API',
+        group: 'Basic Shapes & Components',
+        provider: 'basic',
+        preview: '<path d="M16 26 h28 a8 8 0 0 0 4-15 a10 10 0 0 0 -17-4 a9 9 0 0 0 -15 9 a7 7 0 0 0 0 10 z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/>',
+        create: (x, y) => createBox(x, y, 160, 68, 'External Cloud\nThird-Party API', 'cloud', { fs: 12, bold: false })
+      },
+      {
+        id: 'basic-storage',
+        name: 'Storage Canister',
+        group: 'Basic Shapes & Components',
+        provider: 'basic',
+        preview: '<rect x="12" y="8" width="36" height="6" rx="2" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><path d="M14 14 h32 v14 a4 4 0 0 1 -4 4 h-24 a4 4 0 0 1 -4 -4 z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/>',
+        create: (x, y) => createBox(x, y, 150, 68, 'Object Store\nAsset Bucket', 'storage', { fs: 12, bold: false })
+      },
+      {
+        id: 'basic-queue',
+        name: 'Message Queue / Buffer',
+        group: 'Basic Shapes & Components',
+        provider: 'basic',
+        preview: '<rect x="8" y="11" width="44" height="18" rx="9" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/><line x1="22" y1="11" x2="22" y2="29" stroke="#1a1a1a"/><line x1="30" y1="11" x2="30" y2="29" stroke="#1a1a1a"/><line x1="38" y1="11" x2="38" y2="29" stroke="#1a1a1a"/>',
+        create: (x, y) => createBox(x, y, 160, 60, 'Message Buffer\nFIFO Queue', 'queue', { fs: 12, bold: false })
+      },
 
       // ==========================================
       // AWS SERVICES (provider: 'aws')
@@ -214,20 +263,20 @@ export const DIAGRAM_TYPES = {
       makeIconComp('aws-apprunner', 'App Runner', 'AWS Compute', 'aws', 'AWS App Runner\nContainer Web Apps', 'aws-apprunner'),
       makeIconComp('aws-beanstalk', 'Elastic Beanstalk', 'AWS Compute', 'aws', 'Elastic Beanstalk\nPaaS Web Apps', 'aws-beanstalk'),
 
-      // AWS Storage
-      makeIconComp('aws-s3', 'S3', 'AWS Storage', 'aws', 'Amazon S3\nObject Storage Bucket', 'aws-s3'),
-      makeIconComp('aws-ebs', 'EBS', 'AWS Storage', 'aws', 'Amazon EBS\nBlock Storage Volume', 'aws-ebs'),
-      makeIconComp('aws-efs', 'EFS', 'AWS Storage', 'aws', 'Amazon EFS\nElastic File System', 'aws-efs'),
-      makeIconComp('aws-glacier', 'S3 Glacier', 'AWS Storage', 'aws', 'S3 Glacier\nArchive Cold Storage', 'aws-glacier'),
-      makeIconComp('aws-fsx', 'FSx', 'AWS Storage', 'aws', 'Amazon FSx\nManaged File Storage', 'aws-fsx'),
+      // AWS Storage (rendered as simple storage canister/volume shape with icon)
+      makeIconComp('aws-s3', 'S3', 'AWS Storage', 'aws', 'Amazon S3\nObject Storage Bucket', 'aws-s3', 160, 68, { resourceShape: 'storage' }),
+      makeIconComp('aws-ebs', 'EBS', 'AWS Storage', 'aws', 'Amazon EBS\nBlock Storage Volume', 'aws-ebs', 160, 68, { resourceShape: 'storage' }),
+      makeIconComp('aws-efs', 'EFS', 'AWS Storage', 'aws', 'Amazon EFS\nElastic File System', 'aws-efs', 160, 68, { resourceShape: 'storage' }),
+      makeIconComp('aws-glacier', 'S3 Glacier', 'AWS Storage', 'aws', 'S3 Glacier\nArchive Cold Storage', 'aws-glacier', 160, 68, { resourceShape: 'storage' }),
+      makeIconComp('aws-fsx', 'FSx', 'AWS Storage', 'aws', 'Amazon FSx\nManaged File Storage', 'aws-fsx', 160, 68, { resourceShape: 'storage' }),
 
-      // AWS Database
-      makeIconComp('aws-rds', 'RDS', 'AWS Database', 'aws', 'Amazon RDS\nRelational Database', 'aws-rds'),
-      makeIconComp('aws-aurora', 'Aurora', 'AWS Database', 'aws', 'Amazon Aurora\nServerless SQL Cluster', 'aws-aurora'),
-      makeIconComp('aws-dynamodb', 'DynamoDB', 'AWS Database', 'aws', 'Amazon DynamoDB\nNoSQL Key-Value Store', 'aws-dynamodb'),
-      makeIconComp('aws-elasticache', 'ElastiCache', 'AWS Database', 'aws', 'Amazon ElastiCache\nRedis / Memcached', 'aws-elasticache'),
-      makeIconComp('aws-documentdb', 'DocumentDB', 'AWS Database', 'aws', 'Amazon DocumentDB\nMongoDB Compatible', 'aws-documentdb'),
-      makeIconComp('aws-redshift-db', 'Redshift', 'AWS Database', 'aws', 'Amazon Redshift\nCloud Data Warehouse', 'aws-redshift'),
+      // AWS Database (rendered as cylinder shape with icon)
+      makeIconComp('aws-rds', 'RDS', 'AWS Database', 'aws', 'Amazon RDS\nRelational Database', 'aws-rds', 160, 68, { resourceShape: 'cyl' }),
+      makeIconComp('aws-aurora', 'Aurora', 'AWS Database', 'aws', 'Amazon Aurora\nServerless SQL Cluster', 'aws-aurora', 160, 68, { resourceShape: 'cyl' }),
+      makeIconComp('aws-dynamodb', 'DynamoDB', 'AWS Database', 'aws', 'Amazon DynamoDB\nNoSQL Key-Value Store', 'aws-dynamodb', 160, 68, { resourceShape: 'cyl' }),
+      makeIconComp('aws-elasticache', 'ElastiCache', 'AWS Database', 'aws', 'Amazon ElastiCache\nRedis / Memcached', 'aws-elasticache', 160, 68, { resourceShape: 'cyl' }),
+      makeIconComp('aws-documentdb', 'DocumentDB', 'AWS Database', 'aws', 'Amazon DocumentDB\nMongoDB Compatible', 'aws-documentdb', 160, 68, { resourceShape: 'cyl' }),
+      makeIconComp('aws-redshift-db', 'Redshift', 'AWS Database', 'aws', 'Amazon Redshift\nCloud Data Warehouse', 'aws-redshift', 160, 68, { resourceShape: 'cyl' }),
 
       // AWS Networking
       makeIconComp('aws-vpc-box', 'Amazon VPC', 'AWS Networking', 'aws', 'Amazon VPC\nIsolated Cloud Network', 'aws-vpc'),
@@ -401,44 +450,44 @@ export const DIAGRAM_TYPES = {
       // ==========================================
       // GENERIC ARCHITECTURE COMPONENTS (provider: 'generic')
       // ==========================================
-      makeIconComp('arch-user', 'User / Client', 'Generic Architecture', 'generic', 'End User / Client\nBrowser / Mobile User', 'generic-user'),
-      makeIconComp('arch-browser', 'Web Browser', 'Generic Architecture', 'generic', 'Web Browser\nClient Web Application', 'generic-browser'),
-      makeIconComp('arch-mobile', 'Mobile Application', 'Generic Architecture', 'generic', 'Mobile Application\niOS / Android Device', 'generic-mobile'),
-      makeIconComp('arch-frontend', 'Frontend Application', 'Generic Architecture', 'generic', 'Frontend Service\nSingle Page App (SPA)', 'generic-frontend'),
-      makeIconComp('arch-backend', 'Backend Service', 'Generic Architecture', 'generic', 'Backend Service\nApplication Server API', 'generic-backend'),
-      makeIconComp('arch-api', 'API Endpoint', 'Generic Architecture', 'generic', 'API Endpoint\nREST / GraphQL API', 'generic-api'),
-      makeIconComp('arch-microservice', 'Microservice', 'Generic Architecture', 'generic', 'Microservice\nIndependent Domain Service', 'generic-microservice'),
-      makeIconComp('arch-external', 'External Service', 'Generic Architecture', 'generic', 'External Service\nPartner Integration', 'generic-external'),
-      makeIconComp('arch-thirdparty', 'Third-Party API', 'Generic Architecture', 'generic', 'Third-Party API\nExternal SaaS Service', 'generic-thirdparty'),
-      makeIconComp('arch-reverseproxy', 'Reverse Proxy', 'Generic Architecture', 'generic', 'Reverse Proxy\nNginx / Envoy / Traefik', 'generic-reverseproxy'),
-      makeIconComp('arch-loadbalancer', 'Load Balancer', 'Generic Architecture', 'generic', 'Load Balancer\nTraffic Distributor (L4/L7)', 'generic-loadbalancer'),
-      makeIconComp('arch-apigateway', 'API Gateway', 'Generic Architecture', 'generic', 'API Gateway\nAuth & Routing Ingress', 'generic-gateway'),
-      makeIconComp('arch-webserver', 'Web Server', 'Generic Architecture', 'generic', 'Web Server\nHTTP Static & Proxy Host', 'generic-webserver'),
-      makeIconComp('arch-appserver', 'Application Server', 'Generic Architecture', 'generic', 'App Server\nApplication Runtime Host', 'generic-appserver'),
-      makeIconComp('arch-database', 'Database', 'Generic Architecture', 'generic', 'Database\nRelational / Document DB', 'generic-database'),
-      makeIconComp('arch-cache', 'In-Memory Cache', 'Generic Architecture', 'generic', 'Cache Tier\nRedis / Memcached In-Memory', 'generic-cache'),
-      makeIconComp('arch-messagequeue', 'Message Queue', 'Generic Architecture', 'generic', 'Message Queue\nAsynchronous Task Queue', 'generic-queue'),
-      makeIconComp('arch-messagebroker', 'Message Broker', 'Generic Architecture', 'generic', 'Message Broker\nRabbitMQ / Kafka PubSub', 'generic-messagebroker'),
-      makeIconComp('arch-eventbus', 'Event Bus', 'Generic Architecture', 'generic', 'Event Bus\nDecoupled Event Pipeline', 'generic-eventbus'),
-      makeIconComp('arch-worker', 'Background Worker', 'Generic Architecture', 'generic', 'Worker Process\nAsynchronous Background Job', 'generic-worker'),
-      makeIconComp('arch-scheduler', 'Scheduler', 'Generic Architecture', 'generic', 'Scheduler\nCron / Timer Triggers', 'generic-scheduler'),
-      makeIconComp('arch-filestorage', 'File Storage', 'Generic Architecture', 'generic', 'Shared File Storage\nNFS / CIFS Network Volume', 'generic-filestorage'),
-      makeIconComp('arch-objectstorage', 'Object Storage', 'Generic Architecture', 'generic', 'Object Storage\nS3 / Blob Unstructured Data', 'generic-objectstorage'),
-      makeIconComp('arch-cdn', 'CDN Edge', 'Generic Architecture', 'generic', 'CDN Edge Node\nGlobal Static Asset Caching', 'generic-cdn'),
-      makeIconComp('arch-idp', 'Identity Provider (IdP)', 'Generic Architecture', 'generic', 'Identity Provider\nOIDC / SAML SSO / Keycloak', 'generic-idp'),
-      makeIconComp('arch-auth', 'Authentication / AuthZ', 'Generic Architecture', 'generic', 'Auth Service\nOAuth2 / JWT Token Validation', 'generic-auth'),
-      makeIconComp('arch-firewall', 'Firewall', 'Generic Architecture', 'generic', 'Network Firewall\nPacket Filtering & Security', 'generic-firewall'),
-      makeIconComp('arch-internet', 'Internet', 'Generic Architecture', 'generic', 'Public Internet\nExternal World Wide Web', 'generic-internet'),
-      makeIconComp('arch-vpn', 'VPN Gateway', 'Generic Architecture', 'generic', 'VPN Gateway\nEncrypted Tunnel Network', 'generic-vpn'),
-      makeIconComp('arch-datacenter', 'On-Premises Datacenter', 'Generic Architecture', 'generic', 'On-Premises DC\nCorporate Private Infrastructure', 'generic-datacenter'),
-      makeIconComp('arch-k8s', 'Kubernetes Cluster', 'Generic Architecture', 'generic', 'Kubernetes Cluster\nContainer Orchestration', 'generic-k8s'),
-      makeIconComp('arch-container', 'Container', 'Generic Architecture', 'generic', 'Container\nDocker / OCI Microservice', 'generic-container'),
-      makeIconComp('arch-server', 'Dedicated Server', 'Generic Architecture', 'generic', 'Bare-Metal Server\nPhysical Compute Node', 'generic-server'),
-      makeIconComp('arch-vm', 'Virtual Machine', 'Generic Architecture', 'generic', 'Virtual Machine\nGuest OS Hypervisor Instance', 'generic-vm'),
-      makeIconComp('arch-monitoring', 'Monitoring', 'Generic Architecture', 'generic', 'Monitoring\nPrometheus / Grafana Observability', 'generic-monitoring'),
-      makeIconComp('arch-logging', 'Log Aggregator', 'Generic Architecture', 'generic', 'Log Aggregator\nELK / Loki Centralized Logs', 'generic-logging'),
-      makeIconComp('arch-backup', 'Backup System', 'Generic Architecture', 'generic', 'Backup System\nSnapshots & Long-Term Retention', 'generic-backup'),
-      makeIconComp('arch-dr', 'Disaster Recovery (DR)', 'Generic Architecture', 'generic', 'Disaster Recovery\nStandby Secondary Region', 'generic-dr'),
+      makeIconComp('arch-user', 'User / Client', 'Generic Architecture', 'generic', 'User Client\nWeb Browser User', 'generic-user', 165, 64, { resourceShape: 'client' }),
+      makeIconComp('arch-browser', 'Web Browser', 'Generic Architecture', 'generic', 'Web Application\nBrowser Client', 'generic-browser', 165, 64, { resourceShape: 'client' }),
+      makeIconComp('arch-mobile', 'Mobile Application', 'Generic Architecture', 'generic', 'Mobile Client\niOS & Android App', 'generic-mobile', 165, 64, { resourceShape: 'mobile' }),
+      makeIconComp('arch-frontend', 'Frontend Application', 'Generic Architecture', 'generic', 'Frontend Service\nSingle Page App (SPA)', 'generic-frontend', 165, 64),
+      makeIconComp('arch-backend', 'Backend Service', 'Generic Architecture', 'generic', 'Backend Service\nApplication API Server', 'generic-backend', 165, 64),
+      makeIconComp('arch-api', 'API Endpoint', 'Generic Architecture', 'generic', 'API Endpoint\nREST / GraphQL API', 'generic-api', 165, 64),
+      makeIconComp('arch-microservice', 'Microservice', 'Generic Architecture', 'generic', 'Microservice\nDomain Microservice', 'generic-microservice', 165, 64),
+      makeIconComp('arch-external', 'External Service', 'Generic Architecture', 'generic', 'External Service\nPartner REST API', 'generic-external', 165, 64, { resourceShape: 'cloud' }),
+      makeIconComp('arch-thirdparty', 'Third-Party API', 'Generic Architecture', 'generic', 'Third-Party API\nExternal SaaS Service', 'generic-thirdparty', 165, 64),
+      makeIconComp('arch-reverseproxy', 'Reverse Proxy', 'Generic Architecture', 'generic', 'Reverse Proxy\nNginx / Envoy / Traefik', 'generic-reverseproxy', 165, 64),
+      makeIconComp('arch-loadbalancer', 'Load Balancer', 'Generic Architecture', 'generic', 'Load Balancer\nTraffic Distributor (L4/L7)', 'generic-loadbalancer', 165, 64),
+      makeIconComp('arch-apigateway', 'API Gateway', 'Generic Architecture', 'generic', 'API Gateway\nAuth & Routing Ingress', 'generic-gateway', 165, 64),
+      makeIconComp('arch-webserver', 'Web Server', 'Generic Architecture', 'generic', 'Web Server\nHTTP Proxy Host', 'generic-webserver', 165, 64, { resourceShape: 'server' }),
+      makeIconComp('arch-appserver', 'Application Server', 'Generic Architecture', 'generic', 'Application Server\nApp Runtime Host', 'generic-appserver', 165, 64, { resourceShape: 'server' }),
+      makeIconComp('arch-database', 'Database', 'Generic Architecture', 'generic', 'Relational Database\nSQL Data Store', 'generic-database', 165, 70, { resourceShape: 'cyl' }),
+      makeIconComp('arch-cache', 'In-Memory Cache', 'Generic Architecture', 'generic', 'Cache Tier\nRedis Key-Value Cache', 'generic-cache', 165, 70, { resourceShape: 'cyl' }),
+      makeIconComp('arch-messagequeue', 'Message Queue', 'Generic Architecture', 'generic', 'Message Queue\nFIFO Task Buffer', 'generic-queue', 165, 64, { resourceShape: 'queue' }),
+      makeIconComp('arch-messagebroker', 'Message Broker', 'Generic Architecture', 'generic', 'Message Broker\nRabbitMQ / Kafka PubSub', 'generic-messagebroker', 165, 64, { resourceShape: 'queue' }),
+      makeIconComp('arch-eventbus', 'Event Bus', 'Generic Architecture', 'generic', 'Event Bus\nDecoupled Event Pipeline', 'generic-eventbus', 165, 64),
+      makeIconComp('arch-worker', 'Background Worker', 'Generic Architecture', 'generic', 'Background Worker\nAsync Job Processor', 'generic-worker', 165, 64),
+      makeIconComp('arch-scheduler', 'Scheduler', 'Generic Architecture', 'generic', 'Task Scheduler\nCron / Timer Triggers', 'generic-scheduler', 165, 64),
+      makeIconComp('arch-filestorage', 'File Storage', 'Generic Architecture', 'generic', 'File Storage\nNFS Shared Volume', 'generic-filestorage', 165, 68, { resourceShape: 'storage' }),
+      makeIconComp('arch-objectstorage', 'Object Storage', 'Generic Architecture', 'generic', 'Object Storage\nBlob Storage Bucket', 'generic-objectstorage', 165, 68, { resourceShape: 'storage' }),
+      makeIconComp('arch-cdn', 'CDN Edge', 'Generic Architecture', 'generic', 'CDN Edge Node\nGlobal Asset Caching', 'generic-cdn', 165, 64),
+      makeIconComp('arch-idp', 'Identity Provider (IdP)', 'Generic Architecture', 'generic', 'Identity Provider\nOIDC / SAML SSO / Keycloak', 'generic-idp', 165, 64),
+      makeIconComp('arch-auth', 'Authentication / AuthZ', 'Generic Architecture', 'generic', 'Auth Service\nOAuth2 / JWT Token Validation', 'generic-auth', 165, 64),
+      makeIconComp('arch-firewall', 'Firewall', 'Generic Architecture', 'generic', 'Network Firewall\nPacket Filtering & Security', 'generic-firewall', 165, 64),
+      makeIconComp('arch-internet', 'Internet', 'Generic Architecture', 'generic', 'Public Internet\nExternal Web Network', 'generic-internet', 165, 64, { resourceShape: 'cloud' }),
+      makeIconComp('arch-vpn', 'VPN Gateway', 'Generic Architecture', 'generic', 'VPN Gateway\nEncrypted Tunnel Network', 'generic-vpn', 165, 64),
+      makeIconComp('arch-datacenter', 'On-Premises Datacenter', 'Generic Architecture', 'generic', 'On-Premises DC\nCorporate Infrastructure', 'generic-datacenter', 165, 64),
+      makeIconComp('arch-k8s', 'Kubernetes Cluster', 'Generic Architecture', 'generic', 'Kubernetes Cluster\nContainer Orchestration', 'generic-k8s', 165, 64),
+      makeIconComp('arch-container', 'Container', 'Generic Architecture', 'generic', 'Container Host\nDocker / OCI Microservice', 'generic-container', 165, 64),
+      makeIconComp('arch-server', 'Dedicated Server', 'Generic Architecture', 'generic', 'Dedicated Server\nBare-Metal Compute Host', 'generic-server', 165, 64, { resourceShape: 'server' }),
+      makeIconComp('arch-vm', 'Virtual Machine', 'Generic Architecture', 'generic', 'Virtual Machine\nGuest OS Hypervisor Instance', 'generic-vm', 165, 64),
+      makeIconComp('arch-monitoring', 'Monitoring', 'Generic Architecture', 'generic', 'Monitoring\nPrometheus / Grafana Observability', 'generic-monitoring', 165, 64),
+      makeIconComp('arch-logging', 'Log Aggregator', 'Generic Architecture', 'generic', 'Log Aggregator\nELK / Loki Centralized Logs', 'generic-logging', 165, 64),
+      makeIconComp('arch-backup', 'Backup System', 'Generic Architecture', 'generic', 'Backup System\nSnapshots & Retention', 'generic-backup', 165, 64),
+      makeIconComp('arch-dr', 'Disaster Recovery (DR)', 'Generic Architecture', 'generic', 'Disaster Recovery\nStandby Secondary Region', 'generic-dr', 165, 64),
 
       // ==========================================
       // CONTAINERS & BOUNDARIES (provider: 'generic')

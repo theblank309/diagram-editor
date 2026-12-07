@@ -4,6 +4,7 @@
 import { sn, F1, lines, K } from './config.js';
 import { G, route, shapeAt, edge, getAnchorPorts, getClosestPort, getOptimalPorts, lpoly, closestRatioOnPoly, distToPoly } from './geometry.js';
 import { drawElement, renderOverlayUI, markerDefs } from './renderer.js';
+import { CLOUD_ICONS } from './cloud-icons.js';
 import {
   state,
   commit,
@@ -115,9 +116,12 @@ export function openInlineEditor(el) {
   ta.spellcheck = false;
   ta.placeholder = isLine ? 'Connector label...' : 'Title\nSubtitle';
 
-  const left = (r.x - V.x) * V.z;
+  const hasIcon = !isLine && (Boolean(CLOUD_ICONS[el.shape]) || Boolean(el.icon && CLOUD_ICONS[el.icon]) || (typeof el.shape === 'string' && el.shape.endsWith('-box')));
+  const iconPad = hasIcon ? 40 : 0;
+
+  const left = (r.x + iconPad - V.x) * V.z;
   const top = (r.y - V.y) * V.z;
-  const width = Math.max(r.w, 140) * V.z;
+  const width = Math.max(r.w - iconPad, 120) * V.z;
   const height = Math.max(r.h, 32) * V.z;
   const fontSize = Math.max(11, (el.fs || 12) * V.z);
 
@@ -126,7 +130,8 @@ export function openInlineEditor(el) {
     top: `${top}px`,
     width: `${width}px`,
     height: `${height}px`,
-    fontSize: `${fontSize}px`
+    fontSize: `${fontSize}px`,
+    textAlign: hasIcon ? 'left' : 'center'
   });
 
   const finish = () => {
@@ -475,7 +480,7 @@ export function initCanvasEvents() {
 
       state.lastClick = { id: el.id, t: now };
 
-      // Alt+Click on a line directly inserts an adjustable waypoint
+      // Alt+Click on a line inserts an adjustable waypoint strictly at the segment midpoint if length >= 60px
       if (e.altKey && el.t === 'line') {
         const R = route(el, getElement);
         if (!el.p || el.p.length <= 2) {
@@ -494,13 +499,21 @@ export function initCanvasEvents() {
             bestIdx = i;
           }
         }
-        el.p.splice(bestIdx + 1, 0, [sn(p[0]), sn(p[1])]);
+        const p1 = el.p[bestIdx];
+        const p2 = el.p[bestIdx + 1];
+        const segLen = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+        if (segLen < 60) {
+          showToast('Edge segment is too short to insert point (minimum 60px)');
+          return;
+        }
+        const midPt = [sn((p1[0] + p2[0]) / 2), sn((p1[1] + p2[1]) / 2)];
+        el.p.splice(bestIdx + 1, 0, midPt);
         state.selectedIds = new Set([el.id]);
         state.interaction = { k: 'vt', el, i: bestIdx + 1, moved: true };
         commit();
         renderCanvas();
         emit('panel');
-        showToast('Waypoint added at cursor. Drag to position.');
+        showToast('Waypoint added at midpoint. Drag to position.');
         return;
       }
 
@@ -1112,13 +1125,15 @@ function handleHandleDown(hd, p) {
     if (!el.p || el.p.length <= 2) {
       el.p = R.pts.map(pt => [Math.round(pt[0]), Math.round(pt[1])]);
     }
-    const newPt = [sn(p[0]), sn(p[1])];
-    el.p.splice(idx + 1, 0, newPt);
+    const p1 = el.p[idx];
+    const p2 = el.p[idx + 1];
+    const midPt = (p1 && p2) ? [sn((p1[0] + p2[0]) / 2), sn((p1[1] + p2[1]) / 2)] : [sn(p[0]), sn(p[1])];
+    el.p.splice(idx + 1, 0, midPt);
     state.interaction = { k: 'vt', el, i: idx + 1, moved: true };
     commit();
     renderCanvas();
     emit('panel');
-    showToast('Waypoint added. Drag to adjust position.');
+    showToast('Waypoint added at midpoint. Drag to adjust position.');
     return;
   }
 

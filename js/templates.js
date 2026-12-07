@@ -2,7 +2,7 @@
  * templates.js - Canonical Starter Templates from cathrynlavery/diagram-design
  * 
  * Implements the 8 canonical editorial diagram designs:
- * 1. Architecture: "React Frontend + 4-Lambda AI Chatbot"
+ * 1. Architecture: "Scalable 3-Tier Web Application (AWS Reference Architecture)"
  * 2. Flowchart: "Should you write this as a skill?"
  * 3. Sequence: "Article request, cold cache"
  * 4. ER / data model: "Content platform · data model"
@@ -143,109 +143,115 @@ const LEG = (x, y, items) => ({
 });
 
 export const TEMPLATES = {
-  // 1. Architecture: React Frontend + 4-Lambda AI Chatbot (Okta auth, single VPC)
+  // 1. Architecture: Scalable 3-Tier Web Application (AWS Reference Architecture)
   Architecture() {
-    const hdr = HEADER('ARCHITECTURE · DIAGRAM DESIGN', 'React Frontend + 4-Lambda AI Chatbot (Okta auth, single VPC)');
+    const hdr = HEADER('CLOUD ARCHITECTURE · SYSTEM DESIGN', 'Scalable 3-Tier Web Application (AWS Reference Architecture)');
 
-    // VPC Zone
-    const vpc = ZN(700, 140, 480, 430, 'VPC · PRIVATE SUBNET');
+    // Virtual Private Cloud (VPC) and Subnet Boundaries
+    const vpc = ZN(380, 150, 700, 395, 'VPC · VIRTUAL PRIVATE CLOUD (10.0.0.0/16)');
+    const appSubnet = ZN(610, 185, 205, 345, 'APP SUBNET (10.0.2.0/24)');
+    const dataSubnet = ZN(860, 185, 205, 345, 'DATA SUBNET (10.0.3.0/24)');
 
-    // External & Edge Nodes
-    const user = B(30, 330, 110, 64, 'User\n(Browser)', 'client', {
+    // External & Edge Tier Nodes
+    const user = B(30, 250, 120, 68, 'User Client\nWeb Browser', 'client', {
       stroke: '#5a5a5a',
-      fill: 'rgba(90,90,90,0.08)'
+      fill: 'rgba(90,90,90,0.06)'
     });
 
-    const okta = B(380, 130, 160, 64, 'Okta\nIdentity provider (OIDC)', 'rect', {
+    const mobile = B(30, 380, 120, 72, 'Mobile Client\niOS & Android', 'mobile', {
       stroke: '#5a5a5a',
-      fill: 'rgba(26,26,26,0.03)'
+      fill: 'rgba(90,90,90,0.06)'
     });
 
-    const cloudfront = B(220, 330, 160, 64, 'Amazon CloudFront\nCDN', 'round', {
+    const dns = B(190, 210, 165, 64, 'Traffic Router\nAmazon Route 53', 'aws-route53', {
       stroke: '#1a1a1a',
       fill: '#ffffff'
     });
 
-    const s3 = B(220, 470, 160, 64, 'Amazon S3\nReact build (static)', 'storage', {
-      stroke: '#5a5a5a',
-      fill: 'rgba(26,26,26,0.04)'
-    });
-
-    const apiGateway = B(460, 330, 160, 64, 'API Gateway\nREST / WebSocket', 'gateway-box', {
+    const cdn = B(190, 320, 165, 64, 'Edge Delivery\nAmazon CloudFront', 'aws-cloudfront', {
       stroke: '#1a1a1a',
       fill: '#ffffff'
     });
 
-    // Focal Authorizer
-    const authorizer = B(730, 330, 170, 64, 'Lambda Authorizer\nValidates Okta JWT', 'lambda-box', {
+    const s3 = B(190, 430, 165, 68, 'Static Web App\nAmazon S3', 'aws-s3', {
+      resourceShape: 'storage',
+      stroke: '#1a1a1a',
+      fill: '#ffffff'
+    });
+
+    // Ingress & Application Tier Nodes
+    const alb = B(410, 320, 165, 64, 'Load Balancer\nApplication Load Balancer', 'aws-alb', {
+      stroke: '#1a1a1a',
+      fill: '#ffffff'
+    });
+
+    const webApp = B(630, 220, 165, 64, 'Web Application\nAmazon ECS Service', 'aws-ecs', {
+      stroke: '#1a1a1a',
+      fill: '#ffffff'
+    });
+
+    const queue = B(630, 330, 165, 64, 'Message Queue\nAmazon SQS FIFO', 'aws-sqs', {
+      stroke: '#1a1a1a',
+      fill: '#ffffff'
+    });
+
+    // Focal Asynchronous Worker
+    const worker = B(630, 440, 165, 64, 'Background Worker\nAWS Lambda', 'aws-lambda', {
       stroke: '#c8102e',
       fill: 'rgba(200,16,46,0.08)',
       tc: '#c8102e',
       sw: 1.4
     });
 
-    // 4 Private VPC Lambdas
-    const chatLambda = B(980, 180, 170, 64, 'Chat Handler\nAWS Lambda', 'lambda-box', {
+    // Data & Storage Tier Nodes
+    const cache = B(880, 220, 165, 70, 'Cache Layer\nAmazon ElastiCache Redis', 'aws-elasticache', {
+      resourceShape: 'cyl',
       stroke: '#1a1a1a',
       fill: '#ffffff'
     });
 
-    const sessionLambda = B(980, 270, 170, 64, 'Session Manager\nAWS Lambda', 'lambda-box', {
+    const db = B(880, 330, 165, 70, 'Relational Database\nAmazon RDS PostgreSQL', 'aws-rds', {
+      resourceShape: 'cyl',
       stroke: '#1a1a1a',
       fill: '#ffffff'
     });
 
-    const historyLambda = B(980, 390, 170, 64, 'History Retrieval\nAWS Lambda', 'lambda-box', {
+    const backup = B(880, 440, 165, 68, 'Object Storage\nAmazon S3 Bucket', 'aws-s3', {
+      resourceShape: 'storage',
       stroke: '#1a1a1a',
       fill: '#ffffff'
     });
 
-    const feedbackLambda = B(980, 480, 170, 64, 'Feedback / Analytics\nAWS Lambda', 'lambda-box', {
-      stroke: '#1a1a1a',
-      fill: '#ffffff'
-    });
-
-    // Target Services
-    const bedrock = B(1230, 180, 160, 64, 'Bedrock AgentCore\nOrchestration & LLM', 'agentcore-box', {
-      stroke: '#5a5a5a',
-      fill: 'rgba(26,26,26,0.03)'
-    });
-
-    const dynamodb = B(1230, 340, 160, 70, 'DynamoDB\nSessions & history', 'cyl', {
-      stroke: '#5a5a5a',
-      fill: 'rgba(26,26,26,0.04)'
-    });
-
-    // Legend
-    const leg = LEG(30, 600, [
-      ['#c8102e', 'Focal — Lambda Authorizer'],
-      ['#1f3a5f', 'HTTP / OIDC / API call'],
-      ['#5a5a5a', 'Internal AWS call']
+    // Editorial Architecture Legend
+    const leg = LEG(30, 570, [
+      ['#c8102e', 'Focal — Background Worker (AWS Lambda)'],
+      ['#1f3a5f', 'Public HTTPS / TLS Traffic'],
+      ['#5a5a5a', 'Private Subnet Internal VPC Traffic']
     ]);
 
     return [
-      ...hdr, vpc, user, okta, cloudfront, s3, apiGateway, authorizer,
-      chatLambda, sessionLambda, historyLambda, feedbackLambda, bedrock, dynamodb, leg,
-      // User & CloudFront & S3
-      L(user, cloudfront, { p: [[140, 362], [220, 362]], stroke: '#1f3a5f', label: 'loads app' }),
-      L(cloudfront, s3, { p: [[300, 394], [300, 470]], stroke: '#5a5a5a', dash: '4 3', label: 'serves build' }),
-      // Auth flow: User to Okta (routes up from user top at x=85 and turns into Okta left)
-      L(user, okta, { p: [[85, 330], [85, 162], [380, 162]], aPort: 'top', bPort: 'left', stroke: '#1f3a5f', label: 'OIDC login', route: 'elbow' }),
-      // Okta to Authorizer (routes horizontally along y=162 to x=815 and turns down into Authorizer top)
-      L(okta, authorizer, { p: [[540, 162], [815, 162], [815, 330]], aPort: 'right', bPort: 'top', stroke: '#1f3a5f', label: 'validate JWT (JWKS)', route: 'elbow' }),
-      // API call & authorize
-      L(cloudfront, apiGateway, { p: [[380, 362], [460, 362]], stroke: '#1f3a5f', label: 'fetch /chat' }),
-      L(apiGateway, authorizer, { p: [[620, 362], [730, 362]], stroke: '#1f3a5f', label: 'authorize request', sw: 1.4 }),
-      // Authorizer fan-out to 4 Lambdas with distinct non-overlapping corridors
-      L(authorizer, chatLambda, { p: [[900, 344], [940, 344], [940, 212], [980, 212]], stroke: '#5a5a5a', dash: '4 3', label: 'authorized route ×4', route: 'elbow' }),
-      L(authorizer, sessionLambda, { p: [[900, 356], [952, 356], [952, 302], [980, 302]], stroke: '#5a5a5a', dash: '4 3', route: 'elbow' }),
-      L(authorizer, historyLambda, { p: [[900, 368], [964, 368], [964, 422], [980, 422]], stroke: '#5a5a5a', dash: '4 3', route: 'elbow' }),
-      L(authorizer, feedbackLambda, { p: [[900, 380], [968, 380], [968, 512], [980, 512]], stroke: '#5a5a5a', dash: '4 3', route: 'elbow' }),
-      // Lambdas to Backends
-      L(chatLambda, bedrock, { p: [[1150, 212], [1230, 212]], stroke: '#1f3a5f', label: 'invoke model', sw: 1.4 }),
-      L(sessionLambda, dynamodb, { p: [[1150, 302], [1190, 302], [1190, 355], [1230, 355]], stroke: '#5a5a5a', label: 'read / write history', route: 'elbow' }),
-      L(historyLambda, dynamodb, { p: [[1150, 422], [1202, 422], [1202, 375], [1230, 375]], stroke: '#5a5a5a', route: 'elbow' }),
-      L(feedbackLambda, dynamodb, { p: [[1150, 512], [1214, 512], [1214, 398], [1230, 398]], stroke: '#5a5a5a', route: 'elbow' })
+      ...hdr, vpc, appSubnet, dataSubnet, user, mobile, dns, cdn, s3, alb,
+      webApp, queue, worker, cache, db, backup, leg,
+      // DNS & Client ingress
+      L(user, dns, { p: [[150, 274], [190, 242]], stroke: '#1f3a5f', label: 'DNS lookup', route: 'step' }),
+      L(user, cdn, { p: [[150, 294], [190, 342]], stroke: '#1f3a5f', label: 'HTTPS request', route: 'step' }),
+      L(mobile, cdn, { p: [[150, 416], [190, 362]], stroke: '#1f3a5f', label: 'Mobile API call', route: 'step' }),
+      // CDN to S3 static web build
+      L(cdn, s3, { p: [[272, 384], [272, 430]], stroke: '#5a5a5a', dash: '4 3', label: 'serves static app', route: 'step' }),
+      // CDN to ALB
+      L(cdn, alb, { p: [[355, 352], [410, 352]], stroke: '#1f3a5f', label: 'forward /api', sw: 1.4, route: 'step' }),
+      // ALB to ECS Web Application
+      L(alb, webApp, { p: [[575, 342], [602, 342], [602, 252], [630, 252]], stroke: '#5a5a5a', label: 'HTTP proxy', route: 'step' }),
+      // ECS to ElastiCache
+      L(webApp, cache, { p: [[795, 252], [880, 252]], stroke: '#5a5a5a', label: 'cache get / set', route: 'step' }),
+      // ECS to RDS
+      L(webApp, db, { p: [[795, 268], [837, 268], [837, 365], [880, 365]], stroke: '#5a5a5a', label: 'SQL query', route: 'step' }),
+      // ECS to SQS
+      L(webApp, queue, { p: [[712, 284], [712, 330]], stroke: '#5a5a5a', label: 'enqueue job', route: 'step' }),
+      // SQS to Lambda Worker
+      L(queue, worker, { p: [[712, 394], [712, 440]], stroke: '#c8102e', dash: '4 3', label: 'trigger worker', sw: 1.4, route: 'step' }),
+      // Worker to S3 Backup
+      L(worker, backup, { p: [[795, 472], [880, 472]], stroke: '#5a5a5a', label: 'archive payload', route: 'step' })
     ];
   },
 
